@@ -265,6 +265,7 @@ export type Database = {
           cle_envoi: string | null
           client_nom: string
           compte_rendu: string
+          controle_desenfumage_fait: boolean
           created_at: string
           created_by: string
           creneau_id: string | null
@@ -336,6 +337,7 @@ export type Database = {
           cle_envoi?: string | null
           client_nom?: string
           compte_rendu?: string
+          controle_desenfumage_fait?: boolean
           created_at?: string
           created_by?: string
           creneau_id?: string | null
@@ -407,6 +409,7 @@ export type Database = {
           cle_envoi?: string | null
           client_nom?: string
           compte_rendu?: string
+          controle_desenfumage_fait?: boolean
           created_at?: string
           created_by?: string
           creneau_id?: string | null
@@ -2346,6 +2349,7 @@ export type Database = {
           courriel_responsable: string
           courriel_tiers: string
           created_at: string
+          date_dernier_controle_desenfumage: string | null
           date_fin_contrat: string
           date_indice_ch: string
           date_indice_ch_prime: string
@@ -2435,6 +2439,7 @@ export type Database = {
           courriel_responsable?: string
           courriel_tiers?: string
           created_at?: string
+          date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string
           date_indice_ch?: string
           date_indice_ch_prime?: string
@@ -2524,6 +2529,7 @@ export type Database = {
           courriel_responsable?: string
           courriel_tiers?: string
           created_at?: string
+          date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string
           date_indice_ch?: string
           date_indice_ch_prime?: string

@@ -255,6 +255,7 @@ export type BiInput = {
   visite_numero?: number | null;
   visite_total?: number | null;
   visite_annee?: number | null;
+  controle_desenfumage_fait?: boolean;
 
   date_debut: string;
   date_fin: string;
@@ -316,6 +317,7 @@ export type BrouillonBI = {
   visite_numero: number | null;
   visite_total: number | null;
   visite_annee: number | null;
+  controle_desenfumage_fait: boolean;
   date_debut: string;
   date_fin: string;
   date_intervention: string;
@@ -397,6 +399,7 @@ export async function chargerBrouillonBI(id: string): Promise<BrouillonBI | null
     visite_numero: data.visite_numero,
     visite_total: data.visite_total,
     visite_annee: data.visite_annee,
+    controle_desenfumage_fait: Boolean(data.controle_desenfumage_fait),
     date_debut: data.date_debut,
     date_fin: data.date_fin,
     date_intervention: data.date_intervention,
@@ -506,6 +509,7 @@ export async function enregistrerBI(
           visite_numero: input.visite_numero ?? null,
           visite_total: input.visite_total ?? null,
           visite_annee: input.visite_annee ?? null,
+          controle_desenfumage_fait: Boolean(input.controle_desenfumage_fait),
         }
       : {}),
     date_debut: input.date_debut,

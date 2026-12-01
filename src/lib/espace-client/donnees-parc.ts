@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FAMILLES_DESENFUMAGE } from "@/lib/gmao/desenfumage";
 import { Poles, labelPole } from "@/lib/bi/constants";
 import { FAMILLES_CERFA, statutSoumission } from "@/lib/cerfa/regles";
 import { STATUTS_BI_VALIDES } from "@/lib/facturation/ca-facturable";
@@ -65,6 +66,9 @@ export type EquipementClient = {
   /// Contrôle d'étanchéité, équipements soumis seulement : date du prochain
   /// contrôle (texte), "" si à programmer ; undefined si non concerné.
   prochainControle?: string;
+  /// Contrôle désenfumage (familles concernées) : prochain contrôle (texte),
+  /// "" si à programmer ; undefined si non concerné.
+  prochainDesenfumage?: string;
 };
 
 export async function equipementsClient(admin: Admin, siteId: string): Promise<EquipementClient[]> {
@@ -121,6 +125,10 @@ export async function equipementsClient(admin: Admin, siteId: string): Promise<E
         historique: interventions.get(e.id) ?? [],
       };
       if (soumis) ligne.prochainControle = prochain;
+      if (FAMILLES_DESENFUMAGE.includes(e.type_equipement_id)) {
+        const p = champs.dateProchainControleDesenfumage;
+        ligne.prochainDesenfumage = typeof p === "string" ? p.trim() : "";
+      }
       return ligne;
     })
     .sort((a, b) => `${a.groupe} ${a.nom}`.localeCompare(`${b.groupe} ${b.nom}`, "fr", { numeric: true }));

@@ -37,6 +37,11 @@ export default async function EquipementsClientPage({ params }: { params: Promis
                           Contrôle d&apos;étanchéité : {e.prochainControle ? `prochain le ${e.prochainControle}` : "à programmer"}
                         </p>
                       )}
+                      {e.prochainDesenfumage !== undefined && (
+                        <p className="text-xs text-slate-500">
+                          Contrôle désenfumage : {e.prochainDesenfumage ? `prochain le ${e.prochainDesenfumage}` : "à programmer"}
+                        </p>
+                      )}
                     </div>
                     {e.etat && (
                       <span

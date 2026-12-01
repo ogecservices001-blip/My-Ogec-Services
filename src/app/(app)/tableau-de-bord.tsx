@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {
   CalendarClock,
+  CalendarPlus,
+  ShieldCheck,
   ClipboardCheck,
   ClipboardList,
   Cog,
@@ -21,6 +23,8 @@ import { motifPrincipal, transformation } from "@/lib/devis/suivi-commercial";
 import { LIBELLE_SOURCE_INCIDENT, type SourceIncident } from "@/lib/incidents";
 import { chargerCaFacturable } from "@/lib/facturation/ca-facturable";
 import { calculerEcheance, MOIS_PREAVIS, type SiteContrat } from "@/lib/repertoire/echeances-contrats";
+import { chargerSuiviDesenfumage } from "@/lib/gmao/desenfumage";
+import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
 
 const JOURS_BROUILLON_OUBLIE = 3;
 const MAX_LIGNES = 5;
@@ -87,6 +91,16 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       .eq("statut", Statuts.brouillon)
       .order("updated_at", { ascending: true }),
   ]);
+
+  const [suiviDesenfumage, parcCerfa] = await Promise.all([chargerSuiviDesenfumage(supabase, jour), chargerParcCerfa()]);
+  const cerfa = classerParc(parcCerfa);
+  const controles = {
+    desenfumageRetard: suiviDesenfumage.filter((d) => d.etat === "retard").length,
+    desenfumageMois: suiviDesenfumage.filter((d) => d.etat === "bientot").length,
+    desenfumageASaisir: suiviDesenfumage.filter((d) => d.etat === "a_completer").length,
+    cerfaRetard: cerfa.enRetard.length,
+    cerfaMois: cerfa.dansLeMois.length,
+  };
 
   const moisFacturation = `${jour.slice(5, 7)}-${jour.slice(0, 4)}`;
   const caDuMois = (await chargerCaFacturable(supabase)).filter((l) => l.mois === moisFacturation);
@@ -346,6 +360,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           vide="Aucune échéance dans les 3 mois."
           maxLignes={2}
         />
+        <TuileControles {...controles} />
         <TuileTransformation taux={taux} />
         <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
         <Tuile
@@ -497,6 +512,40 @@ function TuileCaMois({ lignes, mois }: { lignes: Awaited<ReturnType<typeof charg
       </div>
       <Link href="/devis/ca-facturable" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
         Détail par mois
+      </Link>
+    </section>
+  );
+}
+
+function TuileControles(c: {
+  desenfumageRetard: number;
+  desenfumageMois: number;
+  desenfumageASaisir: number;
+  cerfaRetard: number;
+  cerfaMois: number;
+}) {
+  const ligne = (titre: string, href: string, retard: number, mois: number, extra?: string) => (
+    <Link href={href} className="flex items-center justify-between gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-slate-50">
+      <span className="font-semibold text-slate-800">{titre}</span>
+      <span className="flex flex-wrap justify-end gap-1.5 text-xs font-bold">
+        <span className={`rounded-full px-2 py-0.5 ${retard ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-400"}`}>{retard} en retard</span>
+        <span className={`rounded-full px-2 py-0.5 ${mois ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-400"}`}>{mois} dans le mois</span>
+        {extra && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">{extra}</span>}
+      </span>
+    </Link>
+  );
+  return (
+    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <p className="mb-1 flex items-center gap-2 text-sm font-bold text-slate-900">
+        <ShieldCheck className="h-4 w-4 text-orange-600" strokeWidth={2.25} />
+        Contrôles réglementaires
+      </p>
+      <div className="divide-y divide-slate-100">
+        {ligne("Désenfumage", "/gmao/desenfumage", c.desenfumageRetard, c.desenfumageMois, c.desenfumageASaisir ? `${c.desenfumageASaisir} à saisir` : undefined)}
+        {ligne("CERFA étanchéité", "/cerfa/point", c.cerfaRetard, c.cerfaMois)}
+      </div>
+      <Link href="/planning" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
+        <CalendarPlus className="h-4 w-4" /> Planifier
       </Link>
     </section>
   );

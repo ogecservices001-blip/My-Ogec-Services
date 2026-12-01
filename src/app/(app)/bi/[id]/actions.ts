@@ -1,5 +1,6 @@
 "use server";
 
+import { enregistrerControleDesenfumageSite, frVersIso } from "@/lib/gmao/desenfumage";
 import { after } from "next/server";
 import { notifierRapportDisponible } from "@/lib/espace-client/rapport-disponible";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -130,6 +131,18 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
       const entretenus = tous.filter((e) => !deja.has(e.id));
       for (const eq of entretenus) {
         await remarque(eq.id, eq.nom, `Entretien effectué le ${date} via ${bi.numero} : ${bi.compte_rendu}`);
+      }
+      if (bi.controle_desenfumage_fait && bi.site_id) {
+        const iso = frVersIso(bi.date_intervention);
+        if (!iso) problemes.push("Contrôle désenfumage : date d'intervention illisible, date du site non mise à jour");
+        else {
+          const lecture = await supabase.from("sites").select("date_dernier_controle_desenfumage").eq("id", bi.site_id).single();
+          const actuelle = (lecture.data?.date_dernier_controle_desenfumage as string | null) ?? "";
+          if (controler(lecture, "Lecture du contrôle désenfumage du site") && iso > actuelle) {
+            const message = await enregistrerControleDesenfumageSite(supabase, bi.site_id, iso);
+            if (message) problemes.push(`Contrôle désenfumage : ${message}`);
+          }
+        }
       }
       if (entretenus.length === 0) break;
       if (!bi.visite_numero || !bi.visite_total || !bi.visite_annee) {

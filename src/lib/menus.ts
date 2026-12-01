@@ -96,6 +96,7 @@ export function construireModules(isAdmin: boolean): Module[] {
           ? [
               { nom: "Référentiel Heures", href: "/gmao/referentiel/heures" },
               { nom: "Référentiel équipements", href: "/gmao/referentiel/familles" },
+              { nom: "Contrôles désenfumage", href: "/gmao/desenfumage" },
             ]
           : []),
       ],

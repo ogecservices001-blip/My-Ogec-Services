@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarCheck, CalendarClock, ClipboardCheck, FileText } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, ClipboardCheck, FileText, Wind } from "lucide-react";
+import { ajouterUnAn, isoVersFr } from "@/lib/gmao/desenfumage";
 import { accesSite } from "@/lib/espace-client/session-site";
 import { aujourdhuiReunion, avancementAnnee, prochainsPassages, visitesRealisees } from "@/lib/espace-client/donnees";
 import { devisClient, equipementsClient } from "@/lib/espace-client/donnees-parc";
@@ -21,6 +22,11 @@ export default async function SiteClientPage({ params }: { params: Promise<{ id:
   const avancement = avancementAnnee(visites, annee);
   const horsFonction = equipements.filter((e) => e.etat && !e.etat.bon);
   const devisEnAttente = devis.filter((d) => d.attenteAccord);
+  const avecDesenfumage = equipements.some((e) => e.prochainDesenfumage !== undefined);
+  const { data: siteDesenfumage } = avecDesenfumage
+    ? await admin.from("sites").select("date_dernier_controle_desenfumage").eq("id", site.id).single()
+    : { data: null };
+  const dernierDesenfumage = (siteDesenfumage?.date_dernier_controle_desenfumage as string | null) ?? null;
 
   return (
     <div className="space-y-5">
@@ -104,6 +110,19 @@ export default async function SiteClientPage({ params }: { params: Promise<{ id:
           )}
         </Carte>
       </div>
+
+      {avecDesenfumage && (
+        <Carte titre="Contrôle désenfumage" icone={Wind}>
+          {dernierDesenfumage ? (
+            <>
+              <p className="font-semibold text-slate-900">Prochain contrôle le {isoVersFr(ajouterUnAn(dernierDesenfumage))}</p>
+              <p className="text-sm text-slate-500">Dernier contrôle annuel le {isoVersFr(dernierDesenfumage)}</p>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">Contrôle annuel à programmer.</p>
+          )}
+        </Carte>
+      )}
 
       <Carte titre="Visites réalisées" icone={FileText}>
         {visites.length === 0 ? (

@@ -46,6 +46,7 @@ import {
   CHAMPS_MATERIEL_EXCLUS_BI,
   CHAMPS_MATERIEL_FACULTATIFS_BI, SANS_GROUPE, groupeEntretien } from "@/lib/bi/constants";
 import { today, tempsStandard, multiplierDuree, periodeOuvree, ETATS_EQUIPEMENT } from "@/lib/bi/format";
+import { FAMILLES_DESENFUMAGE } from "@/lib/gmao/desenfumage";
 import { chargerEquipementsDuSite, chargerDevisDuSite, chargerModeleBI, chargerInfosNouvelEquipement, enregistrerBI, type EquipementDuSite, type DevisDuSite, type DevisARealiser, type ModeleBI, type PrestaInput, type DepannageEnCours, type InterventionSupplementaireInput, type BrouillonBI, proposerVisiteBI } from "./actions";
 
 type SiteOption = {
@@ -859,6 +860,8 @@ export function BiWizard({
   const [visiteNumero, setVisiteNumero] = useState(brouillon?.visite_numero ? String(brouillon.visite_numero) : "");
   const [visiteTotal, setVisiteTotal] = useState(brouillon?.visite_total ? String(brouillon.visite_total) : "");
   const [visiteAnnee, setVisiteAnnee] = useState(brouillon?.visite_annee ? String(brouillon.visite_annee) : "");
+  const [controleDesenfumage, setControleDesenfumage] = useState(Boolean(brouillon?.controle_desenfumage_fait));
+  const siteAvecDesenfumage = equipementsSite.some((e) => FAMILLES_DESENFUMAGE.includes(e.type_equipement_id) && !e.hors_contrat);
   const visiteModifiee = useRef(local ? local.visiteModifiee : Boolean(brouillon?.visite_numero));
   const clePropositionVisite = [siteId, [...groupesSelectionnes].sort().join("|"), [...nonDesservisIds].sort().join("|"), dateDebut, dateFin].join("#");
   useEffect(() => {
@@ -1020,6 +1023,7 @@ export function BiWizard({
       visite_numero: pole === Poles.entretienSousContrat && visiteNumero ? Number(visiteNumero) : null,
       visite_total: pole === Poles.entretienSousContrat && visiteTotal ? Number(visiteTotal) : null,
       visite_annee: pole === Poles.entretienSousContrat && visiteAnnee ? Number(visiteAnnee) : null,
+      controle_desenfumage_fait: pole === Poles.entretienSousContrat && siteAvecDesenfumage && controleDesenfumage,
       date_debut: dateDebut,
       date_fin: dateFin,
       date_intervention: dateIntervention,
@@ -1330,6 +1334,7 @@ export function BiWizard({
         visite_numero: visiteNumero ? Number(visiteNumero) : null,
         visite_total: visiteTotal ? Number(visiteTotal) : null,
         visite_annee: visiteAnnee ? Number(visiteAnnee) : null,
+        controle_desenfumage_fait: controleDesenfumage,
         date_debut: dateDebut,
         date_fin: dateFin,
         date_intervention: dateIntervention,
@@ -1628,6 +1633,20 @@ export function BiWizard({
               <p className="mt-1.5 text-[11px] text-slate-500">
                 Proposée d&apos;après les visites déjà faites — corrige si ce n&apos;est pas la bonne.
               </p>
+              {siteAvecDesenfumage && (
+                <label className="mt-3 flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-sm text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={controleDesenfumage}
+                    onChange={(e) => setControleDesenfumage(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-orange-600"
+                  />
+                  <span>
+                    <span className="font-semibold">Contrôle désenfumage fait</span>
+                    <span className="block text-xs text-slate-500">Contrôle annuel de tout le désenfumage du site, fait pendant cette intervention.</span>
+                  </span>
+                </label>
+              )}
             </div>
           )}
 

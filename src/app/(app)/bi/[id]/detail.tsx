@@ -174,6 +174,11 @@ export function BiDetail({
       ) : (
         <div className="space-y-4">
           <BlocClient bon={bon} />
+          {bon.controle_desenfumage_fait && (
+            <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-800">
+              Contrôle désenfumage fait pendant cette intervention : la date du site sera mise à jour à la validation.
+            </p>
+          )}
           <VueLectureSeule bon={bon} typesEquipement={typesEquipement} modele={modele} />
           {bon.visite_numero !== null && infosVisite && STATUTS_AVEC_PDF.has(bon.statut) && (
             <Section titre={`Visite d'entretien — ${libelleVisite({ numero: bon.visite_numero, total: bon.visite_total, annee: bon.visite_annee })}`}>

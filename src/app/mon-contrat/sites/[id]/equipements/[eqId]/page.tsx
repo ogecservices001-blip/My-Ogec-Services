@@ -31,6 +31,11 @@ export default async function EquipementClientPage({ params }: { params: Promise
               {equipement.etat.libelle} · constaté le {jourCourt(equipement.etat.date)}
             </span>
           )}
+          {equipement.prochainDesenfumage !== undefined && (
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              Contrôle désenfumage : {equipement.prochainDesenfumage ? `prochain le ${equipement.prochainDesenfumage}` : "à programmer"}
+            </span>
+          )}
           {equipement.prochainControle !== undefined && (
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
               Contrôle d&apos;étanchéité : {equipement.prochainControle ? `prochain le ${equipement.prochainControle}` : "à programmer"}

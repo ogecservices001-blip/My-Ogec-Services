@@ -145,6 +145,7 @@ export async function previsualiserImportSites(
   const texte = (cellule: ExcelJS.Cell): string => {
     const v = valeurSimpleCellule(cellule.value);
     if (v === null || v === undefined) return "";
+    if (v instanceof Date) return Number.isNaN(v.getTime()) ? "" : v.toISOString().slice(0, 10);
     return String(v).trim();
   };
   const titres: string[] = [];

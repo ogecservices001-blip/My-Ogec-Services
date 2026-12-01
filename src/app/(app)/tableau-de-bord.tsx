@@ -6,6 +6,7 @@ import {
   Cog,
   Euro,
   FileClock,
+  FileSignature,
   Percent,
   Receipt,
   TriangleAlert,
@@ -19,6 +20,7 @@ import { STATUTS_BI_REALISE } from "./devis/statut";
 import { motifPrincipal, transformation } from "@/lib/devis/suivi-commercial";
 import { LIBELLE_SOURCE_INCIDENT, type SourceIncident } from "@/lib/incidents";
 import { chargerCaFacturable } from "@/lib/facturation/ca-facturable";
+import { calculerEcheance, MOIS_PREAVIS, type SiteContrat } from "@/lib/repertoire/echeances-contrats";
 
 const JOURS_BROUILLON_OUBLIE = 3;
 const MAX_LIGNES = 5;
@@ -89,10 +91,14 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   const moisFacturation = `${jour.slice(5, 7)}-${jour.slice(0, 4)}`;
   const caDuMois = (await chargerCaFacturable(supabase)).filter((l) => l.mois === moisFacturation);
 
-  const [{ data: profils }, { data: sites }, { data: incidents }] = await Promise.all([
+  const [{ data: profils }, { data: sites }, { data: incidents }, { data: sitesContrat }] = await Promise.all([
     supabase.from("profiles").select("id, name"),
     supabase.from("sites").select("id, nom, site"),
     supabase.from("incidents").select("id, titre, source, created_at").is("resolu_le", null).order("created_at", { ascending: false }),
+    supabase
+      .from("sites_view")
+      .select("id, nom, site, n_affaire, date_prise_effet_contrat, date_fin_contrat, duree_contrat, montant_contrat_av")
+      .eq("hors_contrat", false),
   ]);
   const nomProfil = new Map((profils ?? []).map((p) => [p.id, p.name]));
   const siteParId = new Map((sites ?? []).map((s) => [s.id, s]));
@@ -223,6 +229,19 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       alerte: d.statut === "autre_date",
     }));
 
+  // ---------- Échéances de contrat ----------
+  const lignesEcheances: Ligne[] = ((sitesContrat ?? []) as SiteContrat[])
+    .map((sc) => calculerEcheance(sc, jour))
+    .filter((e) => e.etat === "echu" || e.etat === "a_traiter")
+    .sort((a, b) => (a.echeance ?? "").localeCompare(b.echeance ?? ""))
+    .map((e) => ({
+      id: e.siteId,
+      href: `/repertoire/clients/${e.siteId}`,
+      titre: clientSite(e.client, e.site),
+      detail: `${e.etat === "echu" ? "Échu le" : "Échéance le"} ${formaterJourCourt(e.echeance as string)}${e.duree ? ` · ${e.duree}` : ""}`,
+      alerte: e.etat === "echu",
+    }));
+
   // ---------- BI oubliés en brouillon ----------
   const lignesBrouillons: Ligne[] = (brouillons ?? [])
     .map((b) => ({ b, age: joursDepuis(b.updated_at, jour) }))
@@ -244,6 +263,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
 
   const rien =
     lignesIncidents.length +
+    lignesEcheances.length +
     lignesBi.length + nonAffectes.length + nonFaits.length + aRelancer.length + aFacturer.length + lignesEquipements.length + lignesRdv.length + lignesBrouillons.length ===
     0;
 
@@ -315,6 +335,15 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           lignes={lignesEquipements}
           lienTout="/gmao/clients"
           vide="Aucun équipement à valider."
+        />
+        <Tuile
+          icone={FileSignature}
+          couleur="amber"
+          titre="Contrats à échéance"
+          sousTitre={`Dans les ${MOIS_PREAVIS} mois`}
+          lignes={lignesEcheances}
+          lienTout="/repertoire/echeances-contrats"
+          vide="Aucune échéance dans les 3 mois."
         />
         <TuileTransformation taux={taux} />
         <TuileCaMois lignes={caDuMois} mois={moisFacturation} />

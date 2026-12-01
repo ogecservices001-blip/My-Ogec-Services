@@ -283,11 +283,20 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
 
   return (
     <div className="space-y-5 py-2">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{prenom ? `Bonjour ${prenom}` : "Bonjour"}</h1>
-        <p className="text-sm font-semibold text-brand-green-dark">
-          {rien ? "Rien en attente : tout est à jour." : "Ce qui attend le bureau"}
-        </p>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{prenom ? `Bonjour ${prenom}` : "Bonjour"}</h1>
+          <p className="text-sm font-semibold text-brand-green-dark">
+            {rien ? "Rien en attente : tout est à jour." : "Ce qui attend le bureau"}
+          </p>
+        </div>
+        <Link
+          href="/planning"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand-green px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark"
+        >
+          <CalendarPlus className="h-4 w-4" strokeWidth={2.25} />
+          Planification
+        </Link>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

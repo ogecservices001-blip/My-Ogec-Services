@@ -321,7 +321,7 @@ function ModaleEmail({
   const [info, setInfo] = useState("");
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
-  const destinataires = useDestinataires(siteId, [destinataire]);
+  const destinataires = useDestinataires(siteId, [destinataire], undefined, Boolean(rapport));
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>

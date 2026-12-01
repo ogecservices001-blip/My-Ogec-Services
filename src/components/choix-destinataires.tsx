@@ -7,14 +7,20 @@ import { emailValide, type ContactCourriel } from "@/lib/repertoire/contacts-cou
 /// Contacts à cocher avant l'envoi d'un mail (ceux du site, chargés, ou
 /// `contactsConnus` fournis directement, ex. interlocuteurs d'un fournisseur),
 /// plus des adresses ajoutées à la main. `parDefaut` : adresses cochées à l'ouverture.
-export function useDestinataires(siteId: string | null | undefined, parDefaut: string[], contactsConnus?: ContactCourriel[]) {
+/// `sansTiers` : envois où les tiers du site ne sont pas proposés (devis, rapport).
+export function useDestinataires(
+  siteId: string | null | undefined,
+  parDefaut: string[],
+  contactsConnus?: ContactCourriel[],
+  sansTiers = false,
+) {
   const [contacts, setContacts] = useState<ContactCourriel[] | null>(contactsConnus ?? (siteId ? null : []));
   const [coches, setCoches] = useState<string[]>(() => parDefaut.filter(Boolean));
 
   useEffect(() => {
     if (!siteId || contactsConnus) return;
     let annule = false;
-    chargerContactsSite(siteId).then((c) => {
+    chargerContactsSite(siteId, sansTiers).then((c) => {
       if (!annule) setContacts(c);
     });
     return () => {

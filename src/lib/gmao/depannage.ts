@@ -142,7 +142,7 @@ export async function emailConnuDuSite(
   const { data: contacts } = await admin
     .from("sites")
     .select(
-      "courriel_interlocuteur_site, courriel_interlocuteur_site_2, courriel_interlocuteur_site_3, courriel_interlocuteur_site_4, courriel_tiers, courriel_tiers_2, courriel_tiers_3, courriel_tiers_4, courriel_tiers_5, courriel_responsable, courriel_interlocuteur_facturation",
+      "courriel_interlocuteur_site, courriel_interlocuteur_site_2, courriel_interlocuteur_site_3, courriel_interlocuteur_site_4, courriel_responsable, courriel_interlocuteur_facturation",
     )
     .eq("id", site.id)
     .single();
@@ -151,11 +151,6 @@ export async function emailConnuDuSite(
     contacts?.courriel_interlocuteur_site_2,
     contacts?.courriel_interlocuteur_site_3,
     contacts?.courriel_interlocuteur_site_4,
-    contacts?.courriel_tiers,
-    contacts?.courriel_tiers_2,
-    contacts?.courriel_tiers_3,
-    contacts?.courriel_tiers_4,
-    contacts?.courriel_tiers_5,
     contacts?.courriel_responsable,
     contacts?.courriel_interlocuteur_facturation,
   ]

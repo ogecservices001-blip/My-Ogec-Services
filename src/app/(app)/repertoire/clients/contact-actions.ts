@@ -1,5 +1,6 @@
 "use server";
 
+import type { EmplacementContact } from "@/lib/repertoire/emplacements-contact";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
@@ -67,9 +68,13 @@ export async function enregistrerContactSite(
 /// mail au client (devis, BI, rapport de visite, confirmation de dépannage).
 /// Les contacts réservés aux admins sur la fiche site (responsable contrat,
 /// facturation) ne sont proposés qu'aux admins.
-export async function chargerContactsSite(siteId: string): Promise<ContactCourriel[]> {
+export async function chargerContactsSite(siteId: string, sansTiers = false): Promise<ContactCourriel[]> {
   const profile = await requireProfile();
   const supabase = await createClient();
   const { data: site } = await supabase.from("sites").select("*").eq("id", siteId).single();
-  return contactsAvecCourriel(site, profile.role === "admin" ? [] : ["responsable", "facturation"]);
+  const sauf: EmplacementContact[] = [
+    ...(profile.role === "admin" ? [] : (["responsable", "facturation"] as const)),
+    ...(sansTiers ? (["tiers", "tiers2", "tiers3", "tiers4", "tiers5"] as const) : []),
+  ];
+  return contactsAvecCourriel(site, sauf);
 }

@@ -22,7 +22,7 @@ export function ModaleEnvoiDevis({
   const router = useRouter();
   const [envoi, startEnvoi] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
-  const destinataires = useDestinataires(siteId, [emailParDefaut]);
+  const destinataires = useDestinataires(siteId, [emailParDefaut], undefined, true);
   const [rappel, setRappel] = useState<boolean | null>(null);
 
   function envoyer() {

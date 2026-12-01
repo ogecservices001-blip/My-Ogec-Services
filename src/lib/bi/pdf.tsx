@@ -31,6 +31,8 @@ export type BonPdf = Pick<
   | "date_intervention"
   | "heure_debut"
   | "heure_fin"
+  | "temps_passe"
+  | "nombre_deplacements"
   | "numero_devis"
   | "devis_numero"
   | "devis_date_devis"
@@ -176,6 +178,13 @@ function lignesDates(b: BonPdf): { label: string; valeur: string }[] {
   const lignes = [{ label: "Date d'intervention", valeur: b.date_intervention || "—" }];
   if (b.heure_debut || b.heure_fin) {
     lignes.push({ label: "Horaires", valeur: [b.heure_debut, b.heure_fin].filter(Boolean).join(" → ") });
+  }
+  if (b.pole !== Poles.entretienSousContrat) {
+    const nbTech = (b.techniciens ?? []).length;
+    if (b.temps_passe?.trim()) {
+      lignes.push({ label: "Nombre d'heures", valeur: `${b.temps_passe.trim()}${nbTech > 1 ? ` (${nbTech} techniciens)` : ""}` });
+    }
+    lignes.push({ label: "Nombre de déplacements", valeur: String(b.nombre_deplacements ?? 1) });
   }
   return lignes;
 }

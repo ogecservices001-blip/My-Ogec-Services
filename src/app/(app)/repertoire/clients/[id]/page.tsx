@@ -262,10 +262,47 @@ export default async function SiteDetailPage({
             ["Portable interlocuteur site 4", telInternational(site.portable_interlocuteur_site_4)],
             ["Courriel interlocuteur site 4", site.courriel_interlocuteur_site_4],
             ["Fréq. entretien / an", site.freq_entretien_an],
-            ["Interlocuteur Tiers", site.interlocuteur_tiers],
-            ["Tel Fixe Tiers", telInternational(site.tel_fixe_tiers)],
-            ["Portable Tiers", telInternational(site.portable_tiers)],
-            ["Courriel Tiers", site.courriel_tiers],
+            ["Interlocuteur Tiers 1", site.interlocuteur_tiers],
+            ["Rôle Tiers 1", site.qualite_tiers],
+            ["Tel Fixe Tiers 1", telInternational(site.tel_fixe_tiers)],
+            ["Portable Tiers 1", telInternational(site.portable_tiers)],
+            ["Courriel Tiers 1", site.courriel_tiers],
+            ...((site.interlocuteur_tiers_2 || site.qualite_tiers_2 || site.tel_fixe_tiers_2 || site.portable_tiers_2 || site.courriel_tiers_2)
+              ? ([
+                ["Interlocuteur Tiers 2", site.interlocuteur_tiers_2],
+                ["Rôle Tiers 2", site.qualite_tiers_2],
+                ["Tel Fixe Tiers 2", telInternational(site.tel_fixe_tiers_2)],
+                ["Portable Tiers 2", telInternational(site.portable_tiers_2)],
+                ["Courriel Tiers 2", site.courriel_tiers_2],
+                ] as [string, string][])
+              : []),
+            ...((site.interlocuteur_tiers_3 || site.qualite_tiers_3 || site.tel_fixe_tiers_3 || site.portable_tiers_3 || site.courriel_tiers_3)
+              ? ([
+                ["Interlocuteur Tiers 3", site.interlocuteur_tiers_3],
+                ["Rôle Tiers 3", site.qualite_tiers_3],
+                ["Tel Fixe Tiers 3", telInternational(site.tel_fixe_tiers_3)],
+                ["Portable Tiers 3", telInternational(site.portable_tiers_3)],
+                ["Courriel Tiers 3", site.courriel_tiers_3],
+                ] as [string, string][])
+              : []),
+            ...((site.interlocuteur_tiers_4 || site.qualite_tiers_4 || site.tel_fixe_tiers_4 || site.portable_tiers_4 || site.courriel_tiers_4)
+              ? ([
+                ["Interlocuteur Tiers 4", site.interlocuteur_tiers_4],
+                ["Rôle Tiers 4", site.qualite_tiers_4],
+                ["Tel Fixe Tiers 4", telInternational(site.tel_fixe_tiers_4)],
+                ["Portable Tiers 4", telInternational(site.portable_tiers_4)],
+                ["Courriel Tiers 4", site.courriel_tiers_4],
+                ] as [string, string][])
+              : []),
+            ...((site.interlocuteur_tiers_5 || site.qualite_tiers_5 || site.tel_fixe_tiers_5 || site.portable_tiers_5 || site.courriel_tiers_5)
+              ? ([
+                ["Interlocuteur Tiers 5", site.interlocuteur_tiers_5],
+                ["Rôle Tiers 5", site.qualite_tiers_5],
+                ["Tel Fixe Tiers 5", telInternational(site.tel_fixe_tiers_5)],
+                ["Portable Tiers 5", telInternational(site.portable_tiers_5)],
+                ["Courriel Tiers 5", site.courriel_tiers_5],
+                ] as [string, string][])
+              : []),
             ["Remarques libres", site.remarques_libres],
           ]}
         />

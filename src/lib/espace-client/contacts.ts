@@ -13,7 +13,6 @@ export const CHAMPS_CONTACTS = [
   { courriel: "courriel_interlocuteur_site_3", nom: "interlocuteur_site_3", role: "Interlocuteur site 3" },
   { courriel: "courriel_interlocuteur_site_4", nom: "interlocuteur_site_4", role: "Interlocuteur site 4" },
   { courriel: "courriel_responsable", nom: "responsable_contrat", role: "Responsable contrat" },
-  { courriel: "courriel_tiers", nom: "interlocuteur_tiers", role: "Tiers" },
   { courriel: "courriel_interlocuteur_facturation", nom: "interlocuteur_facturation", role: "Facturation" },
 ] as const;
 

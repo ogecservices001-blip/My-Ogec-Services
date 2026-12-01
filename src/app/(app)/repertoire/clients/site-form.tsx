@@ -47,9 +47,17 @@ export function SiteForm({ site }: { site?: Site }) {
                   >
                     {champ.label}
                   </label>
+                  {champ.liste && (
+                    <datalist id={`liste-${champ.cle}`}>
+                      {champ.liste.map((v) => (
+                        <option key={v} value={v} />
+                      ))}
+                    </datalist>
+                  )}
                   <input
                     id={champ.cle}
                     name={champ.cle}
+                    list={champ.liste ? `liste-${champ.cle}` : undefined}
                     defaultValue={site ? String(site[champ.cle] ?? "") : ""}
                     className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 ${
                       erreur

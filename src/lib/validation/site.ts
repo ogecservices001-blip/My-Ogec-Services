@@ -42,9 +42,30 @@ export const siteSchema = z.object({
   courriel_interlocuteur_site_4: optionnel(),
   freq_entretien_an: optionnel(),
   interlocuteur_tiers: optionnel(),
+  qualite_tiers: optionnel(),
   tel_fixe_tiers: optionnel(),
   portable_tiers: optionnel(),
   courriel_tiers: optionnel(),
+  interlocuteur_tiers_2: optionnel(),
+  qualite_tiers_2: optionnel(),
+  tel_fixe_tiers_2: optionnel(),
+  portable_tiers_2: optionnel(),
+  courriel_tiers_2: optionnel(),
+  interlocuteur_tiers_3: optionnel(),
+  qualite_tiers_3: optionnel(),
+  tel_fixe_tiers_3: optionnel(),
+  portable_tiers_3: optionnel(),
+  courriel_tiers_3: optionnel(),
+  interlocuteur_tiers_4: optionnel(),
+  qualite_tiers_4: optionnel(),
+  tel_fixe_tiers_4: optionnel(),
+  portable_tiers_4: optionnel(),
+  courriel_tiers_4: optionnel(),
+  interlocuteur_tiers_5: optionnel(),
+  qualite_tiers_5: optionnel(),
+  tel_fixe_tiers_5: optionnel(),
+  portable_tiers_5: optionnel(),
+  courriel_tiers_5: optionnel(),
   remarques_libres: optionnel(),
   nb_heures_vendues: optionnel(),
   nb_heures_vendues_assistant: optionnel(),
@@ -94,13 +115,15 @@ export const siteSchema = z.object({
 
 export type SiteInput = z.infer<typeof siteSchema>;
 
+export const ROLES_TIERS = ["Syndic", "Gestionnaire", "Propriétaire", "Locataire", "Bureau d'études", "Maître d'œuvre", "Comptabilité", "Autre"] as const;
+
 /// Regroupement des champs pour le formulaire — mêmes groupes, même
 /// ordre et mêmes libellés que client_field_group.dart (Flutter),
 /// pour un portage fidèle.
 export const groupesChampsSite: {
   titre: string;
   adminOnly: boolean;
-  champs: { cle: keyof SiteInput; label: string }[];
+  champs: { cle: keyof SiteInput; label: string; liste?: readonly string[] }[];
 }[] = [
   {
     titre: "Identité & Site",
@@ -152,10 +175,31 @@ export const groupesChampsSite: {
       { cle: "portable_interlocuteur_site_4", label: "Portable interlocuteur site 4" },
       { cle: "courriel_interlocuteur_site_4", label: "Courriel interlocuteur site 4" },
       { cle: "freq_entretien_an", label: "Fréq. entretien / an" },
-      { cle: "interlocuteur_tiers", label: "Interlocuteur Tiers" },
-      { cle: "tel_fixe_tiers", label: "Tel Fixe Tiers" },
-      { cle: "portable_tiers", label: "Portable Tiers" },
-      { cle: "courriel_tiers", label: "Courriel Tiers" },
+      { cle: "interlocuteur_tiers", label: "Interlocuteur Tiers 1" },
+      { cle: "qualite_tiers", label: "Rôle Tiers 1", liste: ROLES_TIERS },
+      { cle: "tel_fixe_tiers", label: "Tel Fixe Tiers 1" },
+      { cle: "portable_tiers", label: "Portable Tiers 1" },
+      { cle: "courriel_tiers", label: "Courriel Tiers 1" },
+      { cle: "interlocuteur_tiers_2", label: "Interlocuteur Tiers 2" },
+      { cle: "qualite_tiers_2", label: "Rôle Tiers 2", liste: ROLES_TIERS },
+      { cle: "tel_fixe_tiers_2", label: "Tel Fixe Tiers 2" },
+      { cle: "portable_tiers_2", label: "Portable Tiers 2" },
+      { cle: "courriel_tiers_2", label: "Courriel Tiers 2" },
+      { cle: "interlocuteur_tiers_3", label: "Interlocuteur Tiers 3" },
+      { cle: "qualite_tiers_3", label: "Rôle Tiers 3", liste: ROLES_TIERS },
+      { cle: "tel_fixe_tiers_3", label: "Tel Fixe Tiers 3" },
+      { cle: "portable_tiers_3", label: "Portable Tiers 3" },
+      { cle: "courriel_tiers_3", label: "Courriel Tiers 3" },
+      { cle: "interlocuteur_tiers_4", label: "Interlocuteur Tiers 4" },
+      { cle: "qualite_tiers_4", label: "Rôle Tiers 4", liste: ROLES_TIERS },
+      { cle: "tel_fixe_tiers_4", label: "Tel Fixe Tiers 4" },
+      { cle: "portable_tiers_4", label: "Portable Tiers 4" },
+      { cle: "courriel_tiers_4", label: "Courriel Tiers 4" },
+      { cle: "interlocuteur_tiers_5", label: "Interlocuteur Tiers 5" },
+      { cle: "qualite_tiers_5", label: "Rôle Tiers 5", liste: ROLES_TIERS },
+      { cle: "tel_fixe_tiers_5", label: "Tel Fixe Tiers 5" },
+      { cle: "portable_tiers_5", label: "Portable Tiers 5" },
+      { cle: "courriel_tiers_5", label: "Courriel Tiers 5" },
       { cle: "remarques_libres", label: "Remarques libres" },
     ],
   },

@@ -1,4 +1,4 @@
-import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, type EmplacementContact } from "./emplacements-contact";
+import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, type EmplacementContact } from "./emplacements-contact";
 
 export type ContactCourriel = { role: string; nom: string; email: string };
 
@@ -17,8 +17,9 @@ export function contactsAvecCourriel(
     if (!c.courriel) continue;
     const cle = c.courriel.toLowerCase();
     const deja = parEmail.get(cle);
-    if (deja) deja.role = `${deja.role}, ${e.libelle}`;
-    else parEmail.set(cle, { role: e.libelle, nom: c.nom, email: c.courriel });
+    const libelle = libelleEmplacement(site, e);
+    if (deja) deja.role = `${deja.role}, ${libelle}`;
+    else parEmail.set(cle, { role: libelle, nom: c.nom, email: c.courriel });
   }
   return [...parEmail.values()];
 }

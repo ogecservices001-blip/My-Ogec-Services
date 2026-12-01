@@ -67,7 +67,7 @@ export async function preparerDemandeValidation(creneauId: string): Promise<Prep
   if (!g) return null;
   const { data: site } = await g.supabase
     .from("sites")
-    .select("interlocuteur_site, courriel_interlocuteur_site, interlocuteur_site_2, courriel_interlocuteur_site_2, interlocuteur_site_3, courriel_interlocuteur_site_3, interlocuteur_site_4, courriel_interlocuteur_site_4, responsable_contrat, courriel_responsable, interlocuteur_facturation, courriel_interlocuteur_facturation, interlocuteur_tiers, courriel_tiers")
+    .select("interlocuteur_site, courriel_interlocuteur_site, interlocuteur_site_2, courriel_interlocuteur_site_2, interlocuteur_site_3, courriel_interlocuteur_site_3, interlocuteur_site_4, courriel_interlocuteur_site_4, responsable_contrat, courriel_responsable, interlocuteur_facturation, courriel_interlocuteur_facturation, interlocuteur_tiers, qualite_tiers, courriel_tiers, interlocuteur_tiers_2, qualite_tiers_2, courriel_tiers_2, interlocuteur_tiers_3, qualite_tiers_3, courriel_tiers_3, interlocuteur_tiers_4, qualite_tiers_4, courriel_tiers_4, interlocuteur_tiers_5, qualite_tiers_5, courriel_tiers_5")
     .eq("id", g.creneau.site_id as string)
     .single();
   const contacts: ContactClient[] = site
@@ -78,7 +78,13 @@ export async function preparerDemandeValidation(creneauId: string): Promise<Prep
         { role: "Interlocuteur sur site 4", nom: site.interlocuteur_site_4, email: site.courriel_interlocuteur_site_4 },
         { role: "Responsable du contrat", nom: site.responsable_contrat, email: site.courriel_responsable },
         { role: "Interlocuteur facturation", nom: site.interlocuteur_facturation, email: site.courriel_interlocuteur_facturation },
-        { role: "Tiers", nom: site.interlocuteur_tiers, email: site.courriel_tiers },
+        ...([
+          [1, site.interlocuteur_tiers, site.qualite_tiers, site.courriel_tiers],
+          [2, site.interlocuteur_tiers_2, site.qualite_tiers_2, site.courriel_tiers_2],
+          [3, site.interlocuteur_tiers_3, site.qualite_tiers_3, site.courriel_tiers_3],
+          [4, site.interlocuteur_tiers_4, site.qualite_tiers_4, site.courriel_tiers_4],
+          [5, site.interlocuteur_tiers_5, site.qualite_tiers_5, site.courriel_tiers_5],
+        ] as const).map(([n, nom, role, email]) => ({ role: role?.trim() ? `Tiers ${n} (${role.trim()})` : `Tiers ${n}`, nom, email })),
       ].filter((c) => c.email?.trim())
     : [];
   const destinataire = contacts[0] ?? null;

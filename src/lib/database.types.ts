@@ -49,6 +49,7 @@ export type Database = {
           p256dh: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           appareil?: string
           auth: string
@@ -89,6 +90,7 @@ export type Database = {
           revoque_le: string | null
           site_id: string
         }
+        ComputedFields: never
         Insert: {
           active_par?: string
           created_at?: string
@@ -139,6 +141,7 @@ export type Database = {
           qualite: string
           signe_le: string
         }
+        ComputedFields: never
         Insert: {
           devis_id: string
           email: string
@@ -183,6 +186,7 @@ export type Database = {
           site_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date_commande_client?: string
@@ -228,17 +232,18 @@ export type Database = {
       }
       bi_modeles: {
         Row: {
-          champs: Json
-          checklist: Json
+          champs: NonNullable<Json>
+          checklist: NonNullable<Json>
           created_at: string
           id: string
           pole: string
           texte_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          champs?: Json
-          checklist?: Json
+          champs?: NonNullable<Json>
+          checklist?: NonNullable<Json>
           created_at?: string
           id?: string
           pole: string
@@ -246,8 +251,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          champs?: Json
-          checklist?: Json
+          champs?: NonNullable<Json>
+          checklist?: NonNullable<Json>
           created_at?: string
           id?: string
           pole?: string
@@ -259,7 +264,7 @@ export type Database = {
       bons_intervention: {
         Row: {
           adresse: string
-          checklist_values: Json
+          checklist_values: NonNullable<Json>
           chrono: number
           classement: string
           cle_envoi: string | null
@@ -281,24 +286,24 @@ export type Database = {
           devis_reference_client: string
           email: string
           entretien_groupes: string[]
-          entretien_non_desservis: Json
+          entretien_non_desservis: NonNullable<Json>
           equipement_groupe: string
           equipement_id: string | null
           equipement_localisation: string
           equipement_nom: string
           equipement_numero: string
-          etat_equipement: Json
+          etat_equipement: NonNullable<Json>
           heure_debut: string
           heure_fin: string
-          history: Json
+          history: NonNullable<Json>
           hors_contrat: boolean
           id: string
-          interventions_supplementaires: Json
+          interventions_supplementaires: NonNullable<Json>
           json_storage_path: string
           legacy_id: string | null
-          materiel_champs_en_tete: Json
+          materiel_champs_en_tete: NonNullable<Json>
           materiel_type_equipement_id: string | null
-          modele_champs: Json
+          modele_champs: NonNullable<Json>
           mois_facturation: string
           nombre_deplacements: number
           note_interne: string
@@ -308,10 +313,10 @@ export type Database = {
           obs_client: string
           obs_tech: string
           pdf_storage_path: string
-          photos: Json
+          photos: NonNullable<Json>
           pole: string
           pole_principal: string
-          prestas: Json
+          prestas: NonNullable<Json>
           rapport_client_notifie_le: string | null
           sig_client: string
           sig_tech: string
@@ -329,9 +334,10 @@ export type Database = {
           visite_numero: number | null
           visite_total: number | null
         }
+        ComputedFields: never
         Insert: {
           adresse?: string
-          checklist_values?: Json
+          checklist_values?: NonNullable<Json>
           chrono?: number
           classement?: string
           cle_envoi?: string | null
@@ -353,24 +359,24 @@ export type Database = {
           devis_reference_client?: string
           email?: string
           entretien_groupes?: string[]
-          entretien_non_desservis?: Json
+          entretien_non_desservis?: NonNullable<Json>
           equipement_groupe?: string
           equipement_id?: string | null
           equipement_localisation?: string
           equipement_nom?: string
           equipement_numero?: string
-          etat_equipement?: Json
+          etat_equipement?: NonNullable<Json>
           heure_debut?: string
           heure_fin?: string
-          history?: Json
+          history?: NonNullable<Json>
           hors_contrat?: boolean
           id?: string
-          interventions_supplementaires?: Json
+          interventions_supplementaires?: NonNullable<Json>
           json_storage_path?: string
           legacy_id?: string | null
-          materiel_champs_en_tete?: Json
+          materiel_champs_en_tete?: NonNullable<Json>
           materiel_type_equipement_id?: string | null
-          modele_champs?: Json
+          modele_champs?: NonNullable<Json>
           mois_facturation?: string
           nombre_deplacements?: number
           note_interne?: string
@@ -380,10 +386,10 @@ export type Database = {
           obs_client?: string
           obs_tech?: string
           pdf_storage_path?: string
-          photos?: Json
+          photos?: NonNullable<Json>
           pole?: string
           pole_principal?: string
-          prestas?: Json
+          prestas?: NonNullable<Json>
           rapport_client_notifie_le?: string | null
           sig_client?: string
           sig_tech?: string
@@ -403,7 +409,7 @@ export type Database = {
         }
         Update: {
           adresse?: string
-          checklist_values?: Json
+          checklist_values?: NonNullable<Json>
           chrono?: number
           classement?: string
           cle_envoi?: string | null
@@ -425,24 +431,24 @@ export type Database = {
           devis_reference_client?: string
           email?: string
           entretien_groupes?: string[]
-          entretien_non_desservis?: Json
+          entretien_non_desservis?: NonNullable<Json>
           equipement_groupe?: string
           equipement_id?: string | null
           equipement_localisation?: string
           equipement_nom?: string
           equipement_numero?: string
-          etat_equipement?: Json
+          etat_equipement?: NonNullable<Json>
           heure_debut?: string
           heure_fin?: string
-          history?: Json
+          history?: NonNullable<Json>
           hors_contrat?: boolean
           id?: string
-          interventions_supplementaires?: Json
+          interventions_supplementaires?: NonNullable<Json>
           json_storage_path?: string
           legacy_id?: string | null
-          materiel_champs_en_tete?: Json
+          materiel_champs_en_tete?: NonNullable<Json>
           materiel_type_equipement_id?: string | null
-          modele_champs?: Json
+          modele_champs?: NonNullable<Json>
           mois_facturation?: string
           nombre_deplacements?: number
           note_interne?: string
@@ -452,10 +458,10 @@ export type Database = {
           obs_client?: string
           obs_tech?: string
           pdf_storage_path?: string
-          photos?: Json
+          photos?: NonNullable<Json>
           pole?: string
           pole_principal?: string
-          prestas?: Json
+          prestas?: NonNullable<Json>
           rapport_client_notifie_le?: string | null
           sig_client?: string
           sig_tech?: string
@@ -530,6 +536,7 @@ export type Database = {
           annee: number
           valeur: number
         }
+        ComputedFields: never
         Insert: {
           annee: number
           valeur?: number
@@ -547,6 +554,7 @@ export type Database = {
           id: string
           reference: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date_controle: string
@@ -571,7 +579,7 @@ export type Database = {
           created_by: string | null
           date_controle: string
           date_prochain_controle: string | null
-          donnees: Json
+          donnees: NonNullable<Json>
           envoye_a: string
           envoye_le: string | null
           equipement_id: string | null
@@ -592,6 +600,7 @@ export type Database = {
           site_id: string | null
           site_nom: string
         }
+        ComputedFields: never
         Insert: {
           annee: number
           chrono: number
@@ -601,7 +610,7 @@ export type Database = {
           created_by?: string | null
           date_controle: string
           date_prochain_controle?: string | null
-          donnees?: Json
+          donnees?: NonNullable<Json>
           envoye_a?: string
           envoye_le?: string | null
           equipement_id?: string | null
@@ -631,7 +640,7 @@ export type Database = {
           created_by?: string | null
           date_controle?: string
           date_prochain_controle?: string | null
-          donnees?: Json
+          donnees?: NonNullable<Json>
           envoye_a?: string
           envoye_le?: string | null
           equipement_id?: string | null
@@ -699,8 +708,8 @@ export type Database = {
           fournisseur_id: string
           id: string
           incoterm: string
-          interlocuteur: Json
-          lignes: Json
+          interlocuteur: NonNullable<Json>
+          lignes: NonNullable<Json>
           livre: boolean
           numero: string
           observations: string
@@ -713,6 +722,7 @@ export type Database = {
           updated_at: string
           validite_offre: string
         }
+        ComputedFields: never
         Insert: {
           adresse_livraison?: string
           ar_fournisseur?: string
@@ -728,8 +738,8 @@ export type Database = {
           fournisseur_id: string
           id?: string
           incoterm?: string
-          interlocuteur?: Json
-          lignes?: Json
+          interlocuteur?: NonNullable<Json>
+          lignes?: NonNullable<Json>
           livre?: boolean
           numero?: string
           observations?: string
@@ -757,8 +767,8 @@ export type Database = {
           fournisseur_id?: string
           id?: string
           incoterm?: string
-          interlocuteur?: Json
-          lignes?: Json
+          interlocuteur?: NonNullable<Json>
+          lignes?: NonNullable<Json>
           livre?: boolean
           numero?: string
           observations?: string
@@ -794,6 +804,7 @@ export type Database = {
           cle: string
           valeur: number
         }
+        ComputedFields: never
         Insert: {
           annee: number
           cle: string
@@ -817,6 +828,7 @@ export type Database = {
           type: string
           utilise_le: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -845,6 +857,7 @@ export type Database = {
           creneau_id: string
           technicien_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           creneau_id: string
@@ -892,6 +905,7 @@ export type Database = {
           visite_numero: number | null
           visite_total: number | null
         }
+        ComputedFields: never
         Insert: {
           annule?: boolean
           client_nom?: string
@@ -993,6 +1007,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_depannage"]
           whatsapp_envoye_le: string | null
         }
+        ComputedFields: never
         Insert: {
           accuse_envoye_le?: string | null
           avis_intervention_envoye_le?: string | null
@@ -1088,13 +1103,13 @@ export type Database = {
           created_by: string | null
           creneau_ids: string[]
           date_proposee: string | null
-          dates_proposees: Json
+          dates_proposees: NonNullable<Json>
           destinataire_email: string
           destinataire_nom: string
           envoye_le: string
-          historique: Json
+          historique: NonNullable<Json>
           id: string
-          jours: Json
+          jours: NonNullable<Json>
           message: string
           moment: string
           motif_remplacement: string
@@ -1109,6 +1124,7 @@ export type Database = {
           token: string
           traite_le: string | null
         }
+        ComputedFields: never
         Insert: {
           cle_intervention: string
           client_nom?: string
@@ -1117,13 +1133,13 @@ export type Database = {
           created_by?: string | null
           creneau_ids?: string[]
           date_proposee?: string | null
-          dates_proposees?: Json
+          dates_proposees?: NonNullable<Json>
           destinataire_email: string
           destinataire_nom?: string
           envoye_le?: string
-          historique?: Json
+          historique?: NonNullable<Json>
           id?: string
-          jours?: Json
+          jours?: NonNullable<Json>
           message?: string
           moment?: string
           motif_remplacement?: string
@@ -1146,13 +1162,13 @@ export type Database = {
           created_by?: string | null
           creneau_ids?: string[]
           date_proposee?: string | null
-          dates_proposees?: Json
+          dates_proposees?: NonNullable<Json>
           destinataire_email?: string
           destinataire_nom?: string
           envoye_le?: string
-          historique?: Json
+          historique?: NonNullable<Json>
           id?: string
-          jours?: Json
+          jours?: NonNullable<Json>
           message?: string
           moment?: string
           motif_remplacement?: string
@@ -1195,8 +1211,8 @@ export type Database = {
         Row: {
           annule: boolean
           bi_reference_historique: string
-          commande_client: Json
-          cout_revient: Json
+          commande_client: NonNullable<Json>
+          cout_revient: NonNullable<Json>
           created_at: string
           date_commande_client: string
           date_devis: string
@@ -1215,7 +1231,7 @@ export type Database = {
           item: string
           legacy_id: string | null
           libelle: string
-          lignes: Json
+          lignes: NonNullable<Json>
           localisation: string
           mois_facturation: string
           montant: number | null
@@ -1223,13 +1239,13 @@ export type Database = {
           motif_perte: string
           nature: string
           numero: string
-          paves: Json
+          paves: NonNullable<Json>
           perdu_le: string | null
           prochaine_relance: string | null
           rappel_relance: boolean
           redacteur: string
           reference_client: string
-          relances: Json
+          relances: NonNullable<Json>
           remarques: string
           remise_type: string
           remise_valeur: number | null
@@ -1239,11 +1255,12 @@ export type Database = {
           updated_at: string
           validite_mois: number
         }
+        ComputedFields: never
         Insert: {
           annule?: boolean
           bi_reference_historique?: string
-          commande_client?: Json
-          cout_revient?: Json
+          commande_client?: NonNullable<Json>
+          cout_revient?: NonNullable<Json>
           created_at?: string
           date_commande_client?: string
           date_devis?: string
@@ -1262,7 +1279,7 @@ export type Database = {
           item?: string
           legacy_id?: string | null
           libelle?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           localisation?: string
           mois_facturation?: string
           montant?: number | null
@@ -1270,13 +1287,13 @@ export type Database = {
           motif_perte?: string
           nature?: string
           numero?: string
-          paves?: Json
+          paves?: NonNullable<Json>
           perdu_le?: string | null
           prochaine_relance?: string | null
           rappel_relance?: boolean
           redacteur?: string
           reference_client?: string
-          relances?: Json
+          relances?: NonNullable<Json>
           remarques?: string
           remise_type?: string
           remise_valeur?: number | null
@@ -1289,8 +1306,8 @@ export type Database = {
         Update: {
           annule?: boolean
           bi_reference_historique?: string
-          commande_client?: Json
-          cout_revient?: Json
+          commande_client?: NonNullable<Json>
+          cout_revient?: NonNullable<Json>
           created_at?: string
           date_commande_client?: string
           date_devis?: string
@@ -1309,7 +1326,7 @@ export type Database = {
           item?: string
           legacy_id?: string | null
           libelle?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           localisation?: string
           mois_facturation?: string
           montant?: number | null
@@ -1317,13 +1334,13 @@ export type Database = {
           motif_perte?: string
           nature?: string
           numero?: string
-          paves?: Json
+          paves?: NonNullable<Json>
           perdu_le?: string | null
           prochaine_relance?: string | null
           rappel_relance?: boolean
           redacteur?: string
           reference_client?: string
-          relances?: Json
+          relances?: NonNullable<Json>
           remarques?: string
           remise_type?: string
           remise_valeur?: number | null
@@ -1361,16 +1378,17 @@ export type Database = {
         Row: {
           created_at: string
           devis_id: string
-          donnees: Json
+          donnees: NonNullable<Json>
           id: string
           indice: string
           numero: string
           revise_par: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           devis_id: string
-          donnees: Json
+          donnees: NonNullable<Json>
           id?: string
           indice?: string
           numero: string
@@ -1379,7 +1397,7 @@ export type Database = {
         Update: {
           created_at?: string
           devis_id?: string
-          donnees?: Json
+          donnees?: NonNullable<Json>
           id?: string
           indice?: string
           numero?: string
@@ -1398,7 +1416,7 @@ export type Database = {
       equipements: {
         Row: {
           a_valider: boolean
-          champs_en_tete: Json
+          champs_en_tete: NonNullable<Json>
           code_qr: string
           created_at: string
           groupe: string
@@ -1415,9 +1433,10 @@ export type Database = {
           type_equipement_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           a_valider?: boolean
-          champs_en_tete?: Json
+          champs_en_tete?: NonNullable<Json>
           code_qr?: string
           created_at?: string
           groupe?: string
@@ -1436,7 +1455,7 @@ export type Database = {
         }
         Update: {
           a_valider?: boolean
-          champs_en_tete?: Json
+          champs_en_tete?: NonNullable<Json>
           code_qr?: string
           created_at?: string
           groupe?: string
@@ -1491,7 +1510,7 @@ export type Database = {
           forme_juridique: string
           iban: string
           id: string
-          interlocuteurs: Json
+          interlocuteurs: NonNullable<Json>
           legacy_id: string | null
           localisation: string
           mode_reglement: string
@@ -1507,6 +1526,7 @@ export type Database = {
           tva_intracom: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string
           bic?: string
@@ -1520,7 +1540,7 @@ export type Database = {
           forme_juridique?: string
           iban?: string
           id?: string
-          interlocuteurs?: Json
+          interlocuteurs?: NonNullable<Json>
           legacy_id?: string | null
           localisation?: string
           mode_reglement?: string
@@ -1549,7 +1569,7 @@ export type Database = {
           forme_juridique?: string
           iban?: string
           id?: string
-          interlocuteurs?: Json
+          interlocuteurs?: NonNullable<Json>
           legacy_id?: string | null
           localisation?: string
           mode_reglement?: string
@@ -1572,21 +1592,22 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
-          lignes: Json
+          lignes: NonNullable<Json>
           site_ids: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           id?: string
-          lignes: Json
+          lignes: NonNullable<Json>
           site_ids: string[]
         }
         Update: {
           created_at?: string
           created_by?: string | null
           id?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           site_ids?: string[]
         }
         Relationships: [
@@ -1612,6 +1633,7 @@ export type Database = {
           source: string
           titre: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string
@@ -1645,6 +1667,7 @@ export type Database = {
           date: string
           libelle: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cree_par_admin?: boolean
@@ -1669,6 +1692,7 @@ export type Database = {
           site: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client?: string
           created_at?: string
@@ -1703,6 +1727,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           vehicule: string
         }
+        ComputedFields: never
         Insert: {
           commune_habitation?: string
           created_at?: string
@@ -1737,6 +1762,7 @@ export type Database = {
           profil_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           mdp_app?: string
           profil_id: string
@@ -1776,6 +1802,7 @@ export type Database = {
           type_equipement3: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           designation?: string
@@ -1832,6 +1859,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date_maj_tarif?: string | null
@@ -1871,12 +1899,12 @@ export type Database = {
       releves: {
         Row: {
           bon_intervention_id: string | null
-          checklist_values: Json
+          checklist_values: NonNullable<Json>
           cle_envoi: string | null
           created_at: string
           date: string
           equipement_id: string
-          groupes_mesures: Json
+          groupes_mesures: NonNullable<Json>
           id: string
           informations_internes: string
           legacy_id: string | null
@@ -1890,14 +1918,15 @@ export type Database = {
           visite_numero: number | null
           visite_total: number | null
         }
+        ComputedFields: never
         Insert: {
           bon_intervention_id?: string | null
-          checklist_values?: Json
+          checklist_values?: NonNullable<Json>
           cle_envoi?: string | null
           created_at?: string
           date?: string
           equipement_id: string
-          groupes_mesures?: Json
+          groupes_mesures?: NonNullable<Json>
           id?: string
           informations_internes?: string
           legacy_id?: string | null
@@ -1913,12 +1942,12 @@ export type Database = {
         }
         Update: {
           bon_intervention_id?: string | null
-          checklist_values?: Json
+          checklist_values?: NonNullable<Json>
           cle_envoi?: string | null
           created_at?: string
           date?: string
           equipement_id?: string
-          groupes_mesures?: Json
+          groupes_mesures?: NonNullable<Json>
           id?: string
           informations_internes?: string
           legacy_id?: string | null
@@ -1973,6 +2002,7 @@ export type Database = {
           observations: string
           salarie_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date_debut: string
@@ -2019,6 +2049,7 @@ export type Database = {
           prime_transport: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code_postal?: string
           commune: string
@@ -2047,15 +2078,16 @@ export type Database = {
           cloture_par: string
           date_arrete: string | null
           etat: Json | null
-          lignes: Json
+          lignes: NonNullable<Json>
           mois: string
         }
+        ComputedFields: never
         Insert: {
           cloture_le?: string
           cloture_par?: string
           date_arrete?: string | null
           etat?: Json | null
-          lignes?: Json
+          lignes?: NonNullable<Json>
           mois: string
         }
         Update: {
@@ -2063,7 +2095,7 @@ export type Database = {
           cloture_par?: string
           date_arrete?: string | null
           etat?: Json | null
-          lignes?: Json
+          lignes?: NonNullable<Json>
           mois?: string
         }
         Relationships: []
@@ -2072,19 +2104,20 @@ export type Database = {
         Row: {
           date_arrete: string | null
           mois: string
-          observations: Json
+          observations: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           date_arrete?: string | null
           mois: string
-          observations?: Json
+          observations?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           date_arrete?: string | null
           mois?: string
-          observations?: Json
+          observations?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -2100,6 +2133,7 @@ export type Database = {
           ordre: number
           poste_hors_client_id: string | null
         }
+        ComputedFields: never
         Insert: {
           code_paie?: string
           created_at?: string
@@ -2145,6 +2179,7 @@ export type Database = {
           plafond_hs25_hebdo: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           duree_legale_hebdo?: number
           horaire_jeudi?: number
@@ -2183,6 +2218,7 @@ export type Database = {
           updated_at: string
           vehicule_personnel: boolean
         }
+        ComputedFields: never
         Insert: {
           date: string
           observations?: string
@@ -2218,6 +2254,7 @@ export type Database = {
           sans_indemnites: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           categorie?: string
@@ -2262,6 +2299,7 @@ export type Database = {
           traite: boolean
           type: Database["public"]["Enums"]["signalement_type"]
         }
+        ComputedFields: never
         Insert: {
           auteur_id: string
           auteur_nom: string
@@ -2306,6 +2344,7 @@ export type Database = {
           id: string
           signalement_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           auteur_nom: string
@@ -2348,6 +2387,10 @@ export type Database = {
           courriel_interlocuteur_site_4: string
           courriel_responsable: string
           courriel_tiers: string
+          courriel_tiers_2: string
+          courriel_tiers_3: string
+          courriel_tiers_4: string
+          courriel_tiers_5: string
           created_at: string
           date_dernier_controle_desenfumage: string | null
           date_fin_contrat: string
@@ -2376,6 +2419,10 @@ export type Database = {
           interlocuteur_site_3: string
           interlocuteur_site_4: string
           interlocuteur_tiers: string
+          interlocuteur_tiers_2: string
+          interlocuteur_tiers_3: string
+          interlocuteur_tiers_4: string
+          interlocuteur_tiers_5: string
           jour_acces: string
           legacy_id: string | null
           modif_ri_ou_bg: string
@@ -2393,12 +2440,21 @@ export type Database = {
           portable_interlocuteur_site_4: string
           portable_responsable: string
           portable_tiers: string
+          portable_tiers_2: string
+          portable_tiers_3: string
+          portable_tiers_4: string
+          portable_tiers_5: string
           qte_heures_programmees: string
           qte_heures_restantes: string
           qualite_interlocuteur_site: string
           qualite_interlocuteur_site_2: string
           qualite_interlocuteur_site_3: string
           qualite_interlocuteur_site_4: string
+          qualite_tiers: string
+          qualite_tiers_2: string
+          qualite_tiers_3: string
+          qualite_tiers_4: string
+          qualite_tiers_5: string
           reference_offre_ogs: string
           remarques_libres: string
           responsable_contrat: string
@@ -2414,6 +2470,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4: string
           tel_fixe_responsable: string
           tel_fixe_tiers: string
+          tel_fixe_tiers_2: string
+          tel_fixe_tiers_3: string
+          tel_fixe_tiers_4: string
+          tel_fixe_tiers_5: string
           tva_intracom: string
           updated_at: string
           valeur_indice_ch: string
@@ -2421,6 +2481,7 @@ export type Database = {
           valeur_indice_s: string
           valeur_indice_s_prime: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string
           adresse_facturation?: string
@@ -2438,6 +2499,10 @@ export type Database = {
           courriel_interlocuteur_site_4?: string
           courriel_responsable?: string
           courriel_tiers?: string
+          courriel_tiers_2?: string
+          courriel_tiers_3?: string
+          courriel_tiers_4?: string
+          courriel_tiers_5?: string
           created_at?: string
           date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string
@@ -2466,6 +2531,10 @@ export type Database = {
           interlocuteur_site_3?: string
           interlocuteur_site_4?: string
           interlocuteur_tiers?: string
+          interlocuteur_tiers_2?: string
+          interlocuteur_tiers_3?: string
+          interlocuteur_tiers_4?: string
+          interlocuteur_tiers_5?: string
           jour_acces?: string
           legacy_id?: string | null
           modif_ri_ou_bg?: string
@@ -2483,12 +2552,21 @@ export type Database = {
           portable_interlocuteur_site_4?: string
           portable_responsable?: string
           portable_tiers?: string
+          portable_tiers_2?: string
+          portable_tiers_3?: string
+          portable_tiers_4?: string
+          portable_tiers_5?: string
           qte_heures_programmees?: string
           qte_heures_restantes?: string
           qualite_interlocuteur_site?: string
           qualite_interlocuteur_site_2?: string
           qualite_interlocuteur_site_3?: string
           qualite_interlocuteur_site_4?: string
+          qualite_tiers?: string
+          qualite_tiers_2?: string
+          qualite_tiers_3?: string
+          qualite_tiers_4?: string
+          qualite_tiers_5?: string
           reference_offre_ogs?: string
           remarques_libres?: string
           responsable_contrat?: string
@@ -2504,6 +2582,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4?: string
           tel_fixe_responsable?: string
           tel_fixe_tiers?: string
+          tel_fixe_tiers_2?: string
+          tel_fixe_tiers_3?: string
+          tel_fixe_tiers_4?: string
+          tel_fixe_tiers_5?: string
           tva_intracom?: string
           updated_at?: string
           valeur_indice_ch?: string
@@ -2528,6 +2610,10 @@ export type Database = {
           courriel_interlocuteur_site_4?: string
           courriel_responsable?: string
           courriel_tiers?: string
+          courriel_tiers_2?: string
+          courriel_tiers_3?: string
+          courriel_tiers_4?: string
+          courriel_tiers_5?: string
           created_at?: string
           date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string
@@ -2556,6 +2642,10 @@ export type Database = {
           interlocuteur_site_3?: string
           interlocuteur_site_4?: string
           interlocuteur_tiers?: string
+          interlocuteur_tiers_2?: string
+          interlocuteur_tiers_3?: string
+          interlocuteur_tiers_4?: string
+          interlocuteur_tiers_5?: string
           jour_acces?: string
           legacy_id?: string | null
           modif_ri_ou_bg?: string
@@ -2573,12 +2663,21 @@ export type Database = {
           portable_interlocuteur_site_4?: string
           portable_responsable?: string
           portable_tiers?: string
+          portable_tiers_2?: string
+          portable_tiers_3?: string
+          portable_tiers_4?: string
+          portable_tiers_5?: string
           qte_heures_programmees?: string
           qte_heures_restantes?: string
           qualite_interlocuteur_site?: string
           qualite_interlocuteur_site_2?: string
           qualite_interlocuteur_site_3?: string
           qualite_interlocuteur_site_4?: string
+          qualite_tiers?: string
+          qualite_tiers_2?: string
+          qualite_tiers_3?: string
+          qualite_tiers_4?: string
+          qualite_tiers_5?: string
           reference_offre_ogs?: string
           remarques_libres?: string
           responsable_contrat?: string
@@ -2594,6 +2693,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4?: string
           tel_fixe_responsable?: string
           tel_fixe_tiers?: string
+          tel_fixe_tiers_2?: string
+          tel_fixe_tiers_3?: string
+          tel_fixe_tiers_4?: string
+          tel_fixe_tiers_5?: string
           tva_intracom?: string
           updated_at?: string
           valeur_indice_ch?: string
@@ -2605,36 +2708,37 @@ export type Database = {
       }
       types_equipement: {
         Row: {
-          champs_en_tete_supplementaires: Json
-          champs_listes: Json
-          checklist: Json
+          champs_en_tete_supplementaires: NonNullable<Json>
+          champs_listes: NonNullable<Json>
+          checklist: NonNullable<Json>
           code: string
           created_at: string
-          groupes_mesures: Json
+          groupes_mesures: NonNullable<Json>
           id: string
           nom: string
           type_equipement1_fixe: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          champs_en_tete_supplementaires?: Json
-          champs_listes?: Json
-          checklist?: Json
+          champs_en_tete_supplementaires?: NonNullable<Json>
+          champs_listes?: NonNullable<Json>
+          checklist?: NonNullable<Json>
           code?: string
           created_at?: string
-          groupes_mesures?: Json
+          groupes_mesures?: NonNullable<Json>
           id: string
           nom?: string
           type_equipement1_fixe?: string
           updated_at?: string
         }
         Update: {
-          champs_en_tete_supplementaires?: Json
-          champs_listes?: Json
-          checklist?: Json
+          champs_en_tete_supplementaires?: NonNullable<Json>
+          champs_listes?: NonNullable<Json>
+          checklist?: NonNullable<Json>
           code?: string
           created_at?: string
-          groupes_mesures?: Json
+          groupes_mesures?: NonNullable<Json>
           id?: string
           nom?: string
           type_equipement1_fixe?: string
@@ -2654,6 +2758,7 @@ export type Database = {
           visite_numero: number
           visite_total: number
         }
+        ComputedFields: never
         Insert: {
           annee: number
           bon_intervention_id: string
@@ -2727,7 +2832,12 @@ export type Database = {
           courriel_interlocuteur_site_4: string | null
           courriel_responsable: string | null
           courriel_tiers: string | null
+          courriel_tiers_2: string | null
+          courriel_tiers_3: string | null
+          courriel_tiers_4: string | null
+          courriel_tiers_5: string | null
           created_at: string | null
+          date_dernier_controle_desenfumage: string | null
           date_fin_contrat: string | null
           date_indice_ch: string | null
           date_indice_ch_prime: string | null
@@ -2755,6 +2865,10 @@ export type Database = {
           interlocuteur_site_3: string | null
           interlocuteur_site_4: string | null
           interlocuteur_tiers: string | null
+          interlocuteur_tiers_2: string | null
+          interlocuteur_tiers_3: string | null
+          interlocuteur_tiers_4: string | null
+          interlocuteur_tiers_5: string | null
           jour_acces: string | null
           legacy_id: string | null
           modif_ri_ou_bg: string | null
@@ -2772,12 +2886,21 @@ export type Database = {
           portable_interlocuteur_site_4: string | null
           portable_responsable: string | null
           portable_tiers: string | null
+          portable_tiers_2: string | null
+          portable_tiers_3: string | null
+          portable_tiers_4: string | null
+          portable_tiers_5: string | null
           qte_heures_programmees: string | null
           qte_heures_restantes: string | null
           qualite_interlocuteur_site: string | null
           qualite_interlocuteur_site_2: string | null
           qualite_interlocuteur_site_3: string | null
           qualite_interlocuteur_site_4: string | null
+          qualite_tiers: string | null
+          qualite_tiers_2: string | null
+          qualite_tiers_3: string | null
+          qualite_tiers_4: string | null
+          qualite_tiers_5: string | null
           reference_offre_ogs: string | null
           remarques_libres: string | null
           responsable_contrat: string | null
@@ -2793,6 +2916,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4: string | null
           tel_fixe_responsable: string | null
           tel_fixe_tiers: string | null
+          tel_fixe_tiers_2: string | null
+          tel_fixe_tiers_3: string | null
+          tel_fixe_tiers_4: string | null
+          tel_fixe_tiers_5: string | null
           tva_intracom: string | null
           updated_at: string | null
           valeur_indice_ch: string | null
@@ -2800,6 +2927,7 @@ export type Database = {
           valeur_indice_s: string | null
           valeur_indice_s_prime: string | null
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           adresse_facturation?: string | null
@@ -2817,7 +2945,12 @@ export type Database = {
           courriel_interlocuteur_site_4?: string | null
           courriel_responsable?: string | null
           courriel_tiers?: string | null
+          courriel_tiers_2?: string | null
+          courriel_tiers_3?: string | null
+          courriel_tiers_4?: string | null
+          courriel_tiers_5?: string | null
           created_at?: string | null
+          date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string | null
           date_indice_ch?: string | null
           date_indice_ch_prime?: string | null
@@ -2845,6 +2978,10 @@ export type Database = {
           interlocuteur_site_3?: string | null
           interlocuteur_site_4?: string | null
           interlocuteur_tiers?: string | null
+          interlocuteur_tiers_2?: string | null
+          interlocuteur_tiers_3?: string | null
+          interlocuteur_tiers_4?: string | null
+          interlocuteur_tiers_5?: string | null
           jour_acces?: string | null
           legacy_id?: string | null
           modif_ri_ou_bg?: string | null
@@ -2862,12 +2999,21 @@ export type Database = {
           portable_interlocuteur_site_4?: string | null
           portable_responsable?: string | null
           portable_tiers?: string | null
+          portable_tiers_2?: string | null
+          portable_tiers_3?: string | null
+          portable_tiers_4?: string | null
+          portable_tiers_5?: string | null
           qte_heures_programmees?: string | null
           qte_heures_restantes?: string | null
           qualite_interlocuteur_site?: string | null
           qualite_interlocuteur_site_2?: string | null
           qualite_interlocuteur_site_3?: string | null
           qualite_interlocuteur_site_4?: string | null
+          qualite_tiers?: string | null
+          qualite_tiers_2?: string | null
+          qualite_tiers_3?: string | null
+          qualite_tiers_4?: string | null
+          qualite_tiers_5?: string | null
           reference_offre_ogs?: string | null
           remarques_libres?: string | null
           responsable_contrat?: string | null
@@ -2883,6 +3029,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4?: string | null
           tel_fixe_responsable?: string | null
           tel_fixe_tiers?: string | null
+          tel_fixe_tiers_2?: string | null
+          tel_fixe_tiers_3?: string | null
+          tel_fixe_tiers_4?: string | null
+          tel_fixe_tiers_5?: string | null
           tva_intracom?: string | null
           updated_at?: string | null
           valeur_indice_ch?: string | null
@@ -2907,7 +3057,12 @@ export type Database = {
           courriel_interlocuteur_site_4?: string | null
           courriel_responsable?: string | null
           courriel_tiers?: string | null
+          courriel_tiers_2?: string | null
+          courriel_tiers_3?: string | null
+          courriel_tiers_4?: string | null
+          courriel_tiers_5?: string | null
           created_at?: string | null
+          date_dernier_controle_desenfumage?: string | null
           date_fin_contrat?: string | null
           date_indice_ch?: string | null
           date_indice_ch_prime?: string | null
@@ -2935,6 +3090,10 @@ export type Database = {
           interlocuteur_site_3?: string | null
           interlocuteur_site_4?: string | null
           interlocuteur_tiers?: string | null
+          interlocuteur_tiers_2?: string | null
+          interlocuteur_tiers_3?: string | null
+          interlocuteur_tiers_4?: string | null
+          interlocuteur_tiers_5?: string | null
           jour_acces?: string | null
           legacy_id?: string | null
           modif_ri_ou_bg?: string | null
@@ -2952,12 +3111,21 @@ export type Database = {
           portable_interlocuteur_site_4?: string | null
           portable_responsable?: string | null
           portable_tiers?: string | null
+          portable_tiers_2?: string | null
+          portable_tiers_3?: string | null
+          portable_tiers_4?: string | null
+          portable_tiers_5?: string | null
           qte_heures_programmees?: string | null
           qte_heures_restantes?: string | null
           qualite_interlocuteur_site?: string | null
           qualite_interlocuteur_site_2?: string | null
           qualite_interlocuteur_site_3?: string | null
           qualite_interlocuteur_site_4?: string | null
+          qualite_tiers?: string | null
+          qualite_tiers_2?: string | null
+          qualite_tiers_3?: string | null
+          qualite_tiers_4?: string | null
+          qualite_tiers_5?: string | null
           reference_offre_ogs?: string | null
           remarques_libres?: string | null
           responsable_contrat?: string | null
@@ -2973,6 +3141,10 @@ export type Database = {
           tel_fixe_interlocuteur_site_4?: string | null
           tel_fixe_responsable?: string | null
           tel_fixe_tiers?: string | null
+          tel_fixe_tiers_2?: string | null
+          tel_fixe_tiers_3?: string | null
+          tel_fixe_tiers_4?: string | null
+          tel_fixe_tiers_5?: string | null
           tva_intracom?: string | null
           updated_at?: string | null
           valeur_indice_ch?: string | null
@@ -3002,8 +3174,8 @@ export type Database = {
         Args: { p_creneau_id: string }
         Returns: boolean
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_staff: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       prochain_chrono: {
         Args: { p_annee: number; p_cle: string }
         Returns: number

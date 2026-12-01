@@ -4,6 +4,8 @@ import { requireAdminOuAccueil } from "@/lib/auth";
 import { FilAjouter } from "@/components/fil-extra-context";
 import type { Profil } from "@/lib/types";
 import { ModifierProfilForm } from "../../modifier-form";
+import { BlocAcces } from "../../bloc-acces";
+import { etatAcces } from "../../acces-actions";
 
 export default async function ModifierProfilPage({
   params,
@@ -23,6 +25,7 @@ export default async function ModifierProfilPage({
       <FilAjouter maillons={[{ nom: profil.name }, { nom: "Modifier" }]} />
       <h1 className="mb-5 text-2xl font-bold tracking-tight text-slate-900">{profil.name}</h1>
       <ModifierProfilForm profil={profil} />
+      <BlocAcces profilId={profil.id} nom={profil.name} etat={await etatAcces(profil.id)} />
     </div>
   );
 }

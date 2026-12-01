@@ -179,7 +179,7 @@ function lignesDates(b: BonPdf): { label: string; valeur: string }[] {
   if (b.heure_debut || b.heure_fin) {
     lignes.push({ label: "Horaires", valeur: [b.heure_debut, b.heure_fin].filter(Boolean).join(" → ") });
   }
-  if (b.pole === Poles.depannage) {
+  if (b.pole === Poles.depannage || b.pole === Poles.reparationDiverse) {
     const nbTech = (b.techniciens ?? []).length;
     if (b.temps_passe?.trim()) {
       lignes.push({ label: "Nombre d'heures", valeur: `${b.temps_passe.trim()}${nbTech > 1 ? ` (${nbTech} techniciens)` : ""}` });

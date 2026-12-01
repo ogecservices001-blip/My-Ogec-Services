@@ -25,16 +25,16 @@ export type LigneSiteGmao = {
 
 const COLONNES: ColonneTableur[] = [
   { titre: "Payeur" },
-  { titre: "Lots" },
-  { titre: "CP", largeur: "90px" },
+  { titre: "Lots", retourLigne: true },
+  { titre: "CP", largeur: "80px" },
   { titre: "Commune" },
-  { titre: "Adresse" },
-  { titre: "Complément" },
+  { titre: "Adresse", retourLigne: true },
+  { titre: "Complément", retourLigne: true },
 ];
 
 const COLONNES_HEURES: ColonneTableur[] = [
-  { titre: "Heures Tech", largeur: "110px", droite: true },
-  { titre: "Heures Assistant", largeur: "140px", droite: true },
+  { titre: "Heures Tech", largeur: "100px", droite: true },
+  { titre: "Heures Assist.", largeur: "110px", droite: true },
 ];
 
 export function GmaoClientsListe({

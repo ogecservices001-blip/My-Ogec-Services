@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Filter, GripVertical } from "lucide-react";
 
-export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean };
+export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean; retourLigne?: boolean };
 
 /// Valeur "plate" d'une cellule, uniquement pour le filtre d'en-tête
 /// (jamais affichée) — nécessaire dès que la cellule réellement rendue
@@ -296,7 +296,7 @@ export function Tableur({
                   return (
                     <td
                       key={c}
-                      className={`whitespace-nowrap border-b border-slate-100 px-2 py-2 text-slate-700 ${
+                      className={`${colonnes[c]?.retourLigne ? "whitespace-normal" : "whitespace-nowrap"} border-b border-slate-100 px-2 py-2 text-slate-700 ${
                         colonnes[c]?.droite ? "text-right" : ""
                       } ${
                         collee

@@ -17,7 +17,27 @@ type CreneauAudit = {
   visite_annee: number | null;
   creneau_techniciens: { technicien_id: string }[] | null;
 };
-type BonAudit = { site_id: string | null; temps_passe: string; statut: string; pole: string; creneau_id: string | null };
+type BonAudit = {
+  site_id: string | null;
+  temps_passe: string;
+  statut: string;
+  pole: string;
+  creneau_id: string | null;
+  visite_annee: number | null;
+  date_intervention: string;
+};
+
+export const aujourdhuiReunion = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
+export const anneeEnCours = () => Number(aujourdhuiReunion().slice(0, 4));
+
+const anneeCreneau = (c: { visite_annee: number | null; date: string }) => c.visite_annee ?? Number(c.date.slice(0, 4));
+function anneeBon(b: BonAudit): number | null {
+  if (b.visite_annee) return b.visite_annee;
+  const fr = /(\d{2})\/(\d{2})\/(\d{4})/.exec(b.date_intervention ?? "");
+  if (fr) return Number(fr[3]);
+  const iso = /^(\d{4})-/.exec(b.date_intervention ?? "");
+  return iso ? Number(iso[1]) : null;
+}
 
 export type LigneAuditHeures = {
   id: string;
@@ -70,12 +90,12 @@ function parseHeures(v: string): number {
 /// qui est vendu et ce que le parc demande techniquement. Fiable
 /// seulement pour les sites dont le parc GMAO est à jour.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): Promise<LigneAuditHeures[]> {
+export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, annee: number = anneeEnCours()): Promise<LigneAuditHeures[]> {
   const { data: sitesData } = await supabase.from("sites_view").select("*").eq("hors_contrat", false);
   const sites = (sitesData ?? []) as Site[];
   const siteIds = sites.map((s) => s.id);
 
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aujourdhui = aujourdhuiReunion();
 
   const [creneaux, bons, equipements, { data: references }] = await Promise.all([
     recupererToutesLesLignes<CreneauAudit>((debut, fin) =>
@@ -92,7 +112,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
     recupererToutesLesLignes<BonAudit>((debut, fin) =>
       supabase
         .from("bons_intervention")
-        .select("site_id, temps_passe, statut, pole, creneau_id")
+        .select("site_id, temps_passe, statut, pole, creneau_id, visite_annee, date_intervention")
         .in("site_id", siteIds)
         .order("id")
         .range(debut, fin),
@@ -116,7 +136,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
   const cleVisite = (c: { id: string; site_id: string | null; visite_numero: number | null; visite_annee: number | null }) =>
     c.visite_numero && c.visite_annee ? `${c.site_id}|${c.visite_annee}|${c.visite_numero}` : `creneau|${c.id}`;
   const couverts = new Set<string>();
-  for (const b of bons ?? []) {
+  for (const b of bons) {
     if (!b.creneau_id || !STATUTS_VALIDES.has(b.statut) || b.pole !== Poles.entretienSousContrat) continue;
     const c = creneauParId.get(b.creneau_id);
     if (c) couverts.add(cleVisite(c));
@@ -124,7 +144,8 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
 
   const programmeesParSite = new Map<string, number>();
   const realiseesParSite = new Map<string, number>();
-  for (const c of creneaux ?? []) {
+  for (const c of creneaux) {
+    if (anneeCreneau(c) !== annee) continue;
     if (couverts.has(cleVisite(c))) continue;
     // heures_prevues est la durée du créneau PAR technicien (sert au
     // quota journalier 7.5h/5h côté Planning) — un créneau à 2
@@ -134,8 +155,9 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
     const cible = c.date < aujourdhui ? realiseesParSite : programmeesParSite;
     cible.set(c.site_id, (cible.get(c.site_id) ?? 0) + heures);
   }
-  for (const b of bons ?? []) {
+  for (const b of bons) {
     if (!b.site_id || !STATUTS_VALIDES.has(b.statut) || b.pole !== Poles.entretienSousContrat) continue;
+    if (anneeBon(b) !== annee) continue;
     const heures = dureeEnHeures(b.temps_passe) ?? 0;
     realiseesParSite.set(b.site_id, (realiseesParSite.get(b.site_id) ?? 0) + heures);
   }

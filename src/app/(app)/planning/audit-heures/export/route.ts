@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { finaliserFeuille, nomFichierAvecDate } from "@/lib/excel-export";
-import { calculerLignesAuditHeures } from "../calcul";
+import { anneeEnCours, calculerLignesAuditHeures } from "../calcul";
 
 const COLONNES = [
   "N°",
@@ -20,11 +20,13 @@ const COLONNES = [
   "Heure exécution - Assistant",
 ];
 
-export async function GET() {
+export async function GET(request: Request) {
   await requireAdmin();
 
+  const demandee = Number(new URL(request.url).searchParams.get("annee"));
+  const annee = Number.isInteger(demandee) && demandee >= 2000 && demandee <= 2100 ? demandee : anneeEnCours();
   const supabase = await createClient();
-  const lignes = await calculerLignesAuditHeures(supabase);
+  const lignes = await calculerLignesAuditHeures(supabase, annee);
 
   const workbook = new ExcelJS.Workbook();
   const feuille = workbook.addWorksheet("Audit Heures");

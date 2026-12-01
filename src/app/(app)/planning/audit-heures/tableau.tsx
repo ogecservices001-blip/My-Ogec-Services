@@ -3,7 +3,7 @@
 import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { useMemo } from "react";
 import Link from "next/link";
-import {ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import type { LigneAuditHeures } from "./calcul";
 
 function fmtH(h: number): string {
@@ -60,7 +60,7 @@ function sommer(lignes: Ligne[]): Record<ColonneSomme, number> {
   return Object.fromEntries(COLONNES_SOMME.map((c) => [c, lignes.reduce((t, l) => t + l[c], 0)])) as Record<ColonneSomme, number>;
 }
 
-export function AuditHeuresTableau({ lignes }: { lignes: LigneAuditHeures[] }) {
+export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures[]; annee: number }) {
   const { filtrees, bloc } = useFiltreClientSite(lignes, (l) => ({ client: l.clientNom, site: l.clientSite }), "heures");
 
   const totaux = useMemo(
@@ -120,18 +120,35 @@ export function AuditHeuresTableau({ lignes }: { lignes: LigneAuditHeures[] }) {
           Retour
         </Link>
         <a
-          href="/planning/audit-heures/export"
+          href={`/planning/audit-heures/export?annee=${annee}`}
           className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
           title="Exporter en Excel"
         >
           <Download className="h-4 w-4" strokeWidth={2.25} />
         </a>
       </div>
-      <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">
-        Audit Heures — Clients sous contrat
-      </h1>
+      <div className="mb-1 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Audit Heures — Clients sous contrat</h1>
+        <div className="flex items-center gap-1 rounded-xl bg-white p-1 shadow-sm">
+          <Link
+            href={`/planning/audit-heures?annee=${annee - 1}`}
+            title={`Année ${annee - 1}`}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+          </Link>
+          <span className="px-2 text-lg font-bold text-slate-900">{annee}</span>
+          <Link
+            href={`/planning/audit-heures?annee=${annee + 1}`}
+            title={`Année ${annee + 1}`}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+          </Link>
+        </div>
+      </div>
       <p className="mb-4 text-sm text-slate-500">
-        {filtrees.length} site(s) — classé par numéro de client et de site
+        {filtrees.length} site(s) — heures de l&apos;année {annee} (visites rattachées à leur année de contrat) — classé par numéro de client et de site
         {depasses > 0 && <span className="ml-2 font-semibold text-red-600">· {depasses} en dépassement</span>}
         {surProgrammes > 0 && <span className="ml-2 font-semibold text-orange-600">· {surProgrammes} sur-programmé(s)</span>}
       </p>

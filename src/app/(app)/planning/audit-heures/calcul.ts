@@ -6,6 +6,18 @@ import { Statuts, Poles } from "@/lib/bi/constants";
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 import { heuresCumulAnnee } from "@/lib/gmao/calcul-heures-visite";
 import type { Equipement, ReferenceHoraire } from "@/lib/gmao/types";
+import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
+
+type CreneauAudit = {
+  id: string;
+  site_id: string;
+  date: string;
+  heures_prevues: number;
+  visite_numero: number | null;
+  visite_annee: number | null;
+  creneau_techniciens: { technicien_id: string }[] | null;
+};
+type BonAudit = { site_id: string | null; temps_passe: string; statut: string; pole: string; creneau_id: string | null };
 
 export type LigneAuditHeures = {
   id: string;
@@ -65,23 +77,42 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
-  const [{ data: creneaux }, { data: bons }, { data: equipements }, { data: references }] = await Promise.all([
-    supabase
-      .from("creneaux_planning")
-      .select("id, site_id, date, heures_prevues, visite_numero, visite_annee, creneau_techniciens(technicien_id)")
-      .in("site_id", siteIds)
-      .eq("annule", false)
-      .not("site_id", "is", null)
-      .is("devis_id", null),
-    supabase.from("bons_intervention").select("site_id, temps_passe, statut, pole, creneau_id").in("site_id", siteIds),
-    supabase.from("equipements").select("site_id, champs_en_tete").in("site_id", siteIds).eq("hors_contrat", false),
+  const [creneaux, bons, equipements, { data: references }] = await Promise.all([
+    recupererToutesLesLignes<CreneauAudit>((debut, fin) =>
+      supabase
+        .from("creneaux_planning")
+        .select("id, site_id, date, heures_prevues, visite_numero, visite_annee, creneau_techniciens(technicien_id)")
+        .in("site_id", siteIds)
+        .eq("annule", false)
+        .not("site_id", "is", null)
+        .is("devis_id", null)
+        .order("id")
+        .range(debut, fin),
+    ),
+    recupererToutesLesLignes<BonAudit>((debut, fin) =>
+      supabase
+        .from("bons_intervention")
+        .select("site_id, temps_passe, statut, pole, creneau_id")
+        .in("site_id", siteIds)
+        .order("id")
+        .range(debut, fin),
+    ),
+    recupererToutesLesLignes<Pick<Equipement, "site_id" | "champs_en_tete">>((debut, fin) =>
+      supabase
+        .from("equipements")
+        .select("site_id, champs_en_tete")
+        .in("site_id", siteIds)
+        .eq("hors_contrat", false)
+        .order("id")
+        .range(debut, fin),
+    ),
     supabase.from("references_horaires").select("*"),
   ]);
 
   // Un créneau dont le BI (lancé depuis le planning) est validé n'est plus
   // compté : ses heures réelles sont déjà dans le BI. La même visite posée
   // sur plusieurs jours est couverte en entier.
-  const creneauParId = new Map((creneaux ?? []).map((c) => [c.id, c]));
+  const creneauParId = new Map(creneaux.map((c) => [c.id, c]));
   const cleVisite = (c: { id: string; site_id: string | null; visite_numero: number | null; visite_annee: number | null }) =>
     c.visite_numero && c.visite_annee ? `${c.site_id}|${c.visite_annee}|${c.visite_numero}` : `creneau|${c.id}`;
   const couverts = new Set<string>();
@@ -111,7 +142,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>): 
 
   const executionTechParSite = new Map<string, number>();
   const executionAssistantParSite = new Map<string, number>();
-  for (const e of (equipements ?? []) as Pick<Equipement, "site_id" | "champs_en_tete">[]) {
+  for (const e of equipements) {
     const champs = e.champs_en_tete;
     const resultat = analyserReference(champs, (references ?? []) as ReferenceHoraire[]);
     if (!resultat.reference) continue;

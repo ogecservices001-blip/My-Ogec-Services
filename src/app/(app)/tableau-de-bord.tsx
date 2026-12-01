@@ -344,6 +344,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           lignes={lignesEcheances}
           lienTout="/repertoire/echeances-contrats"
           vide="Aucune échéance dans les 3 mois."
+          maxLignes={2}
         />
         <TuileTransformation taux={taux} />
         <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
@@ -379,6 +380,7 @@ function Tuile({
   lignes,
   lienTout,
   vide,
+  maxLignes = MAX_LIGNES,
 }: {
   icone: LucideIcon;
   couleur: keyof typeof COULEURS;
@@ -387,6 +389,7 @@ function Tuile({
   lignes: Ligne[];
   lienTout?: string;
   vide: string;
+  maxLignes?: number;
 }) {
   const c = COULEURS[couleur];
   const n = lignes.length;
@@ -413,7 +416,7 @@ function Tuile({
         <p className="py-2 text-sm text-slate-400">{vide}</p>
       ) : (
         <div className="divide-y divide-slate-100">
-          {lignes.slice(0, MAX_LIGNES).map((l) => (
+          {lignes.slice(0, maxLignes).map((l) => (
             <Link key={l.id} href={l.href} className="block py-2 hover:bg-slate-50">
               <p className="truncate text-sm font-semibold text-slate-800">{l.titre}</p>
               <p className={`truncate text-xs ${l.alerte ? "text-red-600" : "text-slate-500"}`}>{l.detail}</p>
@@ -424,10 +427,10 @@ function Tuile({
 
       {lienTout && n > 0 && (
         <Link href={lienTout} className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
-          {n > MAX_LIGNES ? `Voir les ${n}` : "Ouvrir la liste"}
+          {n > maxLignes ? `Voir les ${n}` : "Ouvrir la liste"}
         </Link>
       )}
-      {!lienTout && n > MAX_LIGNES && <p className="mt-auto pt-2 text-xs text-slate-500">… et {n - MAX_LIGNES} autres</p>}
+      {!lienTout && n > maxLignes && <p className="mt-auto pt-2 text-xs text-slate-500">… et {n - maxLignes} autres</p>}
     </section>
   );
 }

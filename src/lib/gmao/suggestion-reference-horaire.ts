@@ -82,6 +82,19 @@ export function analyserReference(
   }
   if (approchee) return { reference: approchee, approchee: true, horsCatalogue: false };
 
+  // Le Référentiel s'arrête parfois avant le dernier type (ex. « Extracteur
+  // désenfumage / Entrainement Direct », sans débit) : le type en plus
+  // saisi sur l'équipement est alors une simple précision, la ligne plus
+  // courte s'applique. Jamais si le Référentiel détaille ce niveau pour ce
+  // chemin : il faut alors une taille qui existe (exacte ou au-dessus).
+  for (let k = segsEquipement.length - 1; k >= 1; k--) {
+    const prefixe = segsEquipement.slice(0, k);
+    const commencePar = (segs: string[]) => prefixe.every((s, i) => segs[i] === s);
+    if (references.some((r) => { const s = segmentsReference(r); return s.length > k && commencePar(s); })) break;
+    const generale = references.find((r) => { const s = segmentsReference(r); return s.length === k && commencePar(s); });
+    if (generale) return { reference: generale, approchee: false, horsCatalogue: false };
+  }
+
   const horsCatalogue = references.some((r) => segmentsReference(r)[0] === t1);
   return { reference: null, approchee: false, horsCatalogue };
 }

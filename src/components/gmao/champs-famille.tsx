@@ -183,6 +183,7 @@ export function TypeEquipementSelects({
         ),
       ].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }))
     : [];
+  const type3Libre = Boolean(type2Choisi) && options3.length === 0;
   if (type3Choisi && !options3.includes(type3Choisi)) options3.push(type3Choisi);
 
   return (
@@ -197,14 +198,25 @@ export function TypeEquipementSelects({
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-slate-600">Type Equipement 3 (puissance)</label>
-        <ListeRecherche
-          valeur={type3Choisi}
-          onChange={(v) => setChampsEnTete((prev) => ({ ...prev, typeEquipement3: v }))}
-          disabled={!type2Choisi}
-          placeholder={type2Choisi ? "Tape pour chercher" : "Choisis d'abord le type 2"}
-          options={options3.map((v) => ({ valeur: v, label: v }))}
-        />
+        <label className="mb-1 block text-xs font-medium text-slate-600">
+          Type Equipement 3 {type3Libre ? "(libre, ex. débit)" : "(puissance)"}
+        </label>
+        {type3Libre ? (
+          <input
+            value={type3Choisi}
+            onChange={(e) => setChampsEnTete((prev) => ({ ...prev, typeEquipement3: e.target.value }))}
+            placeholder="ex. 5000 m3/h"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+          />
+        ) : (
+          <ListeRecherche
+            valeur={type3Choisi}
+            onChange={(v) => setChampsEnTete((prev) => ({ ...prev, typeEquipement3: v }))}
+            disabled={!type2Choisi}
+            placeholder={type2Choisi ? "Tape pour chercher" : "Choisis d'abord le type 2"}
+            options={options3.map((v) => ({ valeur: v, label: v }))}
+          />
+        )}
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ export const QUALITES = [
 ] as const;
 
 export const QUALITE_VERS_ROLE: Record<string, UserRole> = {
-  "Assistant Technicien": "en_attente",
+  "Assistant Technicien": "technicien",
   Technicien: "technicien",
   Monteur: "technicien",
   "Responsable Administratif": "admin",

@@ -18,6 +18,7 @@ type CreneauAudit = {
   creneau_techniciens: { technicien_id: string }[] | null;
 };
 type BonAudit = {
+  techniciens: string[] | null;
   site_id: string | null;
   temps_passe: string;
   statut: string;
@@ -26,6 +27,8 @@ type BonAudit = {
   visite_annee: number | null;
   date_intervention: string;
 };
+
+type Heures = { tech: number; assistant: number };
 
 export const aujourdhuiReunion = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
 export const anneeEnCours = () => Number(aujourdhuiReunion().slice(0, 4));
@@ -49,6 +52,7 @@ export type LigneAuditHeures = {
   realTech: number;
   realAssistant: number;
   programmeesTech: number;
+  programmeesAssistant: number;
   contratTech: number;
   contratAssistant: number;
   executionTech: number;
@@ -112,7 +116,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
     recupererToutesLesLignes<BonAudit>((debut, fin) =>
       supabase
         .from("bons_intervention")
-        .select("site_id, temps_passe, statut, pole, creneau_id, visite_annee, date_intervention")
+        .select("site_id, temps_passe, statut, pole, creneau_id, visite_annee, date_intervention, techniciens")
         .in("site_id", siteIds)
         .order("id")
         .range(debut, fin),
@@ -128,6 +132,14 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
     ),
     supabase.from("references_horaires").select("*"),
   ]);
+  const { data: profils } = await supabase.from("profiles").select("id, name, qualite");
+  const estAssistant = (q: string | null | undefined) => (q ?? "").trim().toLowerCase() === "assistant technicien";
+  const assistantParId = new Map((profils ?? []).map((p) => [p.id, estAssistant(p.qualite)]));
+  const assistantParNom = new Map((profils ?? []).map((p) => [p.name.trim().toLowerCase(), estAssistant(p.qualite)]));
+  const ajouter = (m: Map<string, Heures>, site: string, tech: number, assistant: number) => {
+    const h = m.get(site) ?? { tech: 0, assistant: 0 };
+    m.set(site, { tech: h.tech + tech, assistant: h.assistant + assistant });
+  };
 
   // Un créneau dont le BI (lancé depuis le planning) est validé n'est plus
   // compté : ses heures réelles sont déjà dans le BI. La même visite posée
@@ -142,24 +154,29 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
     if (c) couverts.add(cleVisite(c));
   }
 
-  const programmeesParSite = new Map<string, number>();
-  const realiseesParSite = new Map<string, number>();
+  const programmeesParSite = new Map<string, Heures>();
+  const realiseesParSite = new Map<string, Heures>();
   for (const c of creneaux) {
     if (anneeCreneau(c) !== annee) continue;
     if (couverts.has(cleVisite(c))) continue;
-    // heures_prevues est la durée du créneau PAR technicien (sert au
-    // quota journalier 7.5h/5h côté Planning) — un créneau à 2
-    // techniciens livre deux fois ces heures au client, pas une seule.
-    const nbTechniciens = Math.max(1, (c.creneau_techniciens as unknown[] | null)?.length ?? 1);
-    const heures = Number(c.heures_prevues) * nbTechniciens;
-    const cible = c.date < aujourdhui ? realiseesParSite : programmeesParSite;
-    cible.set(c.site_id, (cible.get(c.site_id) ?? 0) + heures);
+    // heures_prevues est la durée du créneau PAR personne : chaque
+    // technicien ou assistant du créneau livre ces heures au client.
+    const personnes = c.creneau_techniciens ?? [];
+    const nbAssistants = personnes.filter((p) => assistantParId.get(p.technicien_id)).length;
+    const nbTech = Math.max(personnes.length === 0 ? 1 : 0, personnes.length - nbAssistants);
+    const duree = Number(c.heures_prevues);
+    ajouter(c.date < aujourdhui ? realiseesParSite : programmeesParSite, c.site_id, duree * nbTech, duree * nbAssistants);
   }
   for (const b of bons) {
     if (!b.site_id || !STATUTS_VALIDES.has(b.statut) || b.pole !== Poles.entretienSousContrat) continue;
     if (anneeBon(b) !== annee) continue;
+    // temps_passe est déjà le total de toutes les personnes du BI :
+    // réparti à parts égales entre elles.
     const heures = dureeEnHeures(b.temps_passe) ?? 0;
-    realiseesParSite.set(b.site_id, (realiseesParSite.get(b.site_id) ?? 0) + heures);
+    const noms = b.techniciens ?? [];
+    const nbAssistants = noms.filter((n) => assistantParNom.get(n.trim().toLowerCase())).length;
+    const part = noms.length > 0 ? nbAssistants / noms.length : 0;
+    ajouter(realiseesParSite, b.site_id, heures * (1 - part), heures * part);
   }
 
   const executionTechParSite = new Map<string, number>();
@@ -185,19 +202,20 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
 
       const contratTech = parseHeures(s.nb_heures_vendues);
       const contratAssistant = parseHeures(s.nb_heures_vendues_assistant);
-      const programmeesTech = programmeesParSite.get(s.id) ?? 0;
-      const realTech = realiseesParSite.get(s.id) ?? 0;
+      const programmees = programmeesParSite.get(s.id) ?? { tech: 0, assistant: 0 };
+      const realisees = realiseesParSite.get(s.id) ?? { tech: 0, assistant: 0 };
 
       return {
         id: s.id,
         numero: s.n_affaire,
         clientNom: s.nom,
         clientSite: s.site,
-        progTech: Math.max(0, contratTech - realTech - programmeesTech),
-        progAssistant: contratAssistant,
-        realTech,
-        realAssistant: 0,
-        programmeesTech,
+        progTech: Math.max(0, contratTech - realisees.tech - programmees.tech),
+        progAssistant: Math.max(0, contratAssistant - realisees.assistant - programmees.assistant),
+        realTech: realisees.tech,
+        realAssistant: realisees.assistant,
+        programmeesTech: programmees.tech,
+        programmeesAssistant: programmees.assistant,
         contratTech,
         contratAssistant,
         executionTech: executionTechParSite.get(s.id) ?? 0,

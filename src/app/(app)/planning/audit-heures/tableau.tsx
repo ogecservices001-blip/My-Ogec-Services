@@ -47,6 +47,7 @@ const COLONNES_SOMME = [
   "progTech",
   "progAssistant",
   "programmeesTech",
+  "programmeesAssistant",
   "realTech",
   "realAssistant",
   "contratTech",
@@ -70,6 +71,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
           progTech: t.progTech + l.progTech,
           progAssistant: t.progAssistant + l.progAssistant,
           programmeesTech: t.programmeesTech + l.programmeesTech,
+          programmeesAssistant: t.programmeesAssistant + l.programmeesAssistant,
           realTech: t.realTech + l.realTech,
           realAssistant: t.realAssistant + l.realAssistant,
           contratTech: t.contratTech + l.contratTech,
@@ -81,6 +83,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
           progTech: 0,
           progAssistant: 0,
           programmeesTech: 0,
+          programmeesAssistant: 0,
           realTech: 0,
           realAssistant: 0,
           contratTech: 0,
@@ -172,9 +175,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                   Consommé
                 </th>
                 <Entete titre="À programmer" teinte="bg-amber-50 text-amber-700" />
-                <th className="border-b border-slate-200 bg-indigo-50 px-3 py-2 text-center text-xs font-bold uppercase tracking-wide text-indigo-700">
-                  Programmées
-                </th>
+                <Entete titre="Programmées" teinte="bg-indigo-50 text-indigo-700" />
                 <Entete titre="Déjà réalisées" teinte="bg-green-50 text-brand-green-dark" />
                 <Entete titre="Total dû au contrat" teinte="bg-slate-50 text-slate-600" />
                 <Entete titre="Heure exécution" teinte="bg-violet-50 text-violet-700" />
@@ -183,6 +184,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                 <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700">Tech</th>
                 <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700">Assist.</th>
                 <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700">Tech</th>
+                <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700">Assist.</th>
                 <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark">Tech</th>
                 <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark">Assist.</th>
                 <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-right text-[11px] font-semibold text-slate-600">Tech</th>
@@ -207,6 +209,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                   <td className="border-b border-slate-100 px-2 py-2 text-right text-amber-700">{fmtH(l.progTech)}</td>
                   <td className="border-b border-slate-100 px-2 py-2 text-right text-amber-700">{fmtH(l.progAssistant)}</td>
                   <td className="border-b border-slate-100 bg-indigo-50/40 px-2 py-2 text-right text-indigo-700">{fmtH(l.programmeesTech)}</td>
+                  <td className="border-b border-slate-100 bg-indigo-50/40 px-2 py-2 text-right text-indigo-700">{fmtH(l.programmeesAssistant)}</td>
                   <td className="border-b border-slate-100 px-2 py-2 text-right text-brand-green-dark">{fmtH(l.realTech)}</td>
                   <td className="border-b border-slate-100 px-2 py-2 text-right text-brand-green-dark">{fmtH(l.realAssistant)}</td>
                   <td className="border-b border-slate-100 px-2 py-2 text-right text-slate-600">{fmtH(l.contratTech)}</td>
@@ -245,6 +248,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                 <td className="px-2 py-2 text-right text-amber-700">{fmtH(totaux.progTech)}</td>
                 <td className="px-2 py-2 text-right text-amber-700">{fmtH(totaux.progAssistant)}</td>
                 <td className="px-2 py-2 text-right text-indigo-700">{fmtH(totaux.programmeesTech)}</td>
+                <td className="px-2 py-2 text-right text-indigo-700">{fmtH(totaux.programmeesAssistant)}</td>
                 <td className="px-2 py-2 text-right text-brand-green-dark">{fmtH(totaux.realTech)}</td>
                 <td className="px-2 py-2 text-right text-brand-green-dark">{fmtH(totaux.realAssistant)}</td>
                 <td className="px-2 py-2 text-right text-slate-600">{fmtH(totaux.contratTech)}</td>

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { groupesPrevusDuPassage } from "@/lib/planning/repartition";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
@@ -53,12 +54,14 @@ export default async function NouveauBiPage({
     if (creneau) {
       const groupe = await creneauxDesInterventions(supabase, [creneau]);
       const existant = (await biDesInterventions(supabase, groupe)).get(cleIntervention(creneau));
-      if (existant) redirect(existant.statut === "brouillon" ? `/bi/nouveau?brouillonId=${existant.id}` : "/planning/mon-planning");
+      if (existant) redirect(existant.statut === "brouillon" ? `/bi/nouveau?brouillonId=${existant.id}&creneauId=${creneauId}` : "/planning/mon-planning");
       const p = periodeIntervention(groupe, cleIntervention(creneau));
       const fr = (d: string) => d.split("-").reverse().join("/");
       if (p) periodeCreneau = { debut: fr(p.debut), fin: fr(p.fin) };
     }
   }
+
+  const groupesPassage = creneauId ? await groupesPrevusDuPassage(supabase, creneauId) : [];
 
   const [{ data: sites }, { data: techniciens }, { data: typesEquipement }, { data: references }, depannagesEnCours, devisARealiser, brouillon] =
     await Promise.all([
@@ -89,6 +92,7 @@ export default async function NouveauBiPage({
       brouillon={brouillon}
       techniciensCreneau={techniciensCreneau}
       periodeCreneau={periodeCreneau}
+      groupesPassage={groupesPassage}
     />
   );
 }

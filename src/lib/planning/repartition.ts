@@ -226,3 +226,40 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
     });
   }
 }
+
+/// Groupes prévus pour le passage d'un créneau : équipements dont la Date
+/// interv. prévue tombe sur un jour du passage (créneaux de la même visite
+/// à 7 jours d'écart au plus les uns des autres).
+export async function groupesPrevusDuPassage(supabase: Client, creneauId: string): Promise<string[]> {
+  const { data: c } = await supabase
+    .from("creneaux_planning")
+    .select("site_id, visite_annee, visite_numero, devis_id, date")
+    .eq("id", creneauId)
+    .single();
+  if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return [];
+  const { data: visite } = await supabase
+    .from("creneaux_planning")
+    .select("date")
+    .eq("site_id", c.site_id)
+    .eq("visite_annee", c.visite_annee)
+    .eq("visite_numero", c.visite_numero)
+    .eq("annule", false)
+    .is("devis_id", null)
+    .order("date");
+  const dates = [...new Set((visite ?? []).map((v) => v.date as string))].sort();
+  const jour = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+  const passages: string[][] = [];
+  for (const d of dates) {
+    const dernier = passages[passages.length - 1];
+    if (dernier && jour(d) - jour(dernier[dernier.length - 1]) <= 7) dernier.push(d);
+    else passages.push([d]);
+  }
+  const duPassage = new Set((passages.find((p) => p.includes(c.date as string)) ?? [c.date as string]).map(isoVersFr));
+  const { data: equipements } = await supabase.from("equipements").select("groupe, champs_en_tete").eq("site_id", c.site_id).eq("hors_contrat", false);
+  const groupes = new Set<string>();
+  for (const e of equipements ?? []) {
+    const d = (e.champs_en_tete as ChampsEnTeteEquipement | null)?.dateIntervPrevue;
+    if (typeof d === "string" && duPassage.has(d.trim())) groupes.add(groupeEntretien((e.groupe as string) ?? ""));
+  }
+  return [...groupes].sort(triFr);
+}

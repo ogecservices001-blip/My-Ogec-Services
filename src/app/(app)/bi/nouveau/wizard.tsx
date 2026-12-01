@@ -142,6 +142,7 @@ export function BiWizard({
   brouillon,
   techniciensCreneau = [],
   periodeCreneau = null,
+  groupesPassage = [],
   local = null,
   sauvegardeActive = false,
 }: {
@@ -155,6 +156,9 @@ export function BiWizard({
   brouillon: BrouillonBI | null;
   techniciensCreneau?: string[];
   periodeCreneau?: { debut: string; fin: string } | null;
+  /// Groupes prévus pour le passage du créneau (répartition du planning) :
+  /// cochés d'office, ajoutés à ceux déjà faits dans le brouillon.
+  groupesPassage?: string[];
   /// Saisie reprise depuis le téléphone (voir wizard-hors-ligne.tsx).
   local?: ExtrasLocaux | null;
   /// Garder la saisie sur le téléphone au fil de l'eau.
@@ -313,8 +317,9 @@ export function BiWizard({
   const [installationGroupe, setInstallationGroupe] = useState(brouillonNouvelEquipement?.equipement_groupe ?? "");
   const [equipementLibre, setEquipementLibre] = useState(brouillonNouvelEquipement?.equipement_nom ?? "");
   const [groupesSelectionnes, setGroupesSelectionnes] = useState<Set<string>>(
-    new Set(brouillon?.entretien_groupes ?? []),
+    new Set([...(brouillon?.entretien_groupes ?? []), ...groupesPassage]),
   );
+  const groupesDuPassage = new Set(groupesPassage);
   const [nonDesservisIds, setNonDesservisIds] = useState<Set<string>>(new Set(local?.nonDesservisIds ?? []));
   const [motifsNonDesservi, setMotifsNonDesservi] = useState<Record<string, string>>(local?.motifs ?? {});
 
@@ -1542,6 +1547,12 @@ export function BiWizard({
           {siteId && avecGroupesEntretien(pole) && (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <p id="wizard-groupes" className="mb-2 text-xs font-medium text-slate-600">Groupes à entretenir</p>
+              {groupesPassage.length > 0 && (
+                <p className="mb-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-800">
+                  Prévu pour ce passage : <strong>{groupesPassage.join(", ")}</strong>. Coche d&apos;autres groupes si tu as le temps, décoche ce que tu
+                  n&apos;as pas pu faire.
+                </p>
+              )}
               {equipementsSite.length === 0 ? (
                 <p className="text-sm text-slate-400">Aucun équipement enregistré sur ce site.</p>
               ) : (
@@ -1555,6 +1566,9 @@ export function BiWizard({
                         className="h-4 w-4 accent-violet-600"
                       />
                       {groupe}{" "}
+                      {groupesDuPassage.has(groupe) && (
+                        <span className="rounded-full bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">ce passage</span>
+                      )}{" "}
                       <span className="text-xs text-slate-400">
                         ({equipementsSite.filter((e) => groupeEntretien(e.groupe) === groupe).length} équipement(s))
                       </span>

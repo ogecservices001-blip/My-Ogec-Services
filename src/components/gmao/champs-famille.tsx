@@ -34,17 +34,33 @@ export function ChampEnTeteField({
   valeur,
   onChange,
   familleId,
+  lectureSeule = false,
 }: {
   champ: ChampEnTete;
   valeur: string | ChampListeLigne[] | undefined;
   onChange: (v: string) => void;
   /// Famille de l'équipement : permet d'ajouter une marque sur le terrain.
   familleId?: string;
+  /// Champ réservé au bureau : affiché, non modifiable.
+  lectureSeule?: boolean;
 }) {
   const v = typeof valeur === "string" ? valeur : "";
+
   const [marquesAjoutees, setMarquesAjoutees] = useState<string[]>([]);
   const [erreurMarque, setErreurMarque] = useState<string | null>(null);
-
+  if (lectureSeule) {
+    return (
+      <div>
+        <label className="mb-1 block text-xs font-medium text-slate-600">
+          {champ.label}
+          {champ.unite ? ` (${champ.unite})` : ""}
+        </label>
+        <p className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          {v || "—"} <span className="text-xs text-slate-400">· modifiable par le bureau</span>
+        </p>
+      </div>
+    );
+  }
   // Marque : toujours une liste avec recherche, où le technicien peut ajouter
   // une marque à la famille (sans doublon).
   if (champ.cle === "marque" && familleId) {

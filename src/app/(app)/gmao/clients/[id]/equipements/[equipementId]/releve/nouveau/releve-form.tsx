@@ -1,5 +1,6 @@
 "use client";
 
+import { CHAMPS_BLOQUES_TECHNICIEN } from "@/lib/gmao/champs-bloques";
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
 import { SaisieRetrouvee } from "@/components/hors-ligne/saisie-retrouvee";
 import type { ReleveEnAttente } from "@/components/hors-ligne/traitements";
@@ -69,6 +70,7 @@ export function ReleveForm({
   onFermer,
   onMisEnAttente,
   afficherHeures = false,
+  bloquerChampsBureau = false,
 }: {
   siteId: string;
   site: { nom: string; site: string };
@@ -81,6 +83,8 @@ export function ReleveForm({
   devisEnCours: DevisEnCours[];
   /// Heures prévues de la visite : bureau seulement.
   afficherHeures?: boolean;
+  /// Technicien : fréquence, date prévue et dates de contrôle en lecture seule.
+  bloquerChampsBureau?: boolean;
   depannagesOuverts: { id: string; numero: string; message: string }[];
   /// Relevé pas encore rattaché à une visite, rouvert pour correction.
   releveExistant?: Releve | null;
@@ -387,6 +391,7 @@ export function ReleveForm({
                 champ={champAvecOptionsLive(champ)}
                 valeur={champsEnTete[champ.cle]}
                 onChange={(v) => setChampsEnTete((prev) => ({ ...prev, [champ.cle]: v }))}
+                lectureSeule={bloquerChampsBureau && CHAMPS_BLOQUES_TECHNICIEN.has(champ.cle)}
               />
             ))}
           </div>

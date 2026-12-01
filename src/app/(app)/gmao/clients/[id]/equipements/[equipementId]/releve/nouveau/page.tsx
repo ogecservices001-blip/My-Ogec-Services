@@ -55,6 +55,7 @@ export default async function NouveauRelevePage({
       freqCourante={freqCourante}
       nomTechInitial={profile.name}
       afficherHeures={profile.role === "admin"}
+      bloquerChampsBureau={profile.role !== "admin"}
       nomsTechniciens={nomsTechniciens}
       devisEnCours={devisEnCours}
       depannagesOuverts={depannagesOuverts ?? []}

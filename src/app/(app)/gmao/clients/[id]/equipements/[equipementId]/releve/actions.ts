@@ -1,5 +1,6 @@
 "use server";
 
+import { conserverChampsBloques } from "@/lib/gmao/champs-bloques";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
@@ -53,10 +54,13 @@ export async function creerReleve(
 
   const { data: equipement, error: errEq } = await supabase
     .from("equipements")
-    .select("id, site_id, type_equipement_id")
+    .select("id, site_id, type_equipement_id, champs_en_tete")
     .eq("id", equipementId)
     .single();
   if (errEq || !equipement) return { ok: false, erreur: "Équipement introuvable." };
+  if (profile.role !== "admin") {
+    champsEnTete = conserverChampsBloques(champsEnTete, equipement.champs_en_tete as ChampsEnTeteEquipement);
+  }
 
   const { data: type } = await supabase
     .from("types_equipement")

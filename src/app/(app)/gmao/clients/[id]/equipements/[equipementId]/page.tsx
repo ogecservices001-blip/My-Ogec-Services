@@ -130,6 +130,14 @@ export default async function VisualiserEquipementPage({
             Modifier
           </Link>
         )}
+        {profile?.role === "technicien" && (
+          <Link
+            href={`/gmao/clients/${id}/equipements/${equipementId}/infos`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark"
+          >
+            Modifier les informations
+          </Link>
+        )}
         <Link
           href={`/gmao/clients/${id}/equipements/${equipementId}/releves`}
           className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"

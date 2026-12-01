@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DemandeValidation } from "./demande-validation";
 import { LIBELLE_VALIDATION } from "@/lib/planning/validation";
-import { ClipboardCheck, Clock, Pencil, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, ClipboardCheck, Clock, Pencil, Trash2, Users, X } from "lucide-react";
 import { supprimerCreneau } from "./actions";
 import type { CreneauAffiche } from "./creneau-carte";
 
@@ -16,11 +16,22 @@ export function CreneauDetail({
   creneau,
   onModifier,
   onFerme,
+  onChangerDate,
 }: {
   creneau: CreneauAffiche;
   onModifier: () => void;
   onFerme: () => void;
+  onChangerDate?: (date: string) => void;
 }) {
+  const calendrierRef = useRef<HTMLInputElement>(null);
+  const deplacable = Boolean(onChangerDate) && !(creneau.bi && creneau.bi.statut !== "brouillon");
+
+  function ouvrirCalendrier() {
+    const input = calendrierRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+    if (!input) return;
+    if (input.showPicker) input.showPicker();
+    else input.focus();
+  }
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirmation, setConfirmation] = useState(false);
@@ -103,6 +114,29 @@ export function CreneauDetail({
               {creneau.validation ? "Renvoyer une demande d'accord au client" : "Demander l'accord du client"}
             </button>
           ))}
+
+        {deplacable && !confirmation && (
+          <div className="relative mb-3">
+            <button
+              onClick={ouvrirCalendrier}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <CalendarDays className="h-4 w-4" strokeWidth={2.25} />
+              Changer la date
+            </button>
+            <input
+              ref={calendrierRef}
+              type="date"
+              defaultValue={creneau.date}
+              onChange={(e) => {
+                if (e.target.value && e.target.value !== creneau.date) onChangerDate?.(e.target.value);
+              }}
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+          </div>
+        )}
 
         {confirmation ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3">

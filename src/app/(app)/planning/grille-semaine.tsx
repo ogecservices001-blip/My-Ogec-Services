@@ -80,6 +80,24 @@ export function GrilleSemaine({
   const glisse = useRef<{ creneauId: string; source: string } | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [deplacement, setDeplacement] = useState<Deplacement | null>(null);
+  const deplacementReussi = useRef(false);
+
+  function changerDate(c: CreneauComplet, date: string) {
+    const tech = c.techniciens?.[0];
+    if (!tech) return;
+    setDetail(null);
+    deplacementReussi.current = false;
+    setDeplacement({ creneauId: c.id, titre: `${c.client_nom} — ${c.site}`, source: tech.id, date, cible: tech.id });
+  }
+
+  function fermerDeplacement() {
+    const d = deplacement;
+    setDeplacement(null);
+    if (d && deplacementReussi.current && lundiDeLaSemaine(d.date) !== lundiSemaine) {
+      router.push(`${prefixeLien}${lundiDeLaSemaine(d.date)}`);
+    }
+    deplacementReussi.current = false;
+  }
 
   function deposer(date: string, technicienId: string) {
     setSurvol(null);
@@ -90,6 +108,7 @@ export function GrilleSemaine({
     if (!c) return;
     if (c.date === date && g.source === technicienId) return;
     if (g.source !== technicienId && c.techniciens?.some((t) => t.id === technicienId) && c.date === date) return;
+    deplacementReussi.current = false;
     setDeplacement({
       creneauId: c.id,
       titre: `${c.client_nom} — ${c.site}`,
@@ -278,7 +297,16 @@ export function GrilleSemaine({
         </div>
       </div>
 
-      {deplacement && <FenetreDeplacement key={`${deplacement.creneauId}-${deplacement.date}-${deplacement.cible}`} deplacement={deplacement} onFerme={() => setDeplacement(null)} />}
+      {deplacement && (
+        <FenetreDeplacement
+          key={`${deplacement.creneauId}-${deplacement.date}-${deplacement.cible}`}
+          deplacement={deplacement}
+          onFerme={fermerDeplacement}
+          onReussi={() => {
+            deplacementReussi.current = true;
+          }}
+        />
+      )}
 
       {detail && (
         <CreneauDetail
@@ -288,6 +316,7 @@ export function GrilleSemaine({
             setDetail(null);
           }}
           onFerme={() => setDetail(null)}
+          onChangerDate={lectureSeule ? undefined : (date) => changerDate(detail, date)}
         />
       )}
 

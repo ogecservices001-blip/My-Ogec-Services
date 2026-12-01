@@ -6,11 +6,19 @@ import { CalendarClock, TriangleAlert, X } from "lucide-react";
 import { DemandeValidation } from "./demande-validation";
 import { deplacerCreneau } from "./actions";
 
-export type Deplacement = { creneauId: string; titre: string; source: string; date: string; cible: string; nomCible: string };
+export type Deplacement = { creneauId: string; titre: string; source: string; date: string; cible: string; nomCible?: string };
 
 const dateFr = (d: string) => d.split("-").reverse().join("/");
 
-export function FenetreDeplacement({ deplacement, onFerme }: { deplacement: Deplacement; onFerme: () => void }) {
+export function FenetreDeplacement({
+  deplacement,
+  onFerme,
+  onReussi,
+}: {
+  deplacement: Deplacement;
+  onFerme: () => void;
+  onReussi?: () => void;
+}) {
   const router = useRouter();
   const [etat, setEtat] = useState<
     | { etape: "envoi" }
@@ -24,6 +32,7 @@ export function FenetreDeplacement({ deplacement, onFerme }: { deplacement: Depl
     setEtat({ etape: "envoi" });
     const r = await deplacerCreneau(deplacement.creneauId, deplacement.source, deplacement.date, deplacement.cible, confirme);
     if (r.ok) {
+      onReussi?.();
       router.refresh();
       if (r.clientConcerne) setEtat({ etape: "client", demandeAnnulee: r.demandeAnnulee });
       else onFerme();
@@ -53,7 +62,13 @@ export function FenetreDeplacement({ deplacement, onFerme }: { deplacement: Depl
         {etat.etape === "avertissements" && (
           <>
             <p className="mb-2 text-sm text-slate-700">
-              Déplacer au <strong>{dateFr(deplacement.date)}</strong> avec <strong>{deplacement.nomCible}</strong> ?
+              Déplacer au <strong>{dateFr(deplacement.date)}</strong>
+              {deplacement.nomCible && (
+                <>
+                  {" "}avec <strong>{deplacement.nomCible}</strong>
+                </>
+              )}{" "}
+              ?
             </p>
             <ul className="mb-4 space-y-1.5">
               {etat.liste.map((a) => (

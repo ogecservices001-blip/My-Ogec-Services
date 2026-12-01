@@ -9,6 +9,7 @@ import { DepannageCarte } from "./depannage-carte";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
 import { CreneauDetail } from "./creneau-detail";
 import { NouveauCreneauForm, type CreneauAModifier } from "./nouveau-creneau-form";
+import { FenetreDeplacement, type Deplacement } from "./deplacement-creneau";
 import { ajouterJours, formaterJourCourt, lundiDeLaSemaine } from "@/lib/planning/dates";
 import type { PosteHorsClientOption } from "./actions";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
@@ -76,6 +77,28 @@ export function GrilleSemaine({
     else router.push(`/planning?semaine=${lundiDeLaSemaine(date)}&creneau=${id}`);
   }
   const inputDateRef = useRef<HTMLInputElement>(null);
+  const glisse = useRef<{ creneauId: string; source: string } | null>(null);
+  const [survol, setSurvol] = useState<string | null>(null);
+  const [deplacement, setDeplacement] = useState<Deplacement | null>(null);
+
+  function deposer(date: string, technicienId: string) {
+    setSurvol(null);
+    const g = glisse.current;
+    glisse.current = null;
+    if (!g) return;
+    const c = creneaux.find((x) => x.id === g.creneauId);
+    if (!c) return;
+    if (c.date === date && g.source === technicienId) return;
+    if (g.source !== technicienId && c.techniciens?.some((t) => t.id === technicienId) && c.date === date) return;
+    setDeplacement({
+      creneauId: c.id,
+      titre: `${c.client_nom} — ${c.site}`,
+      source: g.source,
+      date,
+      cible: technicienId,
+      nomCible: techniciens.find((t) => t.id === technicienId)?.name ?? "",
+    });
+  }
   const [devisPlanifie, setDevisPlanifie] = useState(false);
 
   function fermerFormulaire() {
@@ -190,13 +213,48 @@ export function GrilleSemaine({
                 {techniciens.map((t, i) => {
                   const couleur = COULEURS[i % COULEURS.length];
                   const creneauxCellule = creneauxDuJourEtTechnicien(jour.date, t.id);
+                  const cle = `${jour.date}|${t.id}`;
                   return (
                     <div
                       key={t.id}
-                      className={`min-h-[70px] space-y-1.5 rounded-lg border border-t-2 border-dashed border-slate-200 bg-white/60 p-1.5 ${couleur.bordure}`}
+                      onDragOver={
+                        lectureSeule
+                          ? undefined
+                          : (e) => {
+                              if (!glisse.current) return;
+                              e.preventDefault();
+                              if (survol !== cle) setSurvol(cle);
+                            }
+                      }
+                      onDragLeave={lectureSeule ? undefined : () => setSurvol((s) => (s === cle ? null : s))}
+                      onDrop={
+                        lectureSeule
+                          ? undefined
+                          : (e) => {
+                              e.preventDefault();
+                              deposer(jour.date, t.id);
+                            }
+                      }
+                      className={`min-h-[70px] space-y-1.5 rounded-lg border border-t-2 border-dashed p-1.5 ${couleur.bordure} ${
+                        survol === cle ? "border-brand-green bg-brand-green/10" : "border-slate-200 bg-white/60"
+                      }`}
                     >
                       {creneauxCellule.map((c) => (
-                        <CreneauCarte key={c.id} creneau={c} cliquable={!lectureSeule} onClick={() => setDetail(c)} />
+                        <CreneauCarte
+                          key={c.id}
+                          creneau={c}
+                          cliquable={!lectureSeule}
+                          onClick={() => setDetail(c)}
+                          onDragStart={
+                            lectureSeule || (c.bi && c.bi.statut !== "brouillon")
+                              ? undefined
+                              : (e) => {
+                                  glisse.current = { creneauId: c.id, source: t.id };
+                                  e.dataTransfer.effectAllowed = "move";
+                                  e.dataTransfer.setData("text/plain", c.id);
+                                }
+                          }
+                        />
                       ))}
                       {depannages
                         .filter((d) => d.date === jour.date && d.technicienIds.includes(t.id))
@@ -219,6 +277,8 @@ export function GrilleSemaine({
           })}
         </div>
       </div>
+
+      {deplacement && <FenetreDeplacement key={`${deplacement.creneauId}-${deplacement.date}-${deplacement.cible}`} deplacement={deplacement} onFerme={() => setDeplacement(null)} />}
 
       {detail && (
         <CreneauDetail

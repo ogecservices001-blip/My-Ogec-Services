@@ -285,6 +285,86 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
   return { ok: true, demandeAnnulee };
 }
 
+export type ResultatDeplacement =
+  | { ok: true; dateChangee: boolean; demandeAnnulee: boolean; clientConcerne: boolean }
+  | { ok: false; erreur: string }
+  | { ok: false; avertissements: string[] };
+
+export async function deplacerCreneau(
+  id: string,
+  technicienSourceId: string,
+  date: string,
+  technicienCibleId: string,
+  confirme: boolean,
+): Promise<ResultatDeplacement> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data: c } = await supabase
+    .from("creneaux_planning")
+    .select("*, creneau_techniciens(technicien_id)")
+    .eq("id", id)
+    .single();
+  if (!c) return { ok: false, erreur: "Créneau introuvable." };
+  const { data: bi } = await supabase.from("bons_intervention").select("statut").eq("creneau_id", id).neq("statut", "brouillon").limit(1);
+  if ((bi ?? []).length > 0) return { ok: false, erreur: "Ce créneau a déjà son BI : il ne peut plus être déplacé." };
+
+  const actuels: string[] = ((c.creneau_techniciens ?? []) as { technicien_id: string }[]).map((t) => t.technicien_id);
+  const techniciens: string[] = [...new Set(actuels.map((t) => (t === technicienSourceId ? technicienCibleId : t)))];
+  const dateChangee = c.date !== date;
+  if (!dateChangee && techniciens.length === actuels.length && techniciens.every((t) => actuels.includes(t))) {
+    return { ok: true, dateChangee: false, demandeAnnulee: false, clientConcerne: false };
+  }
+
+  if (!confirme) {
+    const avertissements: string[] = [];
+    const { data: absences } = await supabase
+      .from("creneaux_planning")
+      .select("id, creneau_techniciens!inner(technicien_id, profiles(name))")
+      .eq("date", date)
+      .eq("annule", false)
+      .ilike("client_nom", "absence")
+      .in("creneau_techniciens.technicien_id", techniciens);
+    for (const a of absences ?? []) {
+      for (const ct of a.creneau_techniciens ?? []) {
+        const p = (Array.isArray(ct.profiles) ? ct.profiles[0] : ct.profiles) as { name: string } | null;
+        avertissements.push(`${p?.name ?? "Un technicien"} est absent ce jour-là.`);
+      }
+    }
+    avertissements.push(...(await verifierQuota(techniciens, date, Number(c.heures_prevues), id)));
+    if (dateChangee && c.site_id) {
+      const { data: demandes } = await supabase
+        .from("demandes_validation_client")
+        .select("statut")
+        .contains("creneau_ids", [id])
+        .in("statut", ["attente", "valide", "autre_date"]);
+      const statuts = new Set((demandes ?? []).map((d) => d.statut));
+      if (statuts.has("valide")) avertissements.push("Le client avait accepté cette date : son accord sera annulé.");
+      else if (statuts.size > 0) avertissements.push("Une demande d'accord est en cours chez le client : elle sera annulée.");
+    }
+    if (avertissements.length > 0) return { ok: false, avertissements };
+  }
+
+  const res = await modifierCreneau(id, {
+    site_id: c.site_id,
+    devis_id: c.devis_id,
+    poste_hors_client_id: c.poste_hors_client_id,
+    client_nom: c.client_nom,
+    site: c.site,
+    date,
+    heure_debut: c.heure_debut ? String(c.heure_debut).slice(0, 5) : null,
+    heures_prevues: Number(c.heures_prevues),
+    observations: c.observations ?? "",
+    technicien_ids: techniciens,
+    visite_numero: c.visite_numero,
+    visite_total: c.visite_total,
+    visite_annee: c.visite_annee,
+  });
+  if (!res.ok) {
+    return { ok: false, erreur: /f[ée]ri|week/i.test(res.erreur) ? "Impossible de placer une intervention client un week-end ou un jour férié." : res.erreur };
+  }
+  return { ok: true, dateChangee, demandeAnnulee: Boolean(res.demandeAnnulee), clientConcerne: dateChangee && Boolean(c.site_id) };
+}
+
 export async function supprimerCreneau(id: string): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();

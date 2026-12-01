@@ -34,10 +34,12 @@ export function CreneauCarte({
   creneau,
   cliquable,
   onClick,
+  onDragStart,
 }: {
   creneau: CreneauAffiche;
   cliquable?: boolean;
   onClick?: () => void;
+  onDragStart?: (e: React.DragEvent) => void;
 }) {
   const estHorsClient = !!creneau.poste_hors_client_id;
   const titre = `${creneau.client_nom} — ${creneau.site}`;
@@ -48,6 +50,9 @@ export function CreneauCarte({
     <Composant
       onClick={cliquable ? onClick : undefined}
       type={cliquable ? "button" : undefined}
+      draggable={Boolean(onDragStart)}
+      onDragStart={onDragStart}
+      title={onDragStart ? "Glisser vers un autre jour ou un autre technicien pour déplacer" : undefined}
       className={`w-full rounded-xl border p-3 text-left ${cliquable ? "cursor-pointer hover:shadow-sm" : ""} ${
         estHorsClient ? "border-amber-300 bg-amber-50/60" : "border-teal-200 bg-teal-50/50"
       }`}

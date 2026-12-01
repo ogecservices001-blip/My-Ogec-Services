@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type SourceIncident = "gmao_bi" | "archive_bi" | "mail" | "notification" | "relance_auto";
+export type SourceIncident = "gmao_bi" | "archive_bi" | "mail" | "notification" | "relance_auto" | "repartition";
 
 export const LIBELLE_SOURCE_INCIDENT: Record<SourceIncident, string> = {
   gmao_bi: "Mise à jour GMAO",
@@ -8,6 +8,7 @@ export const LIBELLE_SOURCE_INCIDENT: Record<SourceIncident, string> = {
   mail: "Mail non envoyé",
   notification: "Notification non envoyée",
   relance_auto: "Relance automatique",
+  repartition: "Répartition planning",
 };
 
 export function messageErreur(e: unknown): string {

@@ -1,5 +1,6 @@
 "use server";
 
+import { calculerRepartitionVisite, majDatesInterventionSite, type RepartitionVisite } from "@/lib/planning/repartition";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
@@ -224,6 +225,7 @@ export async function creerCreneaux(
     }
   }
 
+  if (input.site_id && !input.devis_id) await majDatesInterventionSite(supabase, input.site_id);
   revalidatePath("/planning");
   revalidatePath("/planning/mon-planning");
   return { ok: true, ids };
@@ -238,7 +240,7 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
   const v = parsed.data;
 
   const supabase = await createClient();
-  const { data: avant } = await supabase.from("creneaux_planning").select("date, heure_debut").eq("id", id).single();
+  const { data: avant } = await supabase.from("creneaux_planning").select("date, heure_debut, site_id").eq("id", id).single();
   const { error } = await supabase
     .from("creneaux_planning")
     .update({
@@ -280,6 +282,10 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
     }
   }
 
+  if (!v.devis_id) {
+    await majDatesInterventionSite(supabase, v.site_id);
+    if (avant?.site_id && avant.site_id !== v.site_id) await majDatesInterventionSite(supabase, avant.site_id);
+  }
   revalidatePath("/planning");
   revalidatePath("/planning/mon-planning");
   return { ok: true, demandeAnnulee };
@@ -372,11 +378,12 @@ export async function supprimerCreneau(id: string): Promise<ActionResult> {
   // par une policy RLS renvoie error=null et 0 ligne affectée — un échec
   // totalement silencieux, impossible à distinguer d'un succès sans
   // vérifier le contenu réellement supprimé.
-  const { data, error } = await supabase.from("creneaux_planning").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from("creneaux_planning").delete().eq("id", id).select("id, site_id, devis_id");
   if (error) return { ok: false, erreur: error.message };
   if (!data || data.length === 0) {
     return { ok: false, erreur: "Rien n'a été supprimé — droits insuffisants ou créneau déjà supprimé." };
   }
+  if (data[0].site_id && !data[0].devis_id) await majDatesInterventionSite(supabase, data[0].site_id);
   revalidatePath("/planning");
   revalidatePath("/planning/mon-planning");
   return { ok: true };
@@ -553,4 +560,18 @@ export async function chargerEmailSite(siteId: string): Promise<string> {
   const supabase = await createClient();
   const { data } = await supabase.from("sites").select("courriel_responsable").eq("id", siteId).single();
   return data?.courriel_responsable ?? "";
+}
+
+/// Contenu de la visite d'un créneau d'entretien : passages, groupes prévus
+/// à chacun, heures prévues face aux heures planifiées.
+export async function chargerRepartitionCreneau(creneauId: string): Promise<RepartitionVisite | null> {
+  await requireStaff();
+  const supabase = await createClient();
+  const { data: c } = await supabase
+    .from("creneaux_planning")
+    .select("site_id, visite_annee, visite_numero, devis_id")
+    .eq("id", creneauId)
+    .single();
+  if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return null;
+  return calculerRepartitionVisite(supabase, c.site_id, c.visite_annee, c.visite_numero);
 }

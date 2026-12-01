@@ -1,5 +1,6 @@
 "use client";
 
+import { RepartitionVisiteBloc } from "./repartition-visite";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -98,6 +99,8 @@ export function CreneauDetail({
               </Link>
             ))}
         </div>
+
+        {!creneau.poste_hors_client_id && creneau.visite_numero && <RepartitionVisiteBloc creneauId={creneau.id} />}
 
         {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { majDatesInterventionSite } from "@/lib/planning/repartition";
 import { enregistrerControleDesenfumageSite, frVersIso } from "@/lib/gmao/desenfumage";
 import { after } from "next/server";
 import { notifierRapportDisponible } from "@/lib/espace-client/rapport-disponible";
@@ -169,6 +170,7 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
       } catch (e) {
         problemes.push(`Rattachement des relevés : ${e instanceof Error ? e.message : String(e)}`);
       }
+      await majDatesInterventionSite(supabase, bi.site_id);
       break;
     }
     case Poles.remplacementIdentique: {

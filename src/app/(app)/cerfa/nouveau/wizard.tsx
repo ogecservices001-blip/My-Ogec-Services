@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LienDocument } from "@/components/visionneuse";
 import { Plus, Trash2, FileText, Mail } from "lucide-react";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { ListeRecherche, type OptionRecherche } from "@/components/liste-recherche";
@@ -1114,14 +1115,12 @@ export function CerfaWizard({
             <p className="text-slate-700">
               N° {resultat.numero} — Fiche {resultat.ficheNo}
             </p>
-            <a
-              href={`/cerfa/${resultat.id}/pdf`}
-              target="_blank"
-              rel="noopener"
+            <LienDocument
+              href={`/cerfa/${resultat.id}/pdf`} titre={resultat.numero}
               className="mt-2 inline-flex items-center gap-1.5 font-semibold text-indigo-700 hover:underline"
             >
               <FileText className="h-4 w-4" /> Ouvrir le PDF
-            </a>
+            </LienDocument>
             {resultat.avertissement && <p className="mt-2 font-semibold text-amber-800">{resultat.avertissement}</p>}
           </div>
           <div className={CARTE}>

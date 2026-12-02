@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { LienDocument } from "@/components/visionneuse";
 import { FileText, Send, PlusCircle } from "lucide-react";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { ListeRecherche, type OptionRecherche } from "@/components/liste-recherche";
@@ -209,9 +210,9 @@ export function ConsultationCerfa({
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
-                      <a href={`/cerfa/${cf.id}/pdf`} target="_blank" rel="noopener" title="Ouvrir le PDF" className="rounded-lg p-2 text-indigo-700 hover:bg-indigo-50">
+                      <LienDocument href={`/cerfa/${cf.id}/pdf`} titre={cf.numero} className="rounded-lg p-2 text-indigo-700 hover:bg-indigo-50">
                         <FileText className="h-4 w-4" />
-                      </a>
+                      </LienDocument>
                       {mode === "envoyer" && (
                         <button
                           type="button"

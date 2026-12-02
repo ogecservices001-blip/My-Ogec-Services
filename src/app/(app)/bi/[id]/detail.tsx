@@ -25,6 +25,7 @@ import {
   type Presta,
 } from "@/lib/bi/format";
 import { relancerSuitesValidation, validerBI, urlPhotoSignee, urlArchiveSignee, envoyerBiParEmail, classerBI, type CorrectionInput, rattacherRelevesEnAttente, envoyerRapportParEmail, facturerDevisDepuisBI } from "./actions";
+import { LienDocument } from "@/components/visionneuse";
 import { BlocFacturationDevis } from "./facturation-devis";
 import type { InfosFacturationDevis } from "@/lib/devis/facturation";
 import type { ChampEnTete, ChecklistItem } from "@/lib/gmao/types";
@@ -112,25 +113,21 @@ export function BiDetail({
 
       {STATUTS_AVEC_PDF.has(bon.statut) && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <a
-            href={`/bi/${bon.id}/pdf`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <LienDocument
+            href={`/bi/${bon.id}/pdf`} titre={bon.numero || "Bon d'intervention"}
             className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-50"
           >
             <FileText className="h-3.5 w-3.5" strokeWidth={2} />
             Voir PDF
-          </a>
+          </LienDocument>
           {archiveUrl && (
-            <a
-              href={archiveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <LienDocument
+              href={archiveUrl} titre={`${bon.numero} (archive)`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
             >
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
               Ouvrir l&apos;archive
-            </a>
+            </LienDocument>
           )}
           {isAdmin && bon.email && (
             <button
@@ -188,15 +185,13 @@ export function BiDetail({
             <Section titre={`Visite d'entretien — ${libelleVisite({ numero: bon.visite_numero, total: bon.visite_total, annee: bon.visite_annee, autres: bon.autres_series })}`}>
               <RelevesDeLaVisite equipements={infosVisite.equipements} dejaFaits={infosVisite.dejaFaits} rattaches />
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href={`/bi/${bon.id}/rapport`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <LienDocument
+                  href={`/bi/${bon.id}/rapport`} titre={`Rapport ${bon.numero}`}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50"
                 >
                   <FileText className="h-3.5 w-3.5" strokeWidth={2} />
                   Rapport technique (PDF)
-                </a>
+                </LienDocument>
                 {isAdmin && bon.email && (
                   <button
                     onClick={() => setModaleRapportOuverte(true)}
@@ -227,15 +222,13 @@ export function BiDetail({
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href={`/bi/${bon.id}/rapport`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <LienDocument
+                  href={`/bi/${bon.id}/rapport`} titre={`Rapport ${bon.numero}`}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50"
                 >
                   <FileText className="h-3.5 w-3.5" strokeWidth={2} />
                   Rapport technique (PDF)
-                </a>
+                </LienDocument>
                 {isAdmin && bon.email && (
                   <button
                     onClick={() => setModaleRapportOuverte(true)}
@@ -747,7 +740,7 @@ function PhotoVignette({ photo }: { photo: { type: string; storage_path: string;
   }, [photo.storage_path]);
 
   return (
-    <a href={url ?? undefined} target="_blank" rel="noopener noreferrer" className="block">
+    <LienDocument href={url ?? undefined} titre={PHOTO_TYPES[photo.type] ?? "Photo"} className="block">
       <div className="h-24 w-24 overflow-hidden rounded-xl bg-slate-100">
         {url && (
           // eslint-disable-next-line @next/next/no-img-element -- vignette servie via une URL signée temporaire, pas un asset local
@@ -755,7 +748,7 @@ function PhotoVignette({ photo }: { photo: { type: string; storage_path: string;
         )}
       </div>
       <p className="mt-1 text-center text-[10px] text-slate-500">{PHOTO_TYPES[photo.type] ?? photo.type}</p>
-    </a>
+    </LienDocument>
   );
 }
 

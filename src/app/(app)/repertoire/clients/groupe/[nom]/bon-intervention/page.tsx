@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LienDocument } from "@/components/visionneuse";
 import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
@@ -104,16 +105,14 @@ export default async function BonInterventionGroupeClientPage({
           isAdmin ? (
             montant(b) === null ? "—" : eur(montant(b) ?? 0)
           ) : (
-            <a
+            <LienDocument
               key="pdf"
-              href={`/bi/${b.id}/pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={`/bi/${b.id}/pdf`} titre={b.numero || "Bon d'intervention"}
               className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
             >
               <FileText className="h-3.5 w-3.5" strokeWidth={2} />
               PDF
-            </a>
+            </LienDocument>
           ),
         ])}
         valeurs={lignes.map((b) => [

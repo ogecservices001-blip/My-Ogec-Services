@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown, ClipboardList, FileText, Plus, Upload, Download } from "lucide-react";
 import { STATUTS_BI_VALIDES } from "@/lib/facturation/ca-facturable";
 import { labelPole } from "@/lib/bi/constants";
+import { LienDocument } from "@/components/visionneuse";
 import { formaterDate } from "@/lib/format";
 import { equipementsPrevusDuPassage } from "@/lib/planning/repartition";
 import { createClient } from "@/lib/supabase/server";
@@ -139,15 +140,13 @@ export default async function EquipementsSitePage({
                       .join(" — ")}
                   </p>
                 </div>
-                <a
-                  href={`/bi/${b.id}/pdf`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <LienDocument
+                  href={`/bi/${b.id}/pdf`} titre={b.numero || "Bon d'intervention"}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50"
                 >
                   <FileText className="h-3.5 w-3.5" strokeWidth={2} />
                   PDF
-                </a>
+                </LienDocument>
               </li>
             ))}
           </ul>

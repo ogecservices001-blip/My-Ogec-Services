@@ -7,6 +7,7 @@ import { requireProfile } from "@/lib/auth";
 import { freqCouranteCalculee } from "@/lib/gmao/releve-service";
 import { chargerDevisEnCoursParEquipement, type DevisEnCours } from "@/lib/devis/en-cours";
 import { visitesDejaValidees } from "@/lib/gmao/visites";
+import { aucuneSerieCommune, serieEquipement, type Serie } from "@/lib/planning/series-visite";
 import type {
   ChampsEnTeteEquipement,
   ChecklistValues,
@@ -186,7 +187,7 @@ export type EtatReleveVisite =
 /// validé (rattrapage : rien à refaire), relevé en attente, ou rien.
 export async function etatRelevesVisite(
   siteId: string,
-  numero: number | null,
+  visite: { numero: number; total: number; autres: Serie[] } | null,
   annee: number | null,
 ): Promise<Record<string, EtatReleveVisite>> {
   await requireProfile();
@@ -222,17 +223,25 @@ export async function etatRelevesVisite(
       }
     }
   }
-  if (numero && annee) {
-    const { data: equipements } = await supabase.from("equipements").select("id").eq("site_id", siteId);
-    const deja = await visitesDejaValidees(supabase, (equipements ?? []).map((e) => e.id), numero, annee);
+  if (visite && annee) {
+    const { data: equipements } = await supabase.from("equipements").select("id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false);
+    const principale = { numero: visite.numero, total: visite.total };
+    const series = [principale, ...visite.autres];
+    const parc = ((equipements ?? []) as { id: string; champs_en_tete: Record<string, unknown> | null }[]).map((e) => ({
+      id: e.id,
+      freq: String(e.champs_en_tete?.freqEntretienAnnuelle ?? ""),
+    }));
+    const aucune = aucuneSerieCommune(parc.map((e) => e.freq), series);
+    const avecVisite = parc.map((e) => ({ id: e.id, visite: serieEquipement(e.freq, series, principale, aucune) }));
+    const numeroParId = new Map(avecVisite.map((e) => [e.id, e.visite?.numero]));
+    const deja = await visitesDejaValidees(supabase, avecVisite, annee);
     if (deja.size > 0) {
       const { data: rattaches } = await supabase
         .from("releves")
-        .select("equipement_id, validation_fonctionnement")
+        .select("equipement_id, validation_fonctionnement, visite_numero")
         .eq("site_id", siteId)
-        .eq("visite_numero", numero)
         .eq("visite_annee", annee);
-      const fonctionnement = new Map((rattaches ?? []).map((r) => [r.equipement_id, r.validation_fonctionnement ?? "Fait"]));
+      const fonctionnement = new Map((rattaches ?? []).filter((r) => numeroParId.get(r.equipement_id) === r.visite_numero).map((r) => [r.equipement_id, r.validation_fonctionnement ?? "Fait"]));
       for (const [id, bi] of deja) {
         etat[id] = { etat: "deja_fait", fonctionnement: fonctionnement.get(id) ?? "Entretenu", bi };
       }

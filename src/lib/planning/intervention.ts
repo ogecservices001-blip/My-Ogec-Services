@@ -1,13 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /// Une intervention = les créneaux du même devis (prestation), ou du même
-/// site pour la même visite n°/année (sous contrat). Un créneau sans l'un ni
+/// site pour la même visite (série, n°, année ; sous contrat). Un créneau sans l'un ni
 /// l'autre est une intervention à lui seul. Une intervention = un seul BI.
 export type CreneauIntervention = {
   id: string;
   site_id: string | null;
   devis_id: string | null;
   visite_numero: number | null;
+  visite_total: number | null;
   visite_annee: number | null;
   date: string;
 };
@@ -16,11 +17,11 @@ export type BiIntervention = { id: string; numero: string; statut: string };
 
 export function cleIntervention(c: Omit<CreneauIntervention, "date">): string {
   if (c.devis_id) return `d|${c.devis_id}`;
-  if (c.site_id && c.visite_numero && c.visite_annee) return `v|${c.site_id}|${c.visite_annee}|${c.visite_numero}`;
+  if (c.site_id && c.visite_numero && c.visite_annee) return `v|${c.site_id}|${c.visite_annee}|${c.visite_total ?? ""}|${c.visite_numero}`;
   return `c|${c.id}`;
 }
 
-const COLONNES = "id, site_id, devis_id, visite_numero, visite_annee, date";
+const COLONNES = "id, site_id, devis_id, visite_numero, visite_total, visite_annee, date";
 
 /// Tous les créneaux (non annulés) des interventions des créneaux donnés.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

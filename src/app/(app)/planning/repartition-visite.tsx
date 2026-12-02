@@ -25,8 +25,7 @@ export function RepartitionVisiteBloc({ creneauId }: { creneauId: string }) {
   return (
     <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50/50 p-3 text-sm">
       <p className="mb-1 flex items-center gap-1.5 font-bold text-teal-800">
-        <Layers className="h-4 w-4" /> Visite {r.numero}
-        {r.total ? ` de ${r.total}` : ""} — {r.annee} : {r.passages.length} passage{r.passages.length > 1 ? "s" : ""}
+        <Layers className="h-4 w-4" /> Visite {r.libelle} — {r.annee} : {r.passages.length} passage{r.passages.length > 1 ? "s" : ""}
       </p>
       <p className="mb-2 text-xs text-slate-600">
         {h(r.heuresAFaire)} à faire pour {h(r.capaciteTotale)} planifiées

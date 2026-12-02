@@ -1,3 +1,4 @@
+import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FAMILLES_DESENFUMAGE } from "@/lib/gmao/desenfumage";
 import { Poles, labelPole } from "@/lib/bi/constants";
@@ -175,7 +176,7 @@ export async function documentsClient(admin: Admin, siteId: string): Promise<Doc
   const [{ data: bons }, { data: cerfas }] = await Promise.all([
     admin
       .from("bons_intervention")
-      .select("id, numero, pole, pole_principal, date_intervention, date_fin, date_debut, equipement_nom, visite_numero, visite_total")
+      .select("id, numero, pole, pole_principal, date_intervention, date_fin, date_debut, equipement_nom, visite_numero, visite_total, autres_series")
       .eq("site_id", siteId)
       .in("statut", STATUTS_BI_VALIDES),
     admin.from("cerfas").select("id, numero, date_controle, equipement_nom, pdf_path").eq("site_id", siteId),
@@ -195,7 +196,7 @@ export async function documentsClient(admin: Admin, siteId: string): Promise<Doc
         cle: `rap-${b.id}`,
         date,
         titre: "Rapport de visite d'entretien",
-        detail: b.visite_numero ? `Visite ${b.visite_numero}${b.visite_total ? ` de ${b.visite_total}` : ""} · ${b.numero}` : b.numero,
+        detail: b.visite_numero ? `Visite ${libelleSeries(seriesDe(b))} · ${b.numero}` : b.numero,
         href: `/mon-contrat/pdf/rapport/${b.id}`,
       });
     }

@@ -1,7 +1,11 @@
 "use server";
 
 import { frequenceFiche } from "@/lib/planning/visites-a-planifier";
+import { alignerSeries, harmoniserSeries } from "@/lib/planning/harmoniser-intervention";
+import { moisDeDate, periodeVisite } from "@/lib/planning/periodes-visites";
+import { cleSerie, colonnesSeries, compterFrequences, lireAutresSeries, partagerHeures, seriesDe, type Serie } from "@/lib/planning/series-visite";
 import { calculerRepartitionVisite, majDatesInterventionSite, type RepartitionVisite } from "@/lib/planning/repartition";
+import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
@@ -12,7 +16,7 @@ import { envoyerAnnoncePassage } from "@/lib/planning/email";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
 import { chargerDepannagesPlanning, heuresDepannageDuJour } from "@/lib/planning/depannages";
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
-import { heuresEquipementVisiteSite } from "@/lib/gmao/calcul-heures-visite";
+import { calculerHeuresVisite } from "@/lib/gmao/calcul-heures-visite";
 import type { ChampsEnTeteEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 
 /// Bureau et techniciens (lecture du planning général), jamais un compte client.
@@ -36,6 +40,7 @@ export type CreneauAvecTechniciens = {
   visite_numero: number | null;
   visite_total: number | null;
   visite_annee: number | null;
+  autres_series: Serie[];
   techniciens: { id: string; name: string }[];
 };
 
@@ -48,7 +53,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   const { data } = await supabase
     .from("creneaux_planning")
     .select(
-      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, creneau_techniciens(technicien_id, profiles(id, name))",
+      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, creneau_techniciens(technicien_id, profiles(id, name))",
     )
     .eq("annule", false)
     .gte("date", debutISO)
@@ -69,6 +74,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
     visite_numero: c.visite_numero,
     visite_total: c.visite_total,
     visite_annee: c.visite_annee,
+    autres_series: lireAutresSeries(c.autres_series),
     techniciens: (c.creneau_techniciens ?? []).flatMap((ct) =>
       (Array.isArray(ct.profiles) ? ct.profiles : ct.profiles ? [ct.profiles] : []) as { id: string; name: string }[],
     ),
@@ -197,6 +203,15 @@ export async function creerCreneaux(
   }
 
   const supabase = await createClient();
+  const series = seriesDe(lignes[0]);
+  let aAligner: string[] = [];
+  let colonnes = colonnesSeries(series);
+  if (lignes[0].site_id && !lignes[0].devis_id && lignes[0].visite_annee && series.length > 0) {
+    const h = await harmoniserSeries(supabase, lignes[0].site_id, lignes[0].visite_annee, series);
+    if (!h.ok) return h;
+    aAligner = h.aAligner;
+    colonnes = colonnesSeries(h.series);
+  }
   const ids: string[] = [];
   for (const v of lignes) {
     const { data: creneau, error } = await supabase
@@ -211,8 +226,7 @@ export async function creerCreneaux(
         heure_debut: v.heure_debut,
         heures_prevues: v.heures_prevues,
         observations: v.observations,
-        visite_numero: v.visite_numero,
-        visite_total: v.visite_total,
+        ...colonnes,
         visite_annee: v.visite_annee,
         created_by: profile.id,
       })
@@ -224,6 +238,12 @@ export async function creerCreneaux(
       if (ids.length) await supabase.from("creneaux_planning").delete().in("id", ids);
       return { ok: false, erreur: `${v.date.split("-").reverse().join("/")} : ${erreur}` };
     }
+  }
+
+  const erreurAlignement = await alignerSeries(supabase, aAligner, seriesDe(colonnes));
+  if (erreurAlignement) {
+    await supabase.from("creneaux_planning").delete().in("id", ids);
+    return { ok: false, erreur: erreurAlignement };
   }
 
   if (input.site_id && !input.devis_id) await majDatesInterventionSite(supabase, input.site_id);
@@ -241,7 +261,15 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
   const v = parsed.data;
 
   const supabase = await createClient();
-  const { data: avant } = await supabase.from("creneaux_planning").select("date, heure_debut, site_id").eq("id", id).single();
+  const { data: avant } = await supabase.from("creneaux_planning").select("date, heure_debut, site_id, devis_id, visite_annee, visite_numero, visite_total, autres_series").eq("id", id).single();
+  const series = seriesDe(v);
+  let aAligner: string[] = [];
+  if (v.site_id && !v.devis_id && v.visite_annee && series.length > 0) {
+    const inchange = avant && avant.site_id === v.site_id && avant.visite_annee === v.visite_annee && !avant.devis_id;
+    const h = await harmoniserSeries(supabase, v.site_id, v.visite_annee, series, { creneauId: id, avant: inchange ? seriesDe(avant) : [] });
+    if (!h.ok) return h;
+    aAligner = h.aAligner;
+  }
   const { error } = await supabase
     .from("creneaux_planning")
     .update({
@@ -254,12 +282,13 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
       heure_debut: v.heure_debut,
       heures_prevues: v.heures_prevues,
       observations: v.observations,
-      visite_numero: v.visite_numero,
-      visite_total: v.visite_total,
+      ...colonnesSeries(series),
       visite_annee: v.visite_annee,
     })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
+  const erreurAlignement = await alignerSeries(supabase, aAligner, series);
+  if (erreurAlignement) return { ok: false, erreur: erreurAlignement };
 
   await supabase.from("creneau_techniciens").delete().eq("creneau_id", id);
   const erreurTech = await enregistrerTechniciens(supabase, id, v.technicien_ids);
@@ -365,6 +394,7 @@ export async function deplacerCreneau(
     visite_numero: c.visite_numero,
     visite_total: c.visite_total,
     visite_annee: c.visite_annee,
+    autres_series: lireAutresSeries(c.autres_series),
   });
   if (!res.ok) {
     return { ok: false, erreur: /f[ée]ri|week/i.test(res.erreur) ? "Impossible de placer une intervention client un week-end ou un jour férié." : res.erreur };
@@ -401,7 +431,7 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
   const { data } = await supabase
     .from("creneau_techniciens")
     .select(
-      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, annule)",
+      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, annule)",
     )
     .eq("technicien_id", profile.id)
     .eq("creneaux_planning.annule", false)
@@ -410,42 +440,54 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
 
   return (data ?? [])
     .flatMap((l) => (Array.isArray(l.creneaux_planning) ? l.creneaux_planning : l.creneaux_planning ? [l.creneaux_planning] : []))
-    .map((c) => ({ ...c, heures_prevues: Number(c.heures_prevues) }))
+    .map((c) => ({ ...c, heures_prevues: Number(c.heures_prevues), autres_series: lireAutresSeries(c.autres_series) }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export type HeuresVisitePlanning = { tech: number; assistant: number; total: number };
 
+export type VisiteSerie = {
+  numero: number;
+  faite: boolean;
+  programmees: number;
+  heures: HeuresVisitePlanning;
+  /// Mois de la période prévue ; null si la visite ne tombe pas dans l'année.
+  periode: { debut: number; fin: number } | null;
+};
+
+export type SerieSite = { frequence: number; equipements: number; visites: VisiteSerie[]; prochaine: number | null };
+
 export type InfoVisiteSite = {
+  /// Fréquence la plus courante du site.
   frequence: number;
   annee: number;
   heuresContrat: number;
-  visites: { numero: number; faite: boolean; programmees: number; heures: HeuresVisitePlanning }[];
-  prochaine: number | null;
+  /// Une série par fréquence du parc sous contrat, la plus courante d'abord.
+  series: SerieSite[];
   equipementsCalcules: number;
   equipementsSansHeures: number;
   email: string;
 };
 
-/// Pour un site sous contrat et une année : fréquence (la plus courante sur
-/// son parc sous contrat), heures de chaque visite tirées du Référentiel
-/// Heures équipement par équipement (visite 1 = colonne An, puis Sem / Tri /
-/// Mens selon la séquence GMAO), visites déjà faites (BI validés) et heures
-/// déjà programmées pour chacune.
+/// Pour un site sous contrat et une année : une série de visites par
+/// fréquence du parc. Chaque équipement ne compte que dans la sienne, avec ses
+/// heures du Référentiel (visite 1 = colonne An, puis Sem / Tri / Mens), les
+/// visites déjà faites (BI validés) et les heures déjà programmées.
 export async function chargerInfoVisiteSite(siteId: string, annee: number, creneauxExclus: string[] = []): Promise<InfoVisiteSite | null> {
   await requireAdmin();
   const supabase = await createClient();
-  const [{ data: site }, { data: equipements }, { data: creneaux }, { data: references }] = await Promise.all([
-    supabase.from("sites").select("nb_heures_vendues, courriel_responsable, freq_entretien_an").eq("id", siteId).single(),
+  const [{ data: site }, { data: equipements }, { data: creneaux }, { data: references }, { data: periodes }] = await Promise.all([
+    supabase.from("sites").select("nb_heures_vendues, courriel_responsable, freq_entretien_an, date_prise_effet_contrat").eq("id", siteId).single(),
     supabase.from("equipements").select("id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
-      .select("id, visite_numero, heures_prevues, creneau_techniciens(technicien_id)")
+      .select("id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
       .eq("site_id", siteId)
       .eq("visite_annee", annee)
       .eq("annule", false)
       .is("devis_id", null),
     supabase.from("references_horaires").select("*"),
+    supabase.from("periodes_visites").select("visite_numero, visite_total, mois_debut, mois_fin, origine").eq("site_id", siteId).eq("annee", annee),
   ]);
   if (!site) return null;
 
@@ -455,17 +497,27 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     const freq = typeof brut === "string" ? parseInt(brut, 10) : NaN;
     return { id: e.id, freq, reference: analyserReference(champs, (references ?? []) as ReferenceHoraire[]).reference };
   });
+  const frequences = compterFrequences(parc.map((e) => e.freq));
+  if (frequences.length === 0) frequences.push({ freq: frequenceFiche(site.freq_entretien_an) ?? 1, nb: 0 });
 
-  const comptes = new Map<number, number>();
-  for (const e of parc) if (Number.isFinite(e.freq) && e.freq >= 1 && e.freq <= 12) comptes.set(e.freq, (comptes.get(e.freq) ?? 0) + 1);
-  const frequence = [...comptes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? frequenceFiche(site.freq_entretien_an) ?? 1;
+  const ids = parc.map((e) => e.id);
+  const { data: faitesBrut } =
+    ids.length > 0
+      ? {
+          data: await recupererToutesLesLignes<{ equipement_id: string; visite_numero: number }>((d, f) =>
+            supabase.from("visites_entretien").select("equipement_id, visite_numero").eq("annee", annee).eq("site_id", siteId).order("id").range(d, f),
+          ),
+        }
+      : { data: [] as { equipement_id: string; visite_numero: number }[] };
+  const freqParId = new Map(parc.map((e) => [e.id, e.freq]));
+  const faites = new Set((faitesBrut ?? []).map((f) => `${freqParId.get(f.equipement_id)}|${f.visite_numero}`));
 
-  const calculables = parc.filter((e) => e.reference && Number.isFinite(e.freq) && e.freq >= 1);
-  const heuresDe = (numero: number): HeuresVisitePlanning => {
+  const heuresDe = (frequence: number, numero: number): HeuresVisitePlanning => {
     let tech = 0;
     let assistant = 0;
-    for (const e of calculables) {
-      const h = heuresEquipementVisiteSite(e.freq, frequence, numero, e.reference!);
+    for (const e of parc) {
+      if (!e.reference || e.freq !== frequence) continue;
+      const h = calculerHeuresVisite(e.freq, numero, e.reference);
       if (h) {
         tech += Number(h.heuresTech) || 0;
         assistant += Number(h.heuresAssistant) || 0;
@@ -473,36 +525,43 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     }
     return { tech, assistant, total: tech + assistant };
   };
+  const heures = new Map<string, HeuresVisitePlanning>();
+  for (const { freq } of frequences) for (let n = 1; n <= freq; n++) heures.set(cleSerie({ numero: n, total: freq }), heuresDe(freq, n));
 
-  const faites = new Set<number>();
-  const ids = parc.map((e) => e.id);
-  if (ids.length > 0) {
-    const { data: visites } = await supabase.from("visites_entretien").select("visite_numero").eq("annee", annee).in("equipement_id", ids);
-    for (const v of visites ?? []) faites.add(v.visite_numero);
-  }
-
-  const programmees = new Map<number, number>();
+  const programmees = new Map<string, number>();
   for (const c of creneaux ?? []) {
     if (!c.visite_numero || creneauxExclus.includes(c.id)) continue;
-    const nb = Math.max(1, (c.creneau_techniciens as unknown[] | null)?.length ?? 1);
-    programmees.set(c.visite_numero, (programmees.get(c.visite_numero) ?? 0) + Number(c.heures_prevues) * nb);
+    const posees = Number(c.heures_prevues) * Math.max(1, (c.creneau_techniciens as unknown[] | null)?.length ?? 1);
+    const portees = seriesDe(c);
+    const parts = partagerHeures(posees, portees.map((p) => heures.get(cleSerie(p))?.total ?? 0));
+    portees.forEach((p, i) => programmees.set(cleSerie(p), (programmees.get(cleSerie(p)) ?? 0) + parts[i]));
   }
 
-  const visites = Array.from({ length: frequence }, (_, i) => ({
-    numero: i + 1,
-    faite: faites.has(i + 1),
-    programmees: programmees.get(i + 1) ?? 0,
-    heures: heuresDe(i + 1),
-  }));
-  const prochaine =
-    visites.find((v) => !v.faite && (v.heures.total <= 0 ? v.programmees === 0 : v.programmees < v.heures.total - 0.01))?.numero ?? null;
+  const stockees = new Map((periodes ?? []).map((p) => [cleSerie({ numero: p.visite_numero, total: p.visite_total }), p]));
+  const moisContrat = moisDeDate(site.date_prise_effet_contrat, annee);
+  const series: SerieSite[] = frequences.map(({ freq, nb }) => {
+    const visites = Array.from({ length: freq }, (_, i) => {
+      const cle = cleSerie({ numero: i + 1, total: freq });
+      const p = periodeVisite(stockees.get(cle), moisContrat, freq, i + 1);
+      return {
+        numero: i + 1,
+        faite: faites.has(cle),
+        programmees: programmees.get(cle) ?? 0,
+        heures: heures.get(cle)!,
+        periode: p && { debut: p.debut, fin: p.fin },
+      };
+    });
+    const prochaine =
+      visites.find((v) => !v.faite && (v.heures.total <= 0 ? v.programmees === 0 : v.programmees < v.heures.total - 0.01))?.numero ?? null;
+    return { frequence: freq, equipements: nb, visites, prochaine };
+  });
 
+  const calculables = parc.filter((e) => e.reference && Number.isFinite(e.freq) && e.freq >= 1);
   return {
-    frequence,
+    frequence: frequences[0].freq,
     annee,
     heuresContrat: parseFloat(String(site.nb_heures_vendues ?? "").replace(",", ".")) || 0,
-    visites,
-    prochaine,
+    series,
     equipementsCalcules: calculables.length,
     equipementsSansHeures: parc.length - calculables.length,
     email: site.courriel_responsable ?? "",
@@ -544,7 +603,7 @@ export async function envoyerMailPlanning(creneauIds: string[], destinataire: st
   const supabase = await createClient();
   const { data } = await supabase
     .from("creneaux_planning")
-    .select("date, heure_debut, client_nom, site, devis_id, visite_numero, visite_total, visite_annee")
+    .select("date, heure_debut, client_nom, site, devis_id, visite_numero, visite_total, visite_annee, autres_series")
     .in("id", creneauIds)
     .order("date");
   if (!data || data.length === 0) return { ok: false, erreur: "Créneaux introuvables." };
@@ -570,9 +629,9 @@ export async function chargerRepartitionCreneau(creneauId: string): Promise<Repa
   const supabase = await createClient();
   const { data: c } = await supabase
     .from("creneaux_planning")
-    .select("site_id, visite_annee, visite_numero, devis_id")
+    .select("site_id, visite_annee, visite_numero, visite_total, autres_series, devis_id")
     .eq("id", creneauId)
     .single();
   if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return null;
-  return calculerRepartitionVisite(supabase, c.site_id, c.visite_annee, c.visite_numero);
+  return calculerRepartitionVisite(supabase, c.site_id, c.visite_annee, seriesDe(c));
 }

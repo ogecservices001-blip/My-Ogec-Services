@@ -52,7 +52,7 @@ export async function chargerRapportVisite(
   if (!bi.visite_numero) return chargerRapportReleves(supabase, bi);
 
   const tous = await equipementsEntretenus(supabase, bi);
-  const deja = await visitesDejaValidees(supabase, tous.map((e) => e.id), bi.visite_numero, bi.visite_annee, bi.id);
+  const deja = await visitesDejaValidees(supabase, tous, bi.visite_annee, bi.id);
   const entretenus = tous.filter((e) => !deja.has(e.id));
   const ids = entretenus.map((e) => e.id);
   const [{ data: equipements }, { data: releves }] = await Promise.all([
@@ -275,7 +275,7 @@ function FicheEquipement({ fiche }: { fiche: DonneesRapportVisite["fiches"][numb
 
 function RapportDocument({ donnees, logo }: { donnees: DonneesRapportVisite; logo: Buffer | null }) {
   const { bi, fiches, sansReleve, nonDesservis, dejaFaits, piecesEnAttente = [] } = donnees;
-  const visite = libelleVisite({ numero: bi.visite_numero, total: bi.visite_total, annee: bi.visite_annee });
+  const visite = libelleVisite({ numero: bi.visite_numero, total: bi.visite_total, annee: bi.visite_annee, autres: bi.autres_series });
   const periode = bi.date_debut && bi.date_fin && bi.date_debut !== bi.date_fin ? `du ${bi.date_debut} au ${bi.date_fin}` : bi.date_debut || bi.date_fin;
   const sousTitre = [[bi.client_nom, bi.site].filter(Boolean).join(" — "), visite].filter(Boolean).join(" · ");
 

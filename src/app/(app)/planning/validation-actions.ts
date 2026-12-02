@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
+import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
 import { cleIntervention, creneauxDesInterventions, type CreneauIntervention } from "@/lib/planning/intervention";
 import { joursOuvresAPartirDe, lienValidation } from "@/lib/planning/validation";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
@@ -36,7 +37,7 @@ async function groupeDuCreneau(creneauId: string) {
   const supabase = await createClient();
   const { data: creneau } = await supabase
     .from("creneaux_planning")
-    .select("id, site_id, devis_id, visite_numero, visite_annee, visite_total, date, heure_debut, client_nom, site")
+    .select("id, site_id, devis_id, visite_numero, visite_annee, visite_total, autres_series, date, heure_debut, client_nom, site")
     .eq("id", creneauId)
     .single();
   if (!creneau || !creneau.site_id) return null;
@@ -52,7 +53,7 @@ async function groupeDuCreneau(creneauId: string) {
     const { data: devis } = await supabase.from("devis").select("numero, libelle").eq("id", creneau.devis_id).single();
     objet = `Travaux — devis ${[devis?.numero, devis?.libelle].filter(Boolean).join(" — ")}`;
   } else if (creneau.visite_numero) {
-    objet = `Visite d'entretien ${creneau.visite_numero}/${creneau.visite_total ?? "?"} — ${creneau.visite_annee ?? ""} de votre contrat de maintenance`;
+    objet = `Visite d'entretien ${libelleSeries(seriesDe(creneau))} — ${creneau.visite_annee ?? ""} de votre contrat de maintenance`;
   } else {
     objet = "Visite d'entretien de votre contrat de maintenance";
   }

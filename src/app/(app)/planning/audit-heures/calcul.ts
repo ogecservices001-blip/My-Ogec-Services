@@ -14,6 +14,7 @@ type CreneauAudit = {
   date: string;
   heures_prevues: number;
   visite_numero: number | null;
+  visite_total: number | null;
   visite_annee: number | null;
   creneau_techniciens: { technicien_id: string }[] | null;
 };
@@ -105,7 +106,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
     recupererToutesLesLignes<CreneauAudit>((debut, fin) =>
       supabase
         .from("creneaux_planning")
-        .select("id, site_id, date, heures_prevues, visite_numero, visite_annee, creneau_techniciens(technicien_id)")
+        .select("id, site_id, date, heures_prevues, visite_numero, visite_total, visite_annee, creneau_techniciens(technicien_id)")
         .in("site_id", siteIds)
         .eq("annule", false)
         .not("site_id", "is", null)
@@ -145,8 +146,8 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
   // compté : ses heures réelles sont déjà dans le BI. La même visite posée
   // sur plusieurs jours est couverte en entier.
   const creneauParId = new Map(creneaux.map((c) => [c.id, c]));
-  const cleVisite = (c: { id: string; site_id: string | null; visite_numero: number | null; visite_annee: number | null }) =>
-    c.visite_numero && c.visite_annee ? `${c.site_id}|${c.visite_annee}|${c.visite_numero}` : `creneau|${c.id}`;
+  const cleVisite = (c: { id: string; site_id: string | null; visite_numero: number | null; visite_total: number | null; visite_annee: number | null }) =>
+    c.visite_numero && c.visite_annee ? `${c.site_id}|${c.visite_annee}|${c.visite_total ?? ""}|${c.visite_numero}` : `creneau|${c.id}`;
   const couverts = new Set<string>();
   for (const b of bons) {
     if (!b.creneau_id || !STATUTS_VALIDES.has(b.statut) || b.pole !== Poles.entretienSousContrat) continue;

@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleSeries } from "@/lib/planning/series-visite";
 import { RepartitionVisiteBloc } from "./repartition-visite";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -78,7 +79,7 @@ export function CreneauDetail({
           )}
           {creneau.visite_numero && creneau.visite_total && (
             <p className="font-semibold text-teal-700">
-              Visite d&apos;entretien {creneau.visite_numero} de {creneau.visite_total}
+              Visite d&apos;entretien {libelleSeries([{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])])}
             </p>
           )}
           {creneau.validation && (

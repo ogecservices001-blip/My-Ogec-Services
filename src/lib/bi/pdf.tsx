@@ -48,7 +48,7 @@ export type BonPdf = Pick<
   | "signataire"
   | "date_signature"
 > &
-  Partial<Pick<Bon, "visite_numero" | "visite_total" | "visite_annee">>;
+  Partial<Pick<Bon, "visite_numero" | "visite_total" | "visite_annee" | "autres_series">>;
 
 const BLEU = "#1375D0";
 const ENCRE = "#14202E";
@@ -168,7 +168,7 @@ function descriptionEquipement(pole: string): string | null {
 function lignesDates(b: BonPdf): { label: string; valeur: string }[] {
   if (avecPeriode(b.pole)) {
     const visite = b.visite_numero
-      ? [{ label: "Visite d'entretien", valeur: libelleVisite({ numero: b.visite_numero, total: b.visite_total ?? null, annee: b.visite_annee ?? null }).replace(/^Visite /, "") }]
+      ? [{ label: "Visite d'entretien", valeur: libelleVisite({ numero: b.visite_numero, total: b.visite_total ?? null, annee: b.visite_annee ?? null, autres: b.autres_series }).replace(/^Visite /, "") }]
       : [];
     if (b.date_debut && b.date_fin && b.date_debut !== b.date_fin) {
       return [{ label: "Période d'intervention", valeur: `du ${b.date_debut} au ${b.date_fin}` }, ...visite];

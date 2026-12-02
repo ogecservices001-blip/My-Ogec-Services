@@ -1,3 +1,4 @@
+import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
 import nodemailer from "nodemailer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { URL_APPLI } from "@/lib/planning/validation";
@@ -15,7 +16,7 @@ export async function notifierRapportDisponible(biId: string): Promise<void> {
   try {
     const { data: bi } = await admin
       .from("bons_intervention")
-      .select("id, numero, site_id, visite_numero, visite_total, visite_annee, date_fin, date_intervention, rapport_client_notifie_le")
+      .select("id, numero, site_id, visite_numero, visite_total, autres_series, visite_annee, date_fin, date_intervention, rapport_client_notifie_le")
       .eq("id", biId)
       .single();
     if (!bi?.site_id || bi.rapport_client_notifie_le) return;
@@ -30,7 +31,7 @@ export async function notifierRapportDisponible(biId: string): Promise<void> {
 
     const motDePasse = process.env.GMAIL_APP_PASSWORD;
     if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
-    const visite = bi.visite_numero ? `visite ${bi.visite_numero}${bi.visite_total ? ` de ${bi.visite_total}` : ""}${bi.visite_annee ? ` — ${bi.visite_annee}` : ""}` : "visite d'entretien";
+    const visite = bi.visite_numero ? `visite ${libelleSeries(seriesDe(bi))}${bi.visite_annee ? ` — ${bi.visite_annee}` : ""}` : "visite d'entretien";
     const lien = `${URL_APPLI.replace(/\/$/, "")}/mon-contrat/sites/${bi.site_id}`;
     const transport = nodemailer.createTransport({ service: "gmail", auth: { user: GMAIL_USER, pass: motDePasse } });
     for (const c of destinataires) {

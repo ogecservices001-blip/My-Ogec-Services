@@ -29,6 +29,8 @@ import { BlocFacturationDevis } from "./facturation-devis";
 import type { InfosFacturationDevis } from "@/lib/devis/facturation";
 import type { ChampEnTete, ChecklistItem } from "@/lib/gmao/types";
 import { suggererNumeroEquipement } from "@/lib/gmao/numero-equipement";
+import { AutresSeries } from "@/components/bi/autres-series";
+import { lireAutresSeries, type Serie } from "@/lib/planning/series-visite";
 import { libelleVisite, type VisiteSaisie } from "@/lib/gmao/visites";
 
 /// BI Entretien sous contrat : proposition de n° de visite et équipements
@@ -36,6 +38,8 @@ import { libelleVisite, type VisiteSaisie } from "@/lib/gmao/visites";
 /// rattaché à ce BI après).
 export type InfosVisite = {
   proposition: VisiteSaisie;
+  /// Fréquences des équipements des groupes cochés.
+  frequences: { freq: number; nb: number }[];
   equipements: { nom: string; avecReleve: boolean }[];
   /// BI validé : relevés saisis depuis, pas encore rattachés.
   relevesEnAttente: number;
@@ -181,7 +185,7 @@ export function BiDetail({
           )}
           <VueLectureSeule bon={bon} typesEquipement={typesEquipement} modele={modele} />
           {bon.visite_numero !== null && infosVisite && STATUTS_AVEC_PDF.has(bon.statut) && (
-            <Section titre={`Visite d'entretien — ${libelleVisite({ numero: bon.visite_numero, total: bon.visite_total, annee: bon.visite_annee })}`}>
+            <Section titre={`Visite d'entretien — ${libelleVisite({ numero: bon.visite_numero, total: bon.visite_total, annee: bon.visite_annee, autres: bon.autres_series })}`}>
               <RelevesDeLaVisite equipements={infosVisite.equipements} dejaFaits={infosVisite.dejaFaits} rattaches />
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <a
@@ -782,6 +786,7 @@ function VueCorrection({
   const [visiteNumero, setVisiteNumero] = useState(String(bon.visite_numero ?? infosVisite?.proposition.numero ?? ""));
   const [visiteTotal, setVisiteTotal] = useState(String(bon.visite_total ?? infosVisite?.proposition.total ?? ""));
   const [visiteAnnee, setVisiteAnnee] = useState(String(bon.visite_annee ?? infosVisite?.proposition.annee ?? ""));
+  const [autresSeries, setAutresSeries] = useState<Serie[]>(lireAutresSeries(bon.autres_series));
   const avecVisite = pole === Poles.entretienSousContrat;
   const [techniciens, setTechniciens] = useState<string[]>(bon.techniciens);
   const [dateDebut, setDateDebut] = useState(bon.date_debut);
@@ -885,7 +890,7 @@ function VueCorrection({
       equipement_numero: poleDe(0) === Poles.installationNeuve ? equipementNumero.trim() : bon.equipement_numero,
       mois_facturation: classementFinal === "facturer" ? moisActuel.trim() : "",
       visite: avecVisite
-        ? { numero: Number(visiteNumero), total: Number(visiteTotal), annee: Number(visiteAnnee) }
+        ? { numero: Number(visiteNumero), total: Number(visiteTotal), annee: Number(visiteAnnee), autres: autresSeries.filter((s) => s.total !== Number(visiteTotal)) }
         : null,
     };
     startTransition(async () => {
@@ -1113,6 +1118,14 @@ function VueCorrection({
               Pré-rempli d&apos;après les visites déjà validées. Une visite faite en janvier peut être rattachée à
               l&apos;année précédente.
             </p>
+            {infosVisite && (
+              <AutresSeries
+                frequences={infosVisite.frequences}
+                totalPrincipal={Number(visiteTotal)}
+                autres={autresSeries.filter((s) => s.total !== Number(visiteTotal))}
+                onChange={setAutresSeries}
+              />
+            )}
             {infosVisite && <RelevesDeLaVisite equipements={infosVisite.equipements} dejaFaits={infosVisite.dejaFaits} />}
           </div>
         )}

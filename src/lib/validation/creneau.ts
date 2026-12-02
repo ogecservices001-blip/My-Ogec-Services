@@ -21,6 +21,10 @@ export const creneauSchema = z
     observations: z.string().trim().default(""),
     technicien_ids: z.array(z.string().uuid()).min(1, "Au moins un technicien est obligatoire"),
     visite_numero: z.number().int().min(1).max(12).nullable().default(null),
+    autres_series: z
+      .array(z.object({ numero: z.number().int().min(1).max(12), total: z.number().int().min(1).max(12) }))
+      .max(6)
+      .default([]),
     visite_total: z.number().int().min(1).max(12).nullable().default(null),
     visite_annee: z.number().int().min(2000).max(2100).nullable().default(null),
   })

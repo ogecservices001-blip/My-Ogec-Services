@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { libelleSeries, seriesDe } from "./series-visite";
 import { formaterJourLong } from "./dates";
 
 const GMAIL_USER = "ogecservices001@gmail.com";
@@ -12,6 +13,7 @@ type CreneauAnnonce = {
   visite_numero: number | null;
   visite_total: number | null;
   visite_annee: number | null;
+  autres_series?: unknown;
 };
 
 function ligne(label: string, valeur: string): string {
@@ -31,7 +33,7 @@ export async function envoyerAnnoncePassage(params: { destinataire: string; cren
     premier.devis_id
       ? "Prestation sur commande"
       : premier.visite_numero && premier.visite_total
-        ? `Visite d'entretien ${premier.visite_numero} de ${premier.visite_total} — ${premier.visite_annee ?? ""}`
+        ? `Visite d'entretien ${libelleSeries(seriesDe(premier))} — ${premier.visite_annee ?? ""}`
         : "Visite d'entretien";
   const dates = creneaux
     .map((c) => `${formaterJourLong(c.date)} ${c.date.slice(0, 4)}${c.heure_debut ? `, à partir de ${c.heure_debut.slice(0, 5)}` : ""}`)

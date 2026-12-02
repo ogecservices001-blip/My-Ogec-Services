@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dureeEnHeures } from "@/lib/bi/format";
 import { labelPole, Poles } from "@/lib/bi/constants";
+import { libelleSeries, seriesDe, type PorteurSeries } from "./series-visite";
 import { cleIntervention, type CreneauIntervention } from "./intervention";
 import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
 
@@ -77,7 +78,7 @@ export async function calculerHeuresPlanifiees(
     tout((d, f) =>
       requete(
         "creneaux_planning",
-        "id, site_id, devis_id, visite_numero, visite_total, visite_annee, date, heures_prevues, site, creneau_techniciens(profiles(name))",
+        "id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, date, heures_prevues, site, creneau_techniciens(profiles(name))",
       )
         .eq("annule", false)
         .gte("date", debutAn)
@@ -88,7 +89,7 @@ export async function calculerHeuresPlanifiees(
     tout((d, f) =>
       requete(
         "bons_intervention",
-        "id, site_id, numero, statut, pole, devis_id, devis_numero, creneau_id, temps_passe, techniciens, date_intervention, date_debut, date_fin, site, equipement_nom, visite_numero, visite_total, visite_annee",
+        "id, site_id, numero, statut, pole, devis_id, devis_numero, creneau_id, temps_passe, techniciens, date_intervention, date_debut, date_fin, site, equipement_nom, visite_numero, visite_total, visite_annee, autres_series",
       )
         .neq("statut", "brouillon")
         .order("id")
@@ -118,7 +119,7 @@ export async function calculerHeuresPlanifiees(
   const bisRattaches = new Set<string>();
 
   type Creneau = CreneauIntervention & {
-    visite_total: number | null;
+    autres_series?: unknown;
     heures_prevues: number;
     site: string;
     creneau_techniciens: { profiles: { name: string } | { name: string }[] | null }[] | null;
@@ -149,7 +150,7 @@ export async function calculerHeuresPlanifiees(
       type === "devis"
         ? [d?.numero || "Devis", d?.libelle].filter(Boolean).join(" — ")
         : premier.visite_numero
-          ? `Visite ${premier.visite_numero}/${premier.visite_total ?? "?"} — ${premier.visite_annee ?? annee}`
+          ? `Visite ${libelleSeries(seriesDe(premier))} — ${premier.visite_annee ?? annee}`
           : "Entretien";
     lignes.push({
       cle,
@@ -182,7 +183,7 @@ export async function calculerHeuresPlanifiees(
           ? b.devis_numero || "Devis"
           : type === "entretien"
             ? b.visite_numero
-              ? `Visite ${b.visite_numero}/${b.visite_total ?? "?"} — ${b.visite_annee ?? annee} (hors planning)`
+              ? `Visite ${libelleSeries(seriesDe(b as unknown as PorteurSeries))} — ${b.visite_annee ?? annee} (hors planning)`
               : "Entretien (hors planning)"
             : labelPole(b.pole);
     lignes.push({

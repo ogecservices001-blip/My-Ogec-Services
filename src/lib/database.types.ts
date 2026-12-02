@@ -264,6 +264,7 @@ export type Database = {
       bons_intervention: {
         Row: {
           adresse: string
+          autres_series: NonNullable<Json>
           checklist_values: NonNullable<Json>
           chrono: number
           classement: string
@@ -337,6 +338,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           adresse?: string
+          autres_series?: NonNullable<Json>
           checklist_values?: NonNullable<Json>
           chrono?: number
           classement?: string
@@ -409,6 +411,7 @@ export type Database = {
         }
         Update: {
           adresse?: string
+          autres_series?: NonNullable<Json>
           checklist_values?: NonNullable<Json>
           chrono?: number
           classement?: string
@@ -888,6 +891,7 @@ export type Database = {
       creneaux_planning: {
         Row: {
           annule: boolean
+          autres_series: NonNullable<Json>
           client_nom: string
           created_at: string
           created_by: string | null
@@ -908,6 +912,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           annule?: boolean
+          autres_series?: NonNullable<Json>
           client_nom?: string
           created_at?: string
           created_by?: string | null
@@ -927,6 +932,7 @@ export type Database = {
         }
         Update: {
           annule?: boolean
+          autres_series?: NonNullable<Json>
           client_nom?: string
           created_at?: string
           created_by?: string | null
@@ -1692,6 +1698,7 @@ export type Database = {
           site_id: string
           updated_at: string
           visite_numero: number
+          visite_total: number
         }
         ComputedFields: never
         Insert: {
@@ -1703,6 +1710,7 @@ export type Database = {
           site_id: string
           updated_at?: string
           visite_numero: number
+          visite_total: number
         }
         Update: {
           annee?: number
@@ -1713,6 +1721,7 @@ export type Database = {
           site_id?: string
           updated_at?: string
           visite_numero?: number
+          visite_total?: number
         }
         Relationships: [
           {

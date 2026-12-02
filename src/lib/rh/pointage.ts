@@ -123,7 +123,7 @@ export async function calculerPointage(
   // ---- Créneaux et BI
   const { data: creneaux } = await supabase
     .from("creneaux_planning")
-    .select("id, date, site_id, devis_id, poste_hors_client_id, visite_numero, visite_annee, client_nom, site, heures_prevues, creneau_techniciens(technicien_id)")
+    .select("id, date, site_id, devis_id, poste_hors_client_id, visite_numero, visite_total, visite_annee, client_nom, site, heures_prevues, creneau_techniciens(technicien_id)")
     .eq("annule", false)
     .gte("date", debut)
     .lte("date", finMois);

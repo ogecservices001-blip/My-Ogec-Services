@@ -1,3 +1,4 @@
+import { libelleSeries, seriesDe, type Serie } from "@/lib/planning/series-visite";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Poles } from "@/lib/bi/constants";
 import { STATUTS_BI_VALIDES } from "@/lib/facturation/ca-facturable";
@@ -29,7 +30,7 @@ export async function prochainsPassages(admin: Admin, siteId: string): Promise<P
   const [{ data: creneaux }, { data: demandes }] = await Promise.all([
     admin
       .from("creneaux_planning")
-      .select("id, date, heure_debut, visite_numero, visite_total, devis_id")
+      .select("id, date, heure_debut, visite_numero, visite_total, autres_series, devis_id")
       .eq("site_id", siteId)
       .eq("annule", false)
       .gte("date", aujourdhuiReunion())
@@ -54,7 +55,7 @@ export async function prochainsPassages(admin: Admin, siteId: string): Promise<P
     date: c.date,
     heure: c.heure_debut ? String(c.heure_debut).slice(0, 5).replace(":", "h") : "",
     objet: c.visite_numero
-      ? `Visite d'entretien ${c.visite_numero}${c.visite_total ? ` de ${c.visite_total}` : ""}`
+      ? `Visite d'entretien ${libelleSeries(seriesDe(c))}`
       : c.devis_id
         ? "Intervention sur devis"
         : "Intervention",
@@ -68,15 +69,14 @@ export type VisiteRealisee = {
   date: string;
   visite: string;
   annee: number | null;
-  visiteNumero: number | null;
-  visiteTotal: number | null;
+  series: Serie[];
 };
 
 /// Visites d'entretien validées par le bureau, la plus récente d'abord.
 export async function visitesRealisees(admin: Admin, siteId: string): Promise<VisiteRealisee[]> {
   const { data: bons } = await admin
     .from("bons_intervention")
-    .select("id, numero, date_debut, date_fin, date_intervention, visite_numero, visite_total, visite_annee")
+    .select("id, numero, date_debut, date_fin, date_intervention, visite_numero, visite_total, visite_annee, autres_series")
     .eq("site_id", siteId)
     .eq("pole", Poles.entretienSousContrat)
     .in("statut", STATUTS_BI_VALIDES);
@@ -85,10 +85,9 @@ export async function visitesRealisees(admin: Admin, siteId: string): Promise<Vi
       biId: b.id,
       numero: b.numero,
       date: isoDepuisFr(b.date_fin || b.date_intervention || b.date_debut),
-      visite: b.visite_numero ? `Visite ${b.visite_numero}${b.visite_total ? ` de ${b.visite_total}` : ""}` : "Visite d'entretien",
+      visite: b.visite_numero ? `Visite ${libelleSeries(seriesDe(b))}` : "Visite d'entretien",
       annee: b.visite_annee,
-      visiteNumero: b.visite_numero,
-      visiteTotal: b.visite_total,
+      series: seriesDe(b),
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -96,7 +95,9 @@ export async function visitesRealisees(admin: Admin, siteId: string): Promise<Vi
 /// « 2 visites réalisées sur 4 en 2026 », d'après les BI d'entretien validés.
 export function avancementAnnee(visites: VisiteRealisee[], annee: number): { faites: number; total: number | null } {
   const delAnnee = visites.filter((v) => v.annee === annee);
-  const faites = new Set(delAnnee.map((v) => v.visiteNumero).filter((n): n is number => n !== null)).size;
-  const total = delAnnee.reduce<number | null>((m, v) => (v.visiteTotal && (m === null || v.visiteTotal > m) ? v.visiteTotal : m), null);
+  // Site à plusieurs fréquences : l'avancement suit la série la plus fréquente.
+  const series = delAnnee.flatMap((v) => v.series);
+  const total = series.reduce<number | null>((m, s) => (s.total && (m === null || s.total > m) ? s.total : m), null);
+  const faites = new Set(series.filter((s) => total === null || s.total === total).map((s) => s.numero)).size;
   return { faites, total };
 }

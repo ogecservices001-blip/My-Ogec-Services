@@ -1,15 +1,17 @@
 import type { Tables } from "@/lib/types";
 import { groupeEntretien } from "@/lib/bi/constants";
+import { aucuneSerieCommune, libelleSeries, lireAutresSeries, serieEquipement, seriesDe, type Serie } from "@/lib/planning/series-visite";
 
 type Bon = Tables<"bons_intervention">;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = any;
 
-export type VisiteSaisie = { numero: number; total: number; annee: number };
+export type VisiteSaisie = { numero: number; total: number; annee: number; autres?: Serie[] };
 
-export function libelleVisite(v: { numero: number | null; total: number | null; annee: number | null }): string {
+export function libelleVisite(v: { numero: number | null; total: number | null; annee: number | null; autres?: unknown }): string {
   if (!v.numero) return "";
-  return `Visite ${v.numero}${v.total ? ` de ${v.total}` : ""}${v.annee ? ` — ${v.annee}` : ""}`;
+  const series = [{ numero: v.numero, total: v.total ?? 0 }, ...lireAutresSeries(v.autres)];
+  return `Visite ${libelleSeries(series)}${v.annee ? ` — ${v.annee}` : ""}`;
 }
 
 /// "jj/mm/aaaa" de fin de période (ou du début) → "aaaa-mm-jj" ; date du jour à défaut.
@@ -19,12 +21,17 @@ export function dateVisiteDuBon(bon: Pick<Bon, "date_fin" | "date_debut">): stri
   return new Date().toISOString().slice(0, 10);
 }
 
+export type EquipementEntretenu = { id: string; nom: string; freq: string; visite: Serie | null };
+
 /// Équipements du site couverts par un BI Entretien sous contrat : ceux des
-/// groupes cochés, sauf les non desservis.
+/// groupes cochés, sauf les non desservis. Si le bon porte sa visite, chaque
+/// équipement reçoit la visite de sa série, et ceux dont la série n'est pas
+/// dans l'intervention sont écartés.
 export async function equipementsEntretenus(
   supabase: Supabase,
-  bon: Pick<Bon, "site_id" | "entretien_groupes" | "entretien_non_desservis">,
-): Promise<{ id: string; nom: string; freq: string }[]> {
+  bon: Pick<Bon, "site_id" | "entretien_groupes" | "entretien_non_desservis"> &
+    Partial<Pick<Bon, "visite_numero" | "visite_total" | "autres_series">>,
+): Promise<EquipementEntretenu[]> {
   if (!bon.site_id || bon.entretien_groupes.length === 0) return [];
   const { data } = await supabase
     .from("equipements")
@@ -35,14 +42,25 @@ export async function equipementsEntretenus(
   );
   // Un équipement hors contrat (avenant à faire) ne fait pas partie de la
   // visite du contrat : son entretien passe par un BI à facturer.
-  return ((data ?? []) as { id: string; nom: string; groupe: string; champs_en_tete: Record<string, unknown>; hors_contrat: boolean }[])
-    .filter((eq) => !eq.hors_contrat && bon.entretien_groupes.includes(groupeEntretien(eq.groupe)) && !nonDesservis.has(eq.nom))
+  const parc = ((data ?? []) as { id: string; nom: string; groupe: string; champs_en_tete: Record<string, unknown>; hors_contrat: boolean }[]).filter(
+    (eq) => !eq.hors_contrat,
+  );
+  const liste = parc
+    .filter((eq) => bon.entretien_groupes.includes(groupeEntretien(eq.groupe)) && !nonDesservis.has(eq.nom))
     .map((eq) => ({
       id: eq.id,
       nom: eq.nom,
       freq: typeof eq.champs_en_tete?.freqEntretienAnnuelle === "string" ? (eq.champs_en_tete.freqEntretienAnnuelle as string) : "",
     }))
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  if (!bon.visite_numero) return liste.map((e) => ({ ...e, visite: null }));
+  const principale = { numero: bon.visite_numero, total: bon.visite_total ?? 0 };
+  const series = seriesDe({ visite_numero: bon.visite_numero, visite_total: bon.visite_total ?? null, autres_series: bon.autres_series });
+  const aucune = aucuneSerieCommune(parc.map((e) => String(e.champs_en_tete?.freqEntretienAnnuelle ?? "")), series);
+  return liste.flatMap((e) => {
+    const visite = serieEquipement(e.freq, series, principale, aucune);
+    return visite ? [{ ...e, visite }] : [];
+  });
 }
 
 /// Proposition pré-remplie à la validation : année de l'intervention, n° =
@@ -77,30 +95,37 @@ export function controlerVisite(v: VisiteSaisie | null | undefined): string | nu
   if (!Number.isInteger(v.total) || v.total < 1 || v.total > 12) return "Nombre de visites par an invalide (1 à 12).";
   if (!Number.isInteger(v.numero) || v.numero < 1 || v.numero > v.total) return `N° de visite invalide (1 à ${v.total}).`;
   if (!Number.isInteger(v.annee) || v.annee < 2020 || v.annee > 2100) return "Année de la visite invalide.";
+  for (const s of v.autres ?? []) {
+    if (!Number.isInteger(s.total) || s.total < 1 || s.total > 12 || !Number.isInteger(s.numero) || s.numero < 1 || s.numero > s.total)
+      return "Visite d'une autre série invalide.";
+  }
+  if (new Set([v.total, ...(v.autres ?? []).map((s) => s.total)]).size !== 1 + (v.autres ?? []).length)
+    return "La même série de visites est indiquée deux fois.";
   return null;
 }
 
-/// Équipements ayant déjà eu cette visite (même n° et même année) par un autre
+/// Équipements ayant déjà eu leur visite (n° de leur série, même année) par un autre
 /// BI validé — cas d'un BI de rattrapage : on ne la compte pas deux fois.
 /// Renvoie équipement → "le jj/mm/aaaa — BI-…" (date de la visite et BI qui l'a faite).
 export async function visitesDejaValidees(
   supabase: Supabase,
-  equipementIds: string[],
-  numero: number | null,
+  equipements: { id: string; visite: Serie | null }[],
   annee: number | null,
   biExclu?: string,
 ): Promise<Map<string, string>> {
   const resultat = new Map<string, string>();
-  if (equipementIds.length === 0 || !numero || !annee) return resultat;
+  const numeroParId = new Map(equipements.flatMap((e) => (e.visite ? [[e.id, e.visite.numero] as const] : [])));
+  if (numeroParId.size === 0 || !annee) return resultat;
   let requete = supabase
     .from("visites_entretien")
-    .select("equipement_id, bon_intervention_id, date")
-    .in("equipement_id", equipementIds)
-    .eq("visite_numero", numero)
+    .select("equipement_id, bon_intervention_id, date, visite_numero")
+    .in("equipement_id", [...numeroParId.keys()])
     .eq("annee", annee);
   if (biExclu) requete = requete.neq("bon_intervention_id", biExclu);
   const { data } = await requete;
-  const lignes = (data ?? []) as { equipement_id: string; bon_intervention_id: string; date: string }[];
+  const lignes = ((data ?? []) as { equipement_id: string; bon_intervention_id: string; date: string; visite_numero: number }[]).filter(
+    (l) => numeroParId.get(l.equipement_id) === l.visite_numero,
+  );
   if (lignes.length === 0) return resultat;
   const { data: bons } = await supabase
     .from("bons_intervention")

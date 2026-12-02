@@ -1,5 +1,6 @@
 "use server";
 
+import { cleSerie } from "@/lib/planning/series-visite";
 import { majDatesInterventionSite } from "@/lib/planning/repartition";
 import { enregistrerControleDesenfumageSite, frVersIso } from "@/lib/gmao/desenfumage";
 import { after } from "next/server";
@@ -21,6 +22,7 @@ import {
   equipementsEntretenus,
   libelleVisite,
   visitesDejaValidees,
+  type EquipementEntretenu,
   type VisiteSaisie,
 } from "@/lib/gmao/visites";
 import type { ActionResult } from "@/lib/action-result";
@@ -128,7 +130,7 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
       // BI de rattrapage : les équipements ayant déjà eu cette visite par un
       // autre BI ne sont ni recomptés ni re-annotés.
       const tous = await equipementsEntretenus(supabase, bi);
-      const deja = await visitesDejaValidees(supabase, tous.map((e) => e.id), bi.visite_numero, bi.visite_annee, bi.id);
+      const deja = await visitesDejaValidees(supabase, tous, bi.visite_annee, bi.id);
       const entretenus = tous.filter((e) => !deja.has(e.id));
       for (const eq of entretenus) {
         await remarque(eq.id, eq.nom, `Entretien effectué le ${date} via ${bi.numero} : ${bi.compte_rendu}`);
@@ -150,7 +152,7 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
         problemes.push("Visites non comptées : le n° de visite, le nombre de visites par an ou l'année manque sur le BI.");
         break;
       }
-      const repere = { visite_numero: bi.visite_numero, visite_total: bi.visite_total };
+      const principale = { numero: bi.visite_numero, total: bi.visite_total };
       controler(
         await supabase.from("visites_entretien").upsert(
           entretenus.map((eq) => ({
@@ -159,14 +161,15 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
             bon_intervention_id: bi.id,
             date: dateVisiteDuBon(bi),
             annee: bi.visite_annee,
-            ...repere,
+            visite_numero: (eq.visite ?? principale).numero,
+            visite_total: (eq.visite ?? principale).total,
           })),
           { onConflict: "bon_intervention_id,equipement_id" },
         ),
         `Comptage de la visite (${entretenus.length} équipement${entretenus.length > 1 ? "s" : ""})`,
       );
       try {
-        await rattacherReleves(supabase, bi, entretenus.map((eq) => eq.id));
+        await rattacherReleves(supabase, bi, entretenus);
       } catch (e) {
         problemes.push(`Rattachement des relevés : ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -291,23 +294,29 @@ async function executerAutomatisationGmao(supabase: any, bi: Bon): Promise<strin
 }
 
 /// Les relevés techniques pas encore rattachés de ces équipements prennent le
-/// repère de la visite du BI. Renvoie le nombre de relevés rattachés.
+/// repère de la visite de leur série. Renvoie le nombre de relevés rattachés.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function rattacherReleves(supabase: any, bi: Bon, equipementIds: string[]): Promise<number> {
-  if (equipementIds.length === 0 || !bi.visite_numero) return 0;
-  const { data, error } = await supabase
-    .from("releves")
-    .update({
-      bon_intervention_id: bi.id,
-      visite_numero: bi.visite_numero,
-      visite_total: bi.visite_total,
-      visite_annee: bi.visite_annee,
-    })
-    .in("equipement_id", equipementIds)
-    .is("bon_intervention_id", null)
-    .select("id");
-  if (error) throw new Error(error.message);
-  return (data ?? []).length;
+async function rattacherReleves(supabase: any, bi: Bon, equipements: EquipementEntretenu[]): Promise<number> {
+  if (equipements.length === 0 || !bi.visite_numero) return 0;
+  const parVisite = new Map<string, { numero: number; total: number; ids: string[] }>();
+  for (const e of equipements) {
+    const v = e.visite ?? { numero: bi.visite_numero, total: bi.visite_total ?? 0 };
+    const groupe = parVisite.get(cleSerie(v)) ?? { ...v, ids: [] };
+    groupe.ids.push(e.id);
+    parVisite.set(cleSerie(v), groupe);
+  }
+  let nombre = 0;
+  for (const g of parVisite.values()) {
+    const { data, error } = await supabase
+      .from("releves")
+      .update({ bon_intervention_id: bi.id, visite_numero: g.numero, visite_total: g.total || bi.visite_total, visite_annee: bi.visite_annee })
+      .in("equipement_id", g.ids)
+      .is("bon_intervention_id", null)
+      .select("id");
+    if (error) throw new Error(error.message);
+    nombre += (data ?? []).length;
+  }
+  return nombre;
 }
 
 /// Bouton du BI validé : rattache les relevés saisis après la validation.
@@ -321,7 +330,7 @@ export async function rattacherRelevesEnAttente(id: string): Promise<ActionResul
   }
   try {
     const entretenus = await equipementsEntretenus(supabase, bi);
-    const nombre = await rattacherReleves(supabase, bi, entretenus.map((e) => e.id));
+    const nombre = await rattacherReleves(supabase, bi, entretenus);
     revalidatePath(`/bi/${id}`);
     revalidatePath("/gmao", "layout");
     return { ok: true, nombre };
@@ -460,6 +469,7 @@ export async function validerBI(id: string, original: Bon, input: CorrectionInpu
       visite_numero: visite?.numero ?? null,
       visite_total: visite?.total ?? null,
       visite_annee: visite?.annee ?? null,
+      autres_series: visite?.autres ?? [],
       techniciens: input.techniciens,
       date_debut: input.date_debut,
       date_fin: input.date_fin,
@@ -531,7 +541,7 @@ export async function envoyerRapportParEmail(
     await envoyerRapportVisiteEmail({
       bon: bi,
       destinataires: choix.emails,
-      visite: libelleVisite({ numero: bi.visite_numero, total: bi.visite_total, annee: bi.visite_annee }) || bi.numero,
+      visite: libelleVisite({ numero: bi.visite_numero, total: bi.visite_total, annee: bi.visite_annee, autres: bi.autres_series }) || bi.numero,
       pdfBytes,
       nomFichier: nomFichierRapport(bi),
       informationComplementaire,

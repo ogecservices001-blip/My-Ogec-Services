@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ChampsEnTeteEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
-import { heuresEquipementVisiteSite } from "@/lib/gmao/calcul-heures-visite";
+import { calculerHeuresVisite } from "@/lib/gmao/calcul-heures-visite";
+import { cleIntervention } from "./intervention";
+import { cleSerie, libelleSeries, memesSeries, seriesDe, trierSeries, type Serie } from "./series-visite";
 import { groupeEntretien } from "@/lib/bi/constants";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 
@@ -22,8 +24,8 @@ export type PassageVisite = {
 export type RepartitionVisite = {
   siteId: string;
   annee: number;
-  numero: number;
-  total: number | null;
+  /// « 1 de 2 », ou « 1 de 2 + 1 de 12 » quand plusieurs séries tombent ensemble.
+  libelle: string;
   passages: PassageVisite[];
   heuresAFaire: number;
   capaciteTotale: number;
@@ -31,7 +33,7 @@ export type RepartitionVisite = {
   restants: { equipements: number; heures: number };
 };
 
-type EquipementVisite = { id: string; groupe: string; heures: number; date: string };
+type EquipementVisite = { id: string; groupe: string; heures: number; date: string; numero: number };
 
 const isoVersFr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 const arrondi = (n: number) => Math.round(n * 100) / 100;
@@ -39,7 +41,6 @@ const triFr = (a: string, b: string) => a.localeCompare(b, "fr", { numeric: true
 
 type DonneesSite = {
   equipements: { id: string; groupe: string; champs: ChampsEnTeteEquipement; freq: number; reference: ReferenceHoraire | null }[];
-  frequenceSite: number;
 };
 
 async function chargerSite(supabase: Client, siteId: string): Promise<DonneesSite> {
@@ -58,39 +59,37 @@ async function chargerSite(supabase: Client, siteId: string): Promise<DonneesSit
       reference: analyserReference(champs, (references ?? []) as ReferenceHoraire[]).reference,
     };
   });
-  const comptes = new Map<number, number>();
-  for (const e of parc) if (Number.isFinite(e.freq) && e.freq >= 1 && e.freq <= 12) comptes.set(e.freq, (comptes.get(e.freq) ?? 0) + 1);
-  const frequenceSite = [...comptes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 1;
-  return { equipements: parc, frequenceSite };
+  return { equipements: parc };
 }
 
-/// Répartition d'une visite (site, année, n°) entre ses passages : groupes
+/// Répartition d'une visite (site, année, séries) entre ses passages : chaque
+/// équipement ne compte que dans la série de sa fréquence. Groupes
 /// entiers, dans l'ordre, jusqu'aux heures planifiées de chaque passage.
 /// Un passage dont le BI est lancé est figé ; les équipements déjà faits
 /// pour cette visite sont retirés.
-export async function calculerRepartitionVisite(supabase: Client, siteId: string, annee: number, numero: number): Promise<RepartitionVisite> {
-  return (await repartir(supabase, siteId, annee, numero)).repartition;
+export async function calculerRepartitionVisite(supabase: Client, siteId: string, annee: number, series: Serie[]): Promise<RepartitionVisite> {
+  return (await repartir(supabase, siteId, annee, series)).repartition;
 }
 
 async function repartir(
   supabase: Client,
   siteId: string,
   annee: number,
-  numero: number,
+  series: Serie[],
   site?: DonneesSite,
 ): Promise<{ repartition: RepartitionVisite; affectations: { date: string; ids: string[] }[] }> {
   const donnees = site ?? (await chargerSite(supabase, siteId));
-  const { data: creneaux } = await supabase
+  const { data: duSite } = await supabase
     .from("creneaux_planning")
-    .select("id, date, heure_debut, heures_prevues, visite_total, creneau_techniciens(technicien_id)")
+    .select("id, date, heure_debut, heures_prevues, visite_numero, visite_total, autres_series, creneau_techniciens(technicien_id)")
     .eq("site_id", siteId)
     .eq("visite_annee", annee)
-    .eq("visite_numero", numero)
     .eq("annule", false)
     .is("devis_id", null)
     .order("date")
     .order("heure_debut");
-  const ids = (creneaux ?? []).map((c) => c.id as string);
+  const creneaux = (duSite ?? []).filter((c) => memesSeries(seriesDe(c), series));
+  const ids = creneaux.map((c) => c.id as string);
   const { data: bons } = ids.length
     ? await supabase.from("bons_intervention").select("creneau_id").in("creneau_id", ids)
     : { data: [] as { creneau_id: string }[] };
@@ -99,19 +98,22 @@ async function repartir(
   const concernes: EquipementVisite[] = [];
   for (const e of donnees.equipements) {
     if (!e.reference || !Number.isFinite(e.freq) || e.freq < 1) continue;
-    const h = heuresEquipementVisiteSite(e.freq, donnees.frequenceSite, numero, e.reference);
+    const serie = series.find((s) => s.total === e.freq);
+    if (!serie) continue;
+    const h = calculerHeuresVisite(e.freq, serie.numero, e.reference);
     const heures = h ? (Number(h.heuresTech) || 0) + (Number(h.heuresAssistant) || 0) : 0;
     if (heures <= 0) continue;
     const date = typeof e.champs.dateIntervPrevue === "string" ? e.champs.dateIntervPrevue.trim() : "";
-    concernes.push({ id: e.id, groupe: e.groupe, heures, date });
+    concernes.push({ id: e.id, groupe: e.groupe, heures, date, numero: serie.numero });
   }
   const { data: faites } = concernes.length
-    ? await supabase.from("visites_entretien").select("equipement_id").eq("annee", annee).eq("visite_numero", numero).in("equipement_id", concernes.map((e) => e.id))
-    : { data: [] as { equipement_id: string }[] };
-  const faits = new Set((faites ?? []).map((f) => f.equipement_id as string));
+    ? await supabase.from("visites_entretien").select("equipement_id, visite_numero").eq("annee", annee).in("equipement_id", concernes.map((e) => e.id))
+    : { data: [] as { equipement_id: string; visite_numero: number }[] };
+  const numeroParId = new Map(concernes.map((e) => [e.id, e.numero]));
+  const faits = new Set((faites ?? []).filter((f) => numeroParId.get(f.equipement_id as string) === f.visite_numero).map((f) => f.equipement_id as string));
   let aFaire = concernes.filter((e) => !faits.has(e.id));
 
-  const passages: (PassageVisite & { equipementIds: string[] })[] = (creneaux ?? []).map((c) => {
+  const passages: (PassageVisite & { equipementIds: string[] })[] = creneaux.map((c) => {
     const nb = Math.max(1, ((c.creneau_techniciens as unknown[] | null) ?? []).length);
     return {
       creneauId: c.id as string,
@@ -174,8 +176,7 @@ async function repartir(
   const repartition: RepartitionVisite = {
     siteId,
     annee,
-    numero,
-    total: (creneaux ?? [])[0]?.visite_total ?? null,
+    libelle: libelleSeries(series),
     passages: passages.map((p) => ({ creneauId: p.creneauId, date: p.date, capacite: p.capacite, fige: p.fige, groupes: p.groupes, heures: p.heures })),
     heuresAFaire: arrondi(concernes.filter((e) => !faits.has(e.id)).reduce((t, e) => t + e.heures, 0)),
     capaciteTotale: arrondi(passages.reduce((t, p) => t + p.capacite, 0)),
@@ -194,17 +195,21 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
     const anneeCourante = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date()).slice(0, 4));
     const { data: creneaux } = await supabase
       .from("creneaux_planning")
-      .select("visite_annee, visite_numero")
+      .select("visite_annee, visite_numero, visite_total, autres_series")
       .eq("site_id", siteId)
       .eq("annule", false)
       .is("devis_id", null)
       .gte("visite_annee", anneeCourante)
       .not("visite_numero", "is", null);
-    const visites = [...new Set((creneaux ?? []).map((c) => `${c.visite_annee}|${c.visite_numero}`))].map((k) => k.split("|").map(Number));
+    const visites = new Map<string, { annee: number; series: Serie[] }>();
+    for (const c of creneaux ?? []) {
+      const series = seriesDe(c);
+      visites.set(`${c.visite_annee}#${trierSeries(series).map(cleSerie).join()}`, { annee: c.visite_annee as number, series });
+    }
     const donnees = await chargerSite(supabase, siteId);
     const prevue = new Map<string, string>();
-    for (const [annee, numero] of visites) {
-      const { affectations } = await repartir(supabase, siteId, annee, numero, donnees);
+    for (const { annee, series } of visites.values()) {
+      const { affectations } = await repartir(supabase, siteId, annee, series, donnees);
       for (const a of affectations) for (const id of a.ids) if (!prevue.has(id) || a.date < prevue.get(id)!) prevue.set(id, a.date);
     }
     for (const e of donnees.equipements) {
@@ -233,20 +238,19 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
 export async function groupesPrevusDuPassage(supabase: Client, creneauId: string): Promise<string[]> {
   const { data: c } = await supabase
     .from("creneaux_planning")
-    .select("site_id, visite_annee, visite_numero, devis_id, date")
+    .select("id, site_id, visite_annee, visite_numero, visite_total, devis_id, date")
     .eq("id", creneauId)
     .single();
   if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return [];
   const { data: visite } = await supabase
     .from("creneaux_planning")
-    .select("date")
+    .select("id, date, site_id, devis_id, visite_annee, visite_numero, visite_total")
     .eq("site_id", c.site_id)
     .eq("visite_annee", c.visite_annee)
-    .eq("visite_numero", c.visite_numero)
     .eq("annule", false)
     .is("devis_id", null)
     .order("date");
-  const dates = [...new Set((visite ?? []).map((v) => v.date as string))].sort();
+  const dates = [...new Set((visite ?? []).filter((v) => cleIntervention(v) === cleIntervention(c)).map((v) => v.date as string))].sort();
   const jour = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   const passages: string[][] = [];
   for (const d of dates) {

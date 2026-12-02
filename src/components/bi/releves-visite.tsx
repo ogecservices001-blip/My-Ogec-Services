@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import { CheckCircle2, ClipboardList, CloudOff, Pencil } from "lucide-react";
 import { estErreurReseau } from "@/lib/hors-ligne/stockage";
 import type { ReferenceHoraire } from "@/lib/gmao/types";
+import type { Serie } from "@/lib/planning/series-visite";
 import { groupeEntretien, SANS_GROUPE } from "@/lib/bi/constants";
 import {
   chargerFicheReleve,
@@ -20,7 +21,7 @@ export type EquipementVisite = { id: string; nom: string; groupe: string; locali
 /// visite compte même sans relevé, le BI prévient seulement à la transmission.
 export function RelevesVisite({
   visite,
-  visiteNumero,
+  series,
   visiteAnnee,
   siteId,
   site,
@@ -35,7 +36,8 @@ export function RelevesVisite({
 }: {
   /// "Visite 1 de 2 — 2026" saisie dans le BI.
   visite: string;
-  visiteNumero: number | null;
+  /// Visite principale du BI puis celles des autres séries.
+  series: Serie[];
   visiteAnnee: number | null;
   siteId: string;
   site: { nom: string; site: string };
@@ -71,15 +73,17 @@ export function RelevesVisite({
     [equipements],
   );
 
+  const cleSeries = JSON.stringify(series);
   const recharger = useCallback(() => {
+    const [principale, ...autres] = JSON.parse(cleSeries) as Serie[];
     startChargement(async () => {
       try {
-        setEtat(await etatRelevesVisite(siteId, visiteNumero, visiteAnnee));
+        setEtat(await etatRelevesVisite(siteId, principale ? { ...principale, autres } : null, visiteAnnee));
       } catch (e) {
         if (!estErreurReseau(e)) throw e;
       }
     });
-  }, [siteId, visiteNumero, visiteAnnee]);
+  }, [siteId, cleSeries, visiteAnnee]);
 
   useEffect(() => {
     recharger();

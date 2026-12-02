@@ -48,7 +48,7 @@ function ModifierPeriode({ l, onFini }: { l: LigneVisiteAPlanifier; onFini: () =
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const r = await enregistrerPeriodeVisite(l.siteId, l.annee, l.numero, debut, fin);
+            const r = await enregistrerPeriodeVisite(l.siteId, l.annee, l.numero, l.total, debut, fin);
             if (!r.ok) return setErreur(r.erreur);
             onFini();
             router.refresh();
@@ -118,9 +118,6 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
             {l.heuresProgrammees > 0 && <span className="block text-[11px] text-slate-400">{h(l.heuresProgrammees)} déjà posées</span>}
           </span>,
           LIBELLE_ORIGINE[l.origine],
-          !l.principale ? (
-            <span key="a" className="text-xs text-slate-400">Série spécifique : à planifier bientôt</span>
-          ) : (
           <span key="a" className="inline-flex items-center gap-1.5">
             <Link
               href={`/planning?semaine=${lundiPour(l, aujourdhui)}&site=${l.siteId}&visite=${l.numero}&total=${l.total}&annee=${l.annee}`}
@@ -131,8 +128,7 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
             <button onClick={() => setEnEdition(cle(l))} title="Corriger la période" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
               <Pencil className="h-3.5 w-3.5" />
             </button>
-          </span>
-          ),
+          </span>,
         ])}
         valeurs={filtrees.map((l) => [periode(l), LIBELLE_ETAT[l.etat], null, null, null, null, null, null])}
         vide="Aucune visite à planifier pour cette année."

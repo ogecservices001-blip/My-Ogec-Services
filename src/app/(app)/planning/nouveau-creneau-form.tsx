@@ -17,6 +17,8 @@ import {
   type InfoVisiteSite,
   type PosteHorsClientOption,
 } from "./actions";
+import { AutresSeries } from "@/components/bi/autres-series";
+import { libelleSeries, trierSeries, type Serie } from "@/lib/planning/series-visite";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import type { CreneauAffiche } from "./creneau-carte";
 import { DemandeValidation } from "./demande-validation";
@@ -34,6 +36,7 @@ export type CreneauAModifier = CreneauAffiche & {
   visite_numero?: number | null;
   visite_total?: number | null;
   visite_annee?: number | null;
+  autres_series?: Serie[];
 };
 
 const CHAMP =
@@ -106,6 +109,8 @@ export function NouveauCreneauForm({
         ? { numero: visiteInitiale.numero, total: visiteInitiale.total, annee: visiteInitiale.annee }
         : null,
   );
+  /// null : séries proposées d'office d'après le mois du créneau.
+  const [autresChoisies, setAutresChoisies] = useState<Serie[] | null>(creneauAModifier ? (creneauAModifier.autres_series ?? []) : null);
   const [infoBrut, setInfoBrut] = useState<{ cle: string; data: InfoVisiteSite | null } | null>(null);
 
   const [erreur, setErreur] = useState<string | null>(null);
@@ -117,6 +122,7 @@ export function NouveauCreneauForm({
     ids: string[];
     jours: { date: string; heures: number }[];
     visite: Visite | null;
+    autres: Serie[];
   } | null>(null);
 
   const sitesSousContrat = useMemo(
@@ -165,7 +171,7 @@ export function NouveauCreneauForm({
         setVisite((v) =>
           v && v.annee === res.annee
             ? { ...v, total: v.total || res.frequence }
-            : { numero: res.prochaine ?? res.frequence, total: res.frequence, annee: res.annee },
+            : { numero: res.series[0].prochaine ?? res.frequence, total: res.frequence, annee: res.annee },
         );
       }
     });
@@ -174,8 +180,35 @@ export function NouveauCreneauForm({
     };
   }, [cleInfo, siteId, anneeVisite, creneauAModifier]);
 
-  const visiteInfo = info && visite ? info.visites.find((v) => v.numero === visite.numero) : undefined;
-  const resteAvant = info && visiteInfo ? Math.max(0, visiteInfo.heures.total - visiteInfo.programmees) : null;
+  const serieInfo = info && visite ? info.series.find((s) => s.frequence === visite.total) : undefined;
+  const visiteInfo = visite ? serieInfo?.visites.find((v) => v.numero === visite.numero) : undefined;
+
+  const moisCreneau = dateDebut && visite && Number(dateDebut.slice(0, 4)) === visite.annee ? Number(dateDebut.slice(5, 7)) : null;
+  const autresProposees = useMemo<Serie[]>(() => {
+    if (!info || moisCreneau === null) return [];
+    return info.series.flatMap((s) => {
+      const due = s.visites.find(
+        (v) =>
+          !v.faite &&
+          v.heures.total > 0 &&
+          v.programmees < v.heures.total - 0.01 &&
+          v.periode &&
+          v.periode.debut <= moisCreneau &&
+          v.periode.fin >= moisCreneau,
+      );
+      return due ? [{ numero: due.numero, total: s.frequence }] : [];
+    });
+  }, [info, moisCreneau]);
+  const autres = useMemo(
+    () => (autresChoisies ?? autresProposees).filter((s) => s.total !== visite?.total && info?.series.some((x) => x.frequence === s.total)),
+    [autresChoisies, autresProposees, visite?.total, info],
+  );
+  const infoDe = (s: Serie) => info?.series.find((x) => x.frequence === s.total)?.visites.find((v) => v.numero === s.numero);
+  const resteAvant =
+    info && visiteInfo
+      ? [visiteInfo, ...autres.flatMap((s) => infoDe(s) ?? [])].reduce((t, v) => t + Math.max(0, v.heures.total - v.programmees), 0)
+      : null;
+  const toutesPlacees = Boolean(info) && info!.series.every((s) => s.prochaine === null);
 
   function changerOnglet(o: Onglet) {
     setOnglet(o);
@@ -184,6 +217,7 @@ export function NouveauCreneauForm({
     setDevisId("");
     setPosteId("");
     setVisite(null);
+    setAutresChoisies(null);
     setConflits(null);
     setAlertesQuota(null);
   }
@@ -194,6 +228,7 @@ export function NouveauCreneauForm({
   }
 
   function construireBase() {
+    const series = onglet === "sous_contrat" && visite ? trierSeries([{ numero: visite.numero, total: visite.total }, ...autres]) : [];
     const site = sites.find((s) => s.id === siteId);
     const intervention = onglet !== "hors_client";
     return {
@@ -205,8 +240,9 @@ export function NouveauCreneauForm({
       heure_debut: heureDebut ? heureDebut.slice(0, 5) : null,
       observations,
       technicien_ids: technicienIds,
-      visite_numero: onglet === "sous_contrat" ? (visite?.numero ?? null) : null,
-      visite_total: onglet === "sous_contrat" ? (visite?.total ?? null) : null,
+      visite_numero: series[0]?.numero ?? null,
+      visite_total: series[0]?.total ?? null,
+      autres_series: series.slice(1),
       visite_annee: onglet === "sous_contrat" ? (visite?.annee ?? null) : null,
     };
   }
@@ -268,18 +304,22 @@ export function NouveauCreneauForm({
       router.refresh();
       if (onglet === "prestation") onEnregistre?.();
       if (onglet === "hors_client") return onFerme();
-      setEnregistre({ ids, jours, visite: onglet === "sous_contrat" ? visite : null });
+      setEnregistre({ ids, jours, visite: onglet === "sous_contrat" ? visite : null, autres: onglet === "sous_contrat" ? autres : [] });
     });
   }
 
   const suivante =
     enregistre?.visite && !modification
-      ? proposerVisiteSuivante(enregistre.visite, enregistre.jours[0].date, enregistre.jours.length, joursFeries)
+      ? proposerVisiteSuivante(
+          // La série la plus fréquente donne la date de la prochaine intervention.
+          { ...[enregistre.visite, ...enregistre.autres].reduce((m, s) => (s.total > m.total ? s : m)), annee: enregistre.visite.annee },
+          enregistre.jours[0].date, enregistre.jours.length, joursFeries)
       : null;
 
   function planifierSuivante() {
     if (!suivante) return;
     setVisite(suivante.visite);
+    setAutresChoisies(null);
     setDateDebut(suivante.debut);
     setDateFin(suivante.fin);
     setHeuresSaisies({});
@@ -318,7 +358,7 @@ export function NouveauCreneauForm({
                 <p>{enregistre.jours.map((j) => dateFr(j.date)).join(", ")}</p>
                 {enregistre.visite && (
                   <p>
-                    Visite {enregistre.visite.numero} de {enregistre.visite.total} — {enregistre.visite.annee}
+                    Visite {libelleSeries([enregistre.visite, ...enregistre.autres])} — {enregistre.visite.annee}
                   </p>
                 )}
               </div>
@@ -419,6 +459,7 @@ export function NouveauCreneauForm({
                         if (choix.siteId !== siteId) {
                           setSiteId(choix.siteId);
                           setVisite(null);
+                          setAutresChoisies(null);
                         }
                       }}
                     />
@@ -462,12 +503,18 @@ export function NouveauCreneauForm({
                             </div>
                             {info && (
                               <div className="space-y-1 text-sm">
-                                {info.prochaine === null && (
+                                {visite && !serieInfo && (
+                                  <p className="font-semibold text-amber-700">
+                                    Aucun équipement de ce site n&apos;est à {visite.total} visite{visite.total > 1 ? "s" : ""} par an (fréquences du parc :{" "}
+                                    {info.series.map((s) => s.frequence).join(", ")}).
+                                  </p>
+                                )}
+                                {toutesPlacees && (
                                   <p className="font-semibold text-amber-700">Toutes les visites {info.annee} sont faites ou planifiées.</p>
                                 )}
                                 {visiteInfo && (
                                   <p className="text-slate-700">
-                                    Visite {visiteInfo.numero} de {info.frequence} : {formaterHeures(visiteInfo.heures.tech)} tech +{" "}
+                                    Visite {visiteInfo.numero} de {visite!.total} : {formaterHeures(visiteInfo.heures.tech)} tech +{" "}
                                     {formaterHeures(visiteInfo.heures.assistant)} assistant ={" "}
                                     <strong>{formaterHeures(visiteInfo.heures.total)}</strong>
                                   </p>
@@ -486,6 +533,21 @@ export function NouveauCreneauForm({
                                 {visiteInfo && visiteInfo.programmees > 0 && (
                                   <p className="text-slate-600">Déjà programmé pour cette visite : {formaterHeures(visiteInfo.programmees)}</p>
                                 )}
+                                <AutresSeries
+                                  frequences={info.series.map((s) => ({ freq: s.frequence, nb: s.equipements }))}
+                                  totalPrincipal={visite?.total ?? 0}
+                                  autres={autres}
+                                  onChange={setAutresChoisies}
+                                  detail={(s) => {
+                                    const v = infoDe(s);
+                                    if (!v) return "";
+                                    const dejaPosees = v.programmees > 0 ? ` · ${formaterHeures(v.programmees)} déjà posées` : "";
+                                    return `: ${formaterHeures(v.heures.total)}${v.faite ? " (déjà faite)" : dejaPosees}`;
+                                  }}
+                                />
+                                {modification && info.series.length > 1 && (
+                                  <p className="text-xs text-slate-400">Un changement de séries s&apos;applique à tous les créneaux de cette intervention.</p>
+                                )}
                                 {resteAvant !== null && (
                                   <p className="text-base font-bold text-slate-900">
                                     Heures à planifier : {formaterHeures(resteAvant)}
@@ -501,7 +563,7 @@ export function NouveauCreneauForm({
                                   </p>
                                 )}
                                 <div className="flex flex-wrap gap-1.5 pt-1">
-                                  {info.visites.map((v) => (
+                                  {(serieInfo?.visites ?? []).map((v) => (
                                     <span
                                       key={v.numero}
                                       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${

@@ -3,6 +3,8 @@
 import { ListeRecherche } from "@/components/liste-recherche";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import { etatCerfa } from "@/lib/cerfa/regles";
+import { AutresSeries } from "@/components/bi/autres-series";
+import { aucuneSerieCommune, compterFrequences, libelleSeries, serieEquipement, type Serie } from "@/lib/planning/series-visite";
 import { RelevesVisite } from "@/components/bi/releves-visite";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { dateFrVersIso, formaterDate } from "@/lib/format";
@@ -143,6 +145,7 @@ export function BiWizard({
   techniciensCreneau = [],
   periodeCreneau = null,
   groupesPassage = [],
+  visiteCreneau = null,
   local = null,
   sauvegardeActive = false,
 }: {
@@ -159,6 +162,8 @@ export function BiWizard({
   /// Groupes prévus pour le passage du créneau (répartition du planning) :
   /// cochés d'office, ajoutés à ceux déjà faits dans le brouillon.
   groupesPassage?: string[];
+  /// Visite portée par le créneau du planning (avec ses autres séries).
+  visiteCreneau?: { numero: number; total: number; annee: number; autres: Serie[] } | null;
   /// Saisie reprise depuis le téléphone (voir wizard-hors-ligne.tsx).
   local?: ExtrasLocaux | null;
   /// Garder la saisie sur le téléphone au fil de l'eau.
@@ -422,6 +427,21 @@ export function BiWizard({
     });
   }
 
+  // Visite d'entretien saisie par le technicien (pré-remplie, modifiable) :
+  // celle du brouillon, sinon celle du créneau.
+  const [visiteNumero, setVisiteNumero] = useState(String(brouillon?.visite_numero ?? visiteCreneau?.numero ?? ""));
+  const [visiteTotal, setVisiteTotal] = useState(String(brouillon?.visite_total ?? visiteCreneau?.total ?? ""));
+  const [visiteAnnee, setVisiteAnnee] = useState(String(brouillon?.visite_annee ?? visiteCreneau?.annee ?? ""));
+  const [autresSeries, setAutresSeries] = useState<Serie[]>(brouillon ? (brouillon.autres_series ?? []) : (visiteCreneau?.autres ?? []));
+  const autresSeriesUtiles = autresSeries.filter((s) => s.total !== Number(visiteTotal));
+  const seriesBI: Serie[] = visiteNumero ? [{ numero: Number(visiteNumero), total: Number(visiteTotal) || 0 }, ...autresSeriesUtiles] : [];
+  const freqDe = (e: EquipementDuSite) => String(e.champs_en_tete?.freqEntretienAnnuelle ?? "");
+  const aucuneCommune = aucuneSerieCommune(equipementsSite.filter((e) => !e.hors_contrat).map(freqDe), seriesBI);
+  /// Équipement d'une autre fréquence, dont la visite n'est pas dans ce BI.
+  const horsSerie = (e: EquipementDuSite) =>
+    pole === Poles.entretienSousContrat && seriesBI.length > 0 && !e.hors_contrat && !serieEquipement(freqDe(e), seriesBI, seriesBI[0], aucuneCommune);
+  const libelleVisiteBI = seriesBI.length ? `visite ${libelleSeries(seriesBI)}${visiteAnnee ? ` — ${visiteAnnee}` : ""}` : "";
+
   // Compte rendu auto-généré pour Entretien sous contrat, une ligne par
   // groupe coché — ne réécrit jamais un texte déjà modifié à la main.
   const texteAutoEntretienRef = useRef("");
@@ -435,10 +455,10 @@ export function BiWizard({
     // Seuls les équipements entretenus dans CE BI : ni les non entretenus, ni
     // ceux qui ont déjà eu cette visite par un autre BI (rattrapage).
     const lignes: string[] = [];
-    const visite = `visite ${visiteNumero}${visiteTotal ? ` de ${visiteTotal}` : ""}${visiteAnnee ? ` — ${visiteAnnee}` : ""}`;
+    const visite = libelleVisiteBI || "visite";
     for (const groupe of groupesSelectionnes) {
       const eqs = equipementsSite.filter(
-        (e) => groupeEntretien(e.groupe) === groupe && !nonDesservisIds.has(e.id) && !dejaFaits[e.id] && !e.hors_contrat,
+        (e) => groupeEntretien(e.groupe) === groupe && !nonDesservisIds.has(e.id) && !dejaFaits[e.id] && !e.hors_contrat && !horsSerie(e),
       );
       if (eqs.length === 0) continue;
       const rattrapage = equipementsSite.some((e) => groupeEntretien(e.groupe) === groupe && dejaFaits[e.id]);
@@ -458,7 +478,7 @@ export function BiWizard({
     texteAutoEntretienRef.current = texte;
     setCompteRendu(texte);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupesSelectionnes, equipementsSite, nonDesservisIds, dejaFaits]);
+  }, [groupesSelectionnes, equipementsSite, nonDesservisIds, dejaFaits, libelleVisiteBI]);
 
   // Compte rendu auto-généré pour les pôles à résumé (nature + ce qui
   // est déjà connu de l'étape 1) — ne réécrit jamais un texte déjà
@@ -861,13 +881,9 @@ export function BiWizard({
 
   const { signaler, fenetre: fenetreChampManquant } = useChampManquant();
 
-  // Visite d'entretien saisie par le technicien (pré-remplie, modifiable).
-  const [visiteNumero, setVisiteNumero] = useState(brouillon?.visite_numero ? String(brouillon.visite_numero) : "");
-  const [visiteTotal, setVisiteTotal] = useState(brouillon?.visite_total ? String(brouillon.visite_total) : "");
-  const [visiteAnnee, setVisiteAnnee] = useState(brouillon?.visite_annee ? String(brouillon.visite_annee) : "");
   const [controleDesenfumage, setControleDesenfumage] = useState(Boolean(brouillon?.controle_desenfumage_fait));
   const siteAvecDesenfumage = equipementsSite.some((e) => FAMILLES_DESENFUMAGE.includes(e.type_equipement_id) && !e.hors_contrat);
-  const visiteModifiee = useRef(local ? local.visiteModifiee : Boolean(brouillon?.visite_numero));
+  const visiteModifiee = useRef(local ? local.visiteModifiee : Boolean(brouillon?.visite_numero || visiteCreneau));
   const clePropositionVisite = [siteId, [...groupesSelectionnes].sort().join("|"), [...nonDesservisIds].sort().join("|"), dateDebut, dateFin].join("#");
   useEffect(() => {
     if (pole !== Poles.entretienSousContrat || !siteId || groupesSelectionnes.size === 0 || visiteModifiee.current) return;
@@ -1023,11 +1039,12 @@ export function BiWizard({
       materiel_champs_en_tete: materielChamps,
       entretien_groupes: [...groupesSelectionnes],
       entretien_non_desservis: equipementsGroupesSelectionnes
-        .filter((eq) => nonDesservisIds.has(eq.id))
+        .filter((eq) => nonDesservisIds.has(eq.id) && !horsSerie(eq))
         .map((eq) => ({ nom: eq.nom, motif: (motifsNonDesservi[eq.id] ?? "").trim() })),
       visite_numero: pole === Poles.entretienSousContrat && visiteNumero ? Number(visiteNumero) : null,
       visite_total: pole === Poles.entretienSousContrat && visiteTotal ? Number(visiteTotal) : null,
       visite_annee: pole === Poles.entretienSousContrat && visiteAnnee ? Number(visiteAnnee) : null,
+      autres_series: pole === Poles.entretienSousContrat ? autresSeriesUtiles : [],
       controle_desenfumage_fait: pole === Poles.entretienSousContrat && siteAvecDesenfumage && controleDesenfumage,
       date_debut: dateDebut,
       date_fin: dateFin,
@@ -1339,6 +1356,7 @@ export function BiWizard({
         visite_numero: visiteNumero ? Number(visiteNumero) : null,
         visite_total: visiteTotal ? Number(visiteTotal) : null,
         visite_annee: visiteAnnee ? Number(visiteAnnee) : null,
+        autres_series: autresSeriesUtiles,
         controle_desenfumage_fait: controleDesenfumage,
         date_debut: dateDebut,
         date_fin: dateFin,
@@ -1406,7 +1424,7 @@ export function BiWizard({
       installationGroupe, equipementLibre, groupesSelectionnes, nonDesservisIds, motifsNonDesservi, compteRendu, obsTech,
       obsClient, photos, fourniture, devisAEtablir, etatHorsService, interventionsSupplementaires, modeleChamps,
       checklistValues, techniciens, dateDebut, dateFin, dateIntervention, tempsPasse, signataire, signataireTelPortable,
-      signataireTelFixe, email, nombreDeplacements, visiteNumero, visiteTotal, visiteAnnee, brouillonId, depannageId,
+      signataireTelFixe, email, nombreDeplacements, visiteNumero, visiteTotal, visiteAnnee, autresSeries, brouillonId, depannageId,
       sigTechVide, sigClientVide,
     ],
   );
@@ -1579,7 +1597,7 @@ export function BiWizard({
               {groupesSelectionnes.size > 0 && equipementsGroupesSelectionnes.length > 0 && (
                 <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                   <p className="text-base font-bold text-red-600">Équipements non entretenus (optionnel)</p>
-                  {equipementsGroupesSelectionnes.map((eq) => (
+                  {equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq)).map((eq) => (
                     <div key={eq.id}>
                       <label className="flex items-center gap-2 text-sm">
                         <input
@@ -1645,8 +1663,20 @@ export function BiWizard({
                 />
               </div>
               <p className="mt-1.5 text-[11px] text-slate-500">
-                Proposée d&apos;après les visites déjà faites — corrige si ce n&apos;est pas la bonne.
+                {visiteCreneau ? "Visite du créneau" : "Proposée d'après les visites déjà faites"} — corrige si ce n&apos;est pas la bonne.
               </p>
+              <AutresSeries
+                frequences={compterFrequences(equipementsGroupesSelectionnes.filter((e) => !e.hors_contrat).map(freqDe))}
+                totalPrincipal={Number(visiteTotal)}
+                autres={autresSeriesUtiles}
+                onChange={setAutresSeries}
+              />
+              {equipementsGroupesSelectionnes.some(horsSerie) && (
+                <p className="mt-2 text-xs font-semibold text-amber-700">
+                  {equipementsGroupesSelectionnes.filter(horsSerie).length} équipement(s) des groupes cochés ne sont pas prévus à cette visite (autre
+                  fréquence) : ils ne seront pas comptés.
+                </p>
+              )}
               {siteAvecDesenfumage && (
                 <label className="mt-3 flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-sm text-slate-800">
                   <input
@@ -1853,12 +1883,12 @@ export function BiWizard({
         <div className="space-y-4">
           {pole === Poles.entretienSousContrat && siteId && site && (
             <RelevesVisite
-              visite={visiteNumero ? `Visite ${visiteNumero}${visiteTotal ? ` de ${visiteTotal}` : ""}${visiteAnnee ? ` — ${visiteAnnee}` : ""}` : ""}
-              visiteNumero={Number(visiteNumero) || null}
+              visite={libelleVisiteBI ? `V${libelleVisiteBI.slice(1)}` : ""}
+              series={seriesBI}
               visiteAnnee={Number(visiteAnnee) || null}
               siteId={siteId}
               site={{ nom: site.nom, site: site.site }}
-              equipements={equipementsGroupesSelectionnes.filter((e) => !nonDesservisIds.has(e.id) && !e.hors_contrat)}
+              equipements={equipementsGroupesSelectionnes.filter((e) => !nonDesservisIds.has(e.id) && !e.hors_contrat && !horsSerie(e))}
               equipementsHorsContrat={equipementsGroupesSelectionnes.filter((e) => !nonDesservisIds.has(e.id) && e.hors_contrat)}
               onHorsContratAFacturer={(l) =>
                 setHorsContratAFacturer((prev) => (JSON.stringify(prev) === JSON.stringify(l) ? prev : l))

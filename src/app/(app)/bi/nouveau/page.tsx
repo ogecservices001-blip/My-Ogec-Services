@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { groupesPrevusDuPassage } from "@/lib/planning/repartition";
+import { lireAutresSeries, type Serie } from "@/lib/planning/series-visite";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
@@ -44,14 +45,23 @@ export default async function NouveauBiPage({
     ((Array.isArray(l.profiles) ? l.profiles : l.profiles ? [l.profiles] : []) as { name: string }[]).map((p) => p.name),
   );
 
+  let visiteCreneau: { numero: number; total: number; annee: number; autres: Serie[] } | null = null;
   let periodeCreneau: { debut: string; fin: string } | null = null;
   if (creneauId && !brouillonId) {
     const { data: creneau } = await supabase
       .from("creneaux_planning")
-      .select("id, site_id, devis_id, visite_numero, visite_annee, date")
+      .select("id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, date")
       .eq("id", creneauId)
       .single();
     if (creneau) {
+      if (creneau.visite_numero && creneau.visite_total && creneau.visite_annee && !creneau.devis_id) {
+        visiteCreneau = {
+          numero: creneau.visite_numero,
+          total: creneau.visite_total,
+          annee: creneau.visite_annee,
+          autres: lireAutresSeries(creneau.autres_series),
+        };
+      }
       const groupe = await creneauxDesInterventions(supabase, [creneau]);
       const existant = (await biDesInterventions(supabase, groupe)).get(cleIntervention(creneau));
       if (existant) redirect(existant.statut === "brouillon" ? `/bi/nouveau?brouillonId=${existant.id}&creneauId=${creneauId}` : "/planning/mon-planning");
@@ -93,6 +103,7 @@ export default async function NouveauBiPage({
       techniciensCreneau={techniciensCreneau}
       periodeCreneau={periodeCreneau}
       groupesPassage={groupesPassage}
+      visiteCreneau={visiteCreneau}
     />
   );
 }

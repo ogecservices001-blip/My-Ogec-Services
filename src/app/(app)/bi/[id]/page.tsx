@@ -5,6 +5,7 @@ import type { Tables } from "@/lib/types";
 import { BiDetail, type InfosVisite } from "./detail";
 import { Poles, Statuts } from "@/lib/bi/constants";
 import { equipementsEntretenus, proposerVisite, visitesDejaValidees } from "@/lib/gmao/visites";
+import { compterFrequences } from "@/lib/planning/series-visite";
 import { chargerInfosFacturationDevis } from "@/lib/devis/facturation";
 
 export default async function BiDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +44,8 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
   let infosVisite: InfosVisite | null = null;
   if (bon.pole === Poles.entretienSousContrat) {
     const tous = await equipementsEntretenus(supabase, bon);
-    const deja = await visitesDejaValidees(supabase, tous.map((e) => e.id), bon.visite_numero, bon.visite_annee, bon.id);
+    const cochesTous = await equipementsEntretenus(supabase, { ...bon, visite_numero: null });
+    const deja = await visitesDejaValidees(supabase, tous, bon.visite_annee, bon.id);
     const entretenus = tous.filter((e) => !deja.has(e.id));
     const ids = entretenus.map((e) => e.id);
     const { data: releves } =
@@ -60,6 +62,7 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
     infosVisite = {
       proposition: await proposerVisite(supabase, bon, entretenus),
       equipements: entretenus.map((e) => ({ nom: e.nom, avecReleve: avecReleve.has(e.id) })),
+      frequences: compterFrequences(cochesTous.map((e) => e.freq)),
       relevesEnAttente: valide ? (releves ?? []).filter((r) => r.bon_intervention_id === null).length : 0,
       dejaFaits: tous.filter((e) => deja.has(e.id)).map((e) => ({ nom: e.nom, bi: deja.get(e.id)! })),
     };

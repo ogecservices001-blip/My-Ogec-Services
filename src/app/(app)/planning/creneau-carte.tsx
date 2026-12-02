@@ -1,5 +1,6 @@
 "use client";
 
+import type { Serie } from "@/lib/planning/series-visite";
 import { ClipboardCheck, Clock, Users } from "lucide-react";
 import { LIBELLE_VALIDATION, type EtatValidation } from "@/lib/planning/validation";
 
@@ -14,6 +15,7 @@ export type CreneauAffiche = {
   observations: string;
   visite_numero?: number | null;
   visite_total?: number | null;
+  autres_series?: Serie[];
   techniciens?: { id: string; name: string }[];
   bi?: { id: string; numero: string; statut: string } | null;
   validation?: EtatValidation | null;
@@ -60,7 +62,7 @@ export function CreneauCarte({
       <p className="truncate text-sm font-semibold text-slate-900">{titre}</p>
       {creneau.visite_numero && creneau.visite_total && (
         <p className="text-[11px] font-semibold text-teal-700">
-          Visite {creneau.visite_numero}/{creneau.visite_total}
+          Visite {[{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])].map((s) => `${s.numero}/${s.total}`).join(" + ")}
         </p>
       )}
       <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">

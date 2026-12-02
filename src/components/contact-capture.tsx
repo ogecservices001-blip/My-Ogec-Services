@@ -15,31 +15,44 @@ export type ChoixEmplacementContact = { valeur: string; libelle: string; actuel:
 type Props = {
   choix: ChoixEmplacementContact[];
   parDefaut: string;
+  /// Texte du bouton final (« Enregistrer » par défaut).
+  libelleEnregistrer?: string;
   enregistrer: (emplacement: string, contact: ContactSite) => Promise<ActionResult>;
 };
+
+/// `lireChoix` : emplacements lus à l'ouverture, pour un formulaire en cours
+/// de saisie (rien n'est encore en base).
+type PropsBouton = Omit<Props, "choix"> & ({ choix: ChoixEmplacementContact[]; lireChoix?: undefined } | { choix?: undefined; lireChoix: () => ChoixEmplacementContact[] });
 
 const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 const ETIQUETTE = "mb-1 block text-xs font-medium text-slate-600";
 const VIDE: ContactSite = { nom: "", fixe: "", portable: "", courriel: "" };
 
-export function BoutonContactCapture(props: Props) {
+export function BoutonContactCapture({ choix, lireChoix, ...props }: PropsBouton) {
   const [ouvert, setOuvert] = useState(false);
+  const [lus, setLus] = useState<ChoixEmplacementContact[]>([]);
+  const choixCourants = choix ?? lus;
+  // Formulaire en cours : le premier emplacement libre est proposé.
+  const parDefaut = lireChoix ? (lus.find((c) => c.actuel && contactVide(c.actuel))?.valeur ?? props.parDefaut) : props.parDefaut;
   return (
     <>
       <button
         type="button"
-        onClick={() => setOuvert(true)}
+        onClick={() => {
+          if (lireChoix) setLus(lireChoix());
+          setOuvert(true);
+        }}
         className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
       >
         <ScanText className="h-4 w-4" strokeWidth={2} />
         Ajouter un contact depuis une capture
       </button>
-      {ouvert && <FenetreContact {...props} onFermer={() => setOuvert(false)} />}
+      {ouvert && <FenetreContact {...props} choix={choixCourants} parDefaut={parDefaut} onFermer={() => setOuvert(false)} />}
     </>
   );
 }
 
-function FenetreContact({ choix, parDefaut, enregistrer: enregistrerContact, onFermer }: Props & { onFermer: () => void }) {
+function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", enregistrer: enregistrerContact, onFermer }: Props & { onFermer: () => void }) {
   const router = useRouter();
   const { signaler, fenetre } = useChampManquant();
   const [lecture, startLecture] = useTransition();
@@ -217,7 +230,7 @@ function FenetreContact({ choix, parDefaut, enregistrer: enregistrerContact, onF
                 disabled={enregistrement || lecture}
                 className="rounded-xl bg-brand-green px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark disabled:opacity-60"
               >
-                {enregistrement ? "Enregistrement…" : confirmerRemplacement ? "Oui, remplacer" : "Enregistrer"}
+                {enregistrement ? "Enregistrement…" : confirmerRemplacement ? "Oui, remplacer" : libelleEnregistrer}
               </button>
             </div>
           </>

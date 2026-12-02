@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { siteSchema } from "@/lib/validation/site";
+import { estHorsContrat } from "@/lib/repertoire/numero-affaire";
 import type { ActionResult } from "@/lib/action-result";
 
 function lireFormulaire(formData: FormData): Record<string, string> {
@@ -31,7 +32,17 @@ export async function creerSite(
     return { ok: false, erreur: "Formulaire invalide.", champs };
   }
 
+  const refuserNumero = (message: string): ActionResult => ({ ok: false, erreur: message, champs: { n_affaire: message } });
+  const type = formData.get("type_contrat");
+  const hors = estHorsContrat(parsed.data.n_affaire);
+  if (type === "contrat" && hors) return refuserNumero("Un N° Affaire en 362-… est hors contrat : change le numéro ou choisis « Hors contrat ».");
+  if (type === "hors" && !hors) return refuserNumero("Un site hors contrat a un N° Affaire en 362-… : change le numéro ou choisis « Sous contrat ».");
+
   const supabase = await createClient();
+  const { data: pris, error: errPris } = await supabase.from("sites").select("nom, site").eq("n_affaire", parsed.data.n_affaire).limit(1);
+  if (errPris) return { ok: false, erreur: errPris.message };
+  if (pris?.length) return refuserNumero(`Le N° Affaire ${parsed.data.n_affaire} est déjà pris : ${pris[0].nom} — ${pris[0].site}.`);
+
   const { error } = await supabase.from("sites").insert(parsed.data);
   if (error) return { ok: false, erreur: error.message };
 

@@ -1,29 +1,109 @@
 "use client";
 
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
-import { useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { groupesChampsSite } from "@/lib/validation/site";
 import { creerSite, modifierSite } from "./actions";
 import type { Site } from "@/lib/types";
+import { BoutonContactCapture, type ChoixEmplacementContact } from "@/components/contact-capture";
+import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
+import { estHorsContrat, proposerNumeroAffaire, type SiteNumerote } from "@/lib/repertoire/numero-affaire";
+import type { ActionResult } from "@/lib/action-result";
 
-export function SiteForm({ site }: { site?: Site }) {
+/// `creation` : nouveau site — choix Sous contrat / Hors contrat, N° Affaire
+/// proposé et lecture des contacts depuis une capture.
+export function SiteForm({ site, creation }: { site?: Site; creation?: { horsContrat: boolean; sites: SiteNumerote[] } }) {
   const router = useRouter();
   const action = site ? modifierSite.bind(null, site.id) : creerSite;
   const [state, formAction, pending] = useActionState(action, null);
   const { signaler, surChampInvalide, fenetre } = useChampManquant();
   useSignalerRefusServeur(state, signaler);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const [horsContrat, setHorsContrat] = useState(creation?.horsContrat ?? false);
+  const numeroInitial = creation ? proposerNumeroAffaire(creation.sites, creation.horsContrat, "") : "";
+  const numeroPropose = useRef(numeroInitial);
+
   useEffect(() => {
     if (state?.ok) {
-      router.push(site ? `/repertoire/clients/${site.id}` : "/repertoire/clients");
+      router.push(site ? `/repertoire/clients/${site.id}` : `/repertoire/clients${horsContrat ? "?horsContrat=1" : ""}`);
       router.refresh();
     }
+    // Seul un nouveau résultat doit changer d'écran.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, router, site]);
 
+  // Envoi sans l'action du formulaire : React viderait la saisie en cas de refus.
+  function envoyer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const donnees = new FormData(e.currentTarget);
+    startTransition(() => formAction(donnees));
+  }
+
+  const champ = (cle: string) => formRef.current?.elements.namedItem(cle) as HTMLInputElement | null;
+
+  /// Le N° Affaire proposé suit le choix et le client, sauf s'il a été
+  /// modifié à la main.
+  function majNumero(hors: boolean) {
+    const n = champ("n_affaire");
+    if (!creation || !n || (n.value.trim() && n.value.trim() !== numeroPropose.current)) return;
+    numeroPropose.current = proposerNumeroAffaire(creation.sites, hors, champ("nom")?.value ?? "");
+    n.value = numeroPropose.current;
+  }
+
+  function choisirContrat(hors: boolean) {
+    setHorsContrat(hors);
+    // Un numéro de l'autre type ne peut pas être gardé.
+    const n = champ("n_affaire");
+    if (n && n.value.trim() && estHorsContrat(n.value) !== hors) n.value = "";
+    majNumero(hors);
+  }
+
+  function lireEmplacements(): ChoixEmplacementContact[] {
+    const saisie = formRef.current ? Object.fromEntries(new FormData(formRef.current)) : {};
+    return EMPLACEMENTS_CONTACT.map((e) => ({ valeur: e.valeur, libelle: libelleEmplacement(saisie, e), actuel: contactDeLEmplacement(saisie, e.valeur) }));
+  }
+
+  async function remplirContact(emplacement: string, contact: ContactSite): Promise<ActionResult> {
+    const e = EMPLACEMENTS_CONTACT.find((x) => x.valeur === emplacement);
+    if (!e) return { ok: false, erreur: "Emplacement inconnu." };
+    const valeurs = [contact.nom.trim(), telephoneContact(contact.fixe), telephoneContact(contact.portable), contact.courriel.trim()];
+    e.colonnes.forEach((cle, i) => {
+      const input = champ(cle);
+      if (input) input.value = valeurs[i];
+    });
+    return { ok: true };
+  }
+
   return (
-    <form action={formAction} onInvalidCapture={surChampInvalide}>
+    <>
+    {creation && (
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1">
+          {[
+            { v: false, l: "Sous contrat" },
+            { v: true, l: "Hors contrat" },
+          ].map((o) => (
+            <button
+              key={o.l}
+              type="button"
+              aria-pressed={horsContrat === o.v}
+              onClick={() => choisirContrat(o.v)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                horsContrat === o.v ? (o.v ? "bg-orange-500 text-white shadow-sm" : "bg-brand-green text-white shadow-sm") : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              {o.l}
+            </button>
+          ))}
+        </div>
+        <BoutonContactCapture lireChoix={lireEmplacements} parDefaut="site1" enregistrer={remplirContact} libelleEnregistrer="Remplir les champs" />
+      </div>
+    )}
+    <form ref={formRef} onSubmit={envoyer} onInvalidCapture={surChampInvalide}>
       {fenetre}
+      {creation && <input type="hidden" name="type_contrat" value={horsContrat ? "hors" : "contrat"} />}
       {state && !state.ok && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.erreur}
@@ -36,29 +116,30 @@ export function SiteForm({ site }: { site?: Site }) {
             {groupe.titre}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {groupe.champs.map((champ) => {
+            {groupe.champs.map((c) => {
               const erreur =
-                state && !state.ok ? state.champs?.[champ.cle] : undefined;
+                state && !state.ok ? state.champs?.[c.cle] : undefined;
               return (
-                <div key={champ.cle}>
+                <div key={c.cle}>
                   <label
-                    htmlFor={champ.cle}
+                    htmlFor={c.cle}
                     className="mb-1 block text-xs font-medium text-slate-600"
                   >
-                    {champ.label}
+                    {c.label}
                   </label>
-                  {champ.liste && (
-                    <datalist id={`liste-${champ.cle}`}>
-                      {champ.liste.map((v) => (
+                  {c.liste && (
+                    <datalist id={`liste-${c.cle}`}>
+                      {c.liste.map((v) => (
                         <option key={v} value={v} />
                       ))}
                     </datalist>
                   )}
                   <input
-                    id={champ.cle}
-                    name={champ.cle}
-                    list={champ.liste ? `liste-${champ.cle}` : undefined}
-                    defaultValue={site ? String(site[champ.cle] ?? "") : ""}
+                    id={c.cle}
+                    name={c.cle}
+                    list={c.liste ? `liste-${c.cle}` : undefined}
+                    defaultValue={site ? String(site[c.cle] ?? "") : c.cle === "n_affaire" ? numeroInitial : ""}
+                    onBlur={creation && c.cle === "nom" ? () => majNumero(horsContrat) : undefined}
                     className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 ${
                       erreur
                         ? "border-red-300 focus:border-red-400 focus:ring-red-500/20"
@@ -83,5 +164,6 @@ export function SiteForm({ site }: { site?: Site }) {
         </button>
       </div>
     </form>
+    </>
   );
 }

@@ -272,3 +272,20 @@ export const groupesChampsSite: {
     ],
   },
 ];
+
+/// Champs qui n'existent que pour un site sous contrat : masqués hors contrat.
+/// Le responsable et le taux horaire régie / forfait déplacement restent.
+export const CHAMPS_CONTRAT: ReadonlySet<keyof SiteInput> = new Set<keyof SiteInput>([
+  "nb_heures_vendues",
+  "nb_heures_vendues_assistant",
+  "qte_heures_programmees",
+  "qte_heures_restantes",
+  "taux_horaire_vendu",
+  "date_offre",
+  "date_prise_effet_contrat",
+  "date_fin_contrat",
+  "duree_contrat",
+  "montant_contrat_av",
+  "reference_offre_ogs",
+  ...(groupesChampsSite.find((g) => g.titre === "Révision & Indices")?.champs.map((c) => c.cle) ?? []),
+]);

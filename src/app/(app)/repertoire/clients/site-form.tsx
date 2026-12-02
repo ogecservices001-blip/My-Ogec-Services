@@ -3,7 +3,7 @@
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { groupesChampsSite } from "@/lib/validation/site";
+import { CHAMPS_CONTRAT, groupesChampsSite, type SiteInput } from "@/lib/validation/site";
 import { creerSite, modifierSite } from "./actions";
 import type { Site } from "@/lib/types";
 import { BoutonContactCapture, type ChoixEmplacementContact } from "@/components/contact-capture";
@@ -20,8 +20,13 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
   const { signaler, surChampInvalide, fenetre } = useChampManquant();
   useSignalerRefusServeur(state, signaler);
 
-  const formRef = useRef<HTMLFormElement>(null);
   const [horsContrat, setHorsContrat] = useState(creation?.horsContrat ?? false);
+  // Hors contrat : pas de champs de contrat. À la création ils ne sont pas
+  // envoyés ; en modification ils le restent, pour ne rien effacer.
+  const sansContrat = creation ? horsContrat : Boolean(site?.hors_contrat);
+  const masque = (cle: keyof SiteInput) => sansContrat && CHAMPS_CONTRAT.has(cle);
+
+  const formRef = useRef<HTMLFormElement>(null);
   const numeroInitial = creation ? proposerNumeroAffaire(creation.sites, creation.horsContrat, "") : "";
   const numeroPropose = useRef(numeroInitial);
 
@@ -111,16 +116,16 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
       )}
 
       {groupesChampsSite.map((groupe) => (
-        <div key={groupe.titre} className="mb-5">
+        <div key={groupe.titre} className={groupe.champs.every((c) => masque(c.cle)) ? "hidden" : "mb-5"}>
           <h2 className="mb-2 border-t border-slate-100 pt-4 text-xs font-bold uppercase tracking-wide text-slate-500 first:border-t-0 first:pt-0">
-            {groupe.titre}
+            {groupe.titre === "Contrat" && sansContrat ? "Responsable" : groupe.titre}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {groupe.champs.map((c) => {
               const erreur =
                 state && !state.ok ? state.champs?.[c.cle] : undefined;
               return (
-                <div key={c.cle}>
+                <div key={c.cle} className={masque(c.cle) ? "hidden" : undefined}>
                   <label
                     htmlFor={c.cle}
                     className="mb-1 block text-xs font-medium text-slate-600"
@@ -137,6 +142,7 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
                   <input
                     id={c.cle}
                     name={c.cle}
+                    disabled={Boolean(creation) && masque(c.cle)}
                     list={c.liste ? `liste-${c.cle}` : undefined}
                     defaultValue={site ? String(site[c.cle] ?? "") : c.cle === "n_affaire" ? numeroInitial : ""}
                     onBlur={creation && c.cle === "nom" ? () => majNumero(horsContrat) : undefined}

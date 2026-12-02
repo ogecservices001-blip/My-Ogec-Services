@@ -313,25 +313,33 @@ export default async function SiteDetailPage({
               titre="Heures & Tarifs"
               icone={Clock}
               champs={[
-                ["Nb Heures vendues", site.nb_heures_vendues],
-                ["Nb Heures vendues assistant", site.nb_heures_vendues_assistant],
-                ["Qté heures programmées", ligneAudit ? String(ligneAudit.programmeesTech) : site.qte_heures_programmees],
-                ["Qté heures restantes à planifier", ligneAudit ? String(ligneAudit.progTech) : site.qte_heures_restantes],
+                ...(site.hors_contrat
+                  ? []
+                  : ([
+                      ["Nb Heures vendues", site.nb_heures_vendues],
+                      ["Nb Heures vendues assistant", site.nb_heures_vendues_assistant],
+                      ["Qté heures programmées", ligneAudit ? String(ligneAudit.programmeesTech) : site.qte_heures_programmees],
+                      ["Qté heures restantes à planifier", ligneAudit ? String(ligneAudit.progTech) : site.qte_heures_restantes],
+                    ] as [string, string][])),
                 ["Taux horaire régie", site.taux_horaire_regie],
-                ["Taux horaire vendu", site.taux_horaire_vendu],
+                ...(site.hors_contrat ? [] : ([["Taux horaire vendu", site.taux_horaire_vendu]] as [string, string][])),
                 ["Forfait déplacement", site.forfait_deplacement],
               ]}
             />
             <Section
-              titre="Contrat"
+              titre={site.hors_contrat ? "Responsable" : "Contrat"}
               icone={FileText}
               champs={[
-                ["Date de l'offre", formaterDate(site.date_offre)],
-                ["Date de prise d'effet", formaterDate(site.date_prise_effet_contrat)],
-                ["Date de fin de contrat", formaterDate(site.date_fin_contrat)],
-                ["Durée", site.duree_contrat],
-                ["Montant Contrat + AV", site.montant_contrat_av],
-                ["Référence offre OGS", site.reference_offre_ogs],
+                ...(site.hors_contrat
+                  ? []
+                  : ([
+                      ["Date de l'offre", formaterDate(site.date_offre)],
+                      ["Date de prise d'effet", formaterDate(site.date_prise_effet_contrat)],
+                      ["Date de fin de contrat", formaterDate(site.date_fin_contrat)],
+                      ["Durée", site.duree_contrat],
+                      ["Montant Contrat + AV", site.montant_contrat_av],
+                      ["Référence offre OGS", site.reference_offre_ogs],
+                    ] as [string, string][])),
                 ["Responsable contrat", site.responsable_contrat],
                 ["Tel Fixe responsable", telInternational(site.tel_fixe_responsable)],
                 ["Portable responsable", telInternational(site.portable_responsable)],
@@ -356,7 +364,7 @@ export default async function SiteDetailPage({
                 ["Conditions de paiement", site.conditions_paiement],
               ]}
             />
-            <Section
+            {!site.hors_contrat && <Section
               titre="Révision & Indices"
               icone={TrendingUp}
               champs={[
@@ -376,7 +384,7 @@ export default async function SiteDetailPage({
                 ["Forfait déplacement révisé", site.forfait_deplacement_revise],
                 ["Modif RI ou BG", site.modif_ri_ou_bg],
               ]}
-            />
+            />}
           </>
         )}
       </div>

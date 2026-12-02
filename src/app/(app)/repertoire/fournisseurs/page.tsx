@@ -7,12 +7,18 @@ export default async function FournisseursListePage() {
   const supabase = await createClient();
   const profile = await getCurrentProfile();
 
-  const { data } = await supabase.from("fournisseurs").select("*").order("nom");
+  const isAdmin = profile?.role === "admin";
+
+  // Technicien : les coordonnées seulement (ni IBAN, ni infos juridiques).
+  const { data } = await supabase
+    .from("fournisseurs")
+    .select(isAdmin ? "*" : "id, nom, nature_fourniture, localisation, adresse, complement_adresse, code_postal, commune, interlocuteurs")
+    .order("nom");
 
   return (
     <FournisseursListe
-      fournisseurs={(data as Fournisseur[]) ?? []}
-      isAdmin={profile?.role === "admin"}
+      fournisseurs={(data as unknown as Fournisseur[]) ?? []}
+      isAdmin={isAdmin}
     />
   );
 }

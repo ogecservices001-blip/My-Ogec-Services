@@ -93,8 +93,8 @@ export function BiDetail({
   const [avertissement, setAvertissement] = useState<string | null>(null);
 
   useEffect(() => {
-    if (bon.pdf_storage_path) urlArchiveSignee(bon.pdf_storage_path).then(setArchiveUrl);
-  }, [bon.pdf_storage_path]);
+    if (isAdmin && bon.pdf_storage_path) urlArchiveSignee(bon.pdf_storage_path).then(setArchiveUrl);
+  }, [isAdmin, bon.pdf_storage_path]);
 
   return (
     <div>

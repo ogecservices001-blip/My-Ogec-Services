@@ -514,7 +514,7 @@ export async function urlPhotoSignee(chemin: string): Promise<string | null> {
 }
 
 export async function urlArchiveSignee(chemin: string): Promise<string | null> {
-  await requireProfile();
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase.storage.from("bi-archives").createSignedUrl(chemin, 3600);
   return data?.signedUrl ?? null;

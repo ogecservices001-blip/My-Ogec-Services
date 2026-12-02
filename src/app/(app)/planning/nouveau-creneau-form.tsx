@@ -4,7 +4,7 @@ import { ListeRecherche } from "@/components/liste-recherche";
 import { ListeMultiRecherche } from "@/components/liste-multi-recherche";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { useChampManquant } from "@/components/champ-manquant";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, Mail, X } from "lucide-react";
 import {
@@ -79,7 +79,8 @@ export function NouveauCreneauForm({
 }) {
   const devisInitial = devisInitialId ? devisARealiser.find((d) => d.id === devisInitialId) : undefined;
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
+  const verrou = useRef(false);
   const { signaler, fenetre } = useChampManquant();
   const modification = Boolean(creneauAModifier);
 
@@ -247,7 +248,23 @@ export function NouveauCreneauForm({
     };
   }
 
+  /// Un seul enregistrement à la fois : le verrou est pris dès le clic, avant
+  /// les contrôles, pour qu'un second clic ne crée pas de doublon.
   async function soumettre() {
+    if (verrou.current) return;
+    verrou.current = true;
+    setPending(true);
+    try {
+      await controlerEtEnregistrer();
+    } catch (e) {
+      setErreur(`Enregistrement interrompu : ${e instanceof Error ? e.message : "erreur réseau"}. Vérifie le planning avant de recommencer.`);
+    } finally {
+      verrou.current = false;
+      setPending(false);
+    }
+  }
+
+  async function controlerEtEnregistrer() {
     setErreur(null);
     if (onglet === "prestation" && !devisId) return signaler("Choisis la prestation sur commande", "planning-prestation");
     if (onglet === "sous_contrat" && !clientNom) return signaler("Choisis le client", "planning-client");
@@ -288,24 +305,22 @@ export function NouveauCreneauForm({
       }
     }
 
-    startTransition(async () => {
-      const base = construireBase();
-      let ids: string[] = [];
-      if (creneauAModifier) {
-        const res = await modifierCreneau(creneauAModifier.id, { ...base, date: jours[0].date, heures_prevues: jours[0].heures });
-        if (!res.ok) return setErreur(res.erreur);
-        ids = [creneauAModifier.id];
-        setAccordAnnule(Boolean(res.demandeAnnulee));
-      } else {
-        const res = await creerCreneaux(base, jours);
-        if (!res.ok) return setErreur(res.erreur);
-        ids = res.ids;
-      }
-      router.refresh();
-      if (onglet === "prestation") onEnregistre?.();
-      if (onglet === "hors_client") return onFerme();
-      setEnregistre({ ids, jours, visite: onglet === "sous_contrat" ? visite : null, autres: onglet === "sous_contrat" ? autres : [] });
-    });
+    const base = construireBase();
+    let ids: string[] = [];
+    if (creneauAModifier) {
+      const res = await modifierCreneau(creneauAModifier.id, { ...base, date: jours[0].date, heures_prevues: jours[0].heures });
+      if (!res.ok) return setErreur(res.erreur);
+      ids = [creneauAModifier.id];
+      setAccordAnnule(Boolean(res.demandeAnnulee));
+    } else {
+      const res = await creerCreneaux(base, jours);
+      if (!res.ok) return setErreur(res.erreur);
+      ids = res.ids;
+    }
+    router.refresh();
+    if (onglet === "prestation") onEnregistre?.();
+    if (onglet === "hors_client") return onFerme();
+    setEnregistre({ ids, jours, visite: onglet === "sous_contrat" ? visite : null, autres: onglet === "sous_contrat" ? autres : [] });
   }
 
   const suivante =

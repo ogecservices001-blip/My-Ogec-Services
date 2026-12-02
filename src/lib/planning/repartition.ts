@@ -212,15 +212,17 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
       const { affectations } = await repartir(supabase, siteId, annee, series, donnees);
       for (const a of affectations) for (const id of a.ids) if (!prevue.has(id) || a.date < prevue.get(id)!) prevue.set(id, a.date);
     }
-    for (const e of donnees.equipements) {
+    const aMettreAJour = donnees.equipements.flatMap((e) => {
       const actuelle = typeof e.champs.dateIntervPrevue === "string" ? e.champs.dateIntervPrevue : "";
       const nouvelle = prevue.has(e.id) ? isoVersFr(prevue.get(e.id)!) : "";
-      if (actuelle === nouvelle) continue;
-      const { error } = await supabase
-        .from("equipements")
-        .update({ champs_en_tete: { ...e.champs, dateIntervPrevue: nouvelle } })
-        .eq("id", e.id);
-      if (error) throw new Error(error.message);
+      return actuelle === nouvelle ? [] : [{ id: e.id, champs: { ...e.champs, dateIntervPrevue: nouvelle } }];
+    });
+    for (let i = 0; i < aMettreAJour.length; i += 10) {
+      const resultats = await Promise.all(
+        aMettreAJour.slice(i, i + 10).map((e) => supabase.from("equipements").update({ champs_en_tete: e.champs }).eq("id", e.id)),
+      );
+      const echec = resultats.find((r) => r.error);
+      if (echec?.error) throw new Error(echec.error.message);
     }
   } catch (e) {
     await signalerIncident({

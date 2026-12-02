@@ -186,6 +186,43 @@ async function enregistrerTechniciens(
   return error?.message ?? null;
 }
 
+/// Créneau déjà posé à l'identique (site, visite, jour, heure de début,
+/// équipe) : message d'erreur, sinon null.
+async function chercherDoublon(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  lignes: CreneauInput[],
+  numero: number | null,
+  total: number | null,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("creneaux_planning")
+    .select("date, heure_debut, creneau_techniciens(technicien_id)")
+    .eq("site_id", lignes[0].site_id)
+    .eq("visite_annee", lignes[0].visite_annee)
+    .eq("visite_numero", numero)
+    .eq("visite_total", total)
+    .eq("annule", false)
+    .is("devis_id", null)
+    .in("date", lignes.map((l) => l.date));
+  if (error) return error.message;
+  const equipe = (ids: string[]) => [...new Set(ids)].sort().join();
+  const heure = (h: string | null | undefined) => (h ?? "").slice(0, 5);
+  const existants = (data ?? []) as { date: string; heure_debut: string | null; creneau_techniciens: { technicien_id: string }[] }[];
+  const dates = lignes
+    .filter((l) =>
+      existants.some(
+        (c) =>
+          c.date === l.date &&
+          heure(c.heure_debut) === heure(l.heure_debut) &&
+          equipe(c.creneau_techniciens.map((t) => t.technicien_id)) === equipe(l.technicien_ids),
+      ),
+    )
+    .map((l) => l.date.split("-").reverse().join("/"));
+  if (dates.length === 0) return null;
+  return `Ce créneau existe déjà le ${dates.join(", ")} (même visite, même équipe). Rien n'a été enregistré.`;
+}
+
 /// Un créneau par jour de la période, chacun avec tous les techniciens
 /// choisis. Tout ou rien : si un jour échoue, les créneaux déjà créés sont
 /// retirés.
@@ -211,6 +248,8 @@ export async function creerCreneaux(
     if (!h.ok) return h;
     aAligner = h.aAligner;
     colonnes = colonnesSeries(h.series);
+    const doublon = await chercherDoublon(supabase, lignes, colonnes.visite_numero, colonnes.visite_total);
+    if (doublon) return { ok: false, erreur: doublon };
   }
   const ids: string[] = [];
   for (const v of lignes) {

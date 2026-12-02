@@ -7,6 +7,7 @@ import { CreneauCarte } from "./planning/creneau-carte";
 import { BoutonBi, type EtatIntervention } from "./planning/mon-planning/ma-semaine";
 import { biDesInterventions, cleIntervention, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
+import { lienCreneauTechnicien } from "@/lib/planning/lien-creneau";
 import { formaterJourCourt, formaterJourLong } from "@/lib/planning/dates";
 import { labelPole } from "@/lib/bi/constants";
 import { ActiverNotifications } from "@/components/notifications/activer-notifications";
@@ -128,7 +129,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
           <div className="space-y-3">
             {creneaux.map((c) => (
               <div key={c.id} className="space-y-1.5">
-                <CreneauCarte creneau={{ ...c, validation: validations.get(c.id) ?? null }} />
+                <CreneauCarte creneau={{ ...c, validation: validations.get(c.id) ?? null }} lien={lienCreneauTechnicien(c)} />
                 {c.site_id && <BoutonBi creneau={c} etat={etats[c.id]} />}
               </div>
             ))}

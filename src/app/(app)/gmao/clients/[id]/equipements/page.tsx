@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { chargerSuiviPieces, nombreEnCours } from "@/lib/gmao/suivi-pieces";
 import Link from "next/link";
-import { Plus, Upload, Download } from "lucide-react";
+import { ArrowLeft, Plus, Upload, Download } from "lucide-react";
+import { equipementsPrevusDuPassage } from "@/lib/planning/repartition";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import type { Equipement, TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
@@ -14,10 +15,13 @@ import { EquipementsListe } from "./equipements-liste";
 
 export default async function EquipementsSitePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ creneau?: string }>;
 }) {
   const { id } = await params;
+  const { creneau } = await searchParams;
   const supabase = await createClient();
   const profile = await getCurrentProfile();
 
@@ -29,6 +33,9 @@ export default async function EquipementsSitePage({
   ]);
   if (!siteData) notFound();
   const site = siteData as Pick<Site, "id" | "nom" | "site" | "hors_contrat">;
+
+  const trouve = creneau ? await equipementsPrevusDuPassage(supabase, creneau) : null;
+  const passage = trouve?.siteId === id ? trouve : null;
 
   const isAdmin = profile?.role === "admin";
   const typesById: Record<string, TypeEquipement> = {};
@@ -54,6 +61,15 @@ export default async function EquipementsSitePage({
           { nom: site.site || "Site sans nom" },
         ]}
       />
+      {creneau && (
+        <Link
+          href={`/planning/mon-planning${passage ? `?vue=semaine&semaine=${passage.date}` : ""}`}
+          className="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+          Retour au planning
+        </Link>
+      )}
       <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
         {isAdmin && (equipements ?? []).length > 0 && (
           <BoutonSupprimer
@@ -102,6 +118,7 @@ export default async function EquipementsSitePage({
         siteSousContrat={!site.hors_contrat}
         isAdmin={isAdmin}
         piecesEnCours={piecesEnCours}
+        prevusIds={passage ? passage.equipements.map((e) => e.id) : undefined}
       />
     </div>
   );

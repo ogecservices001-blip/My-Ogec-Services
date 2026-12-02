@@ -8,6 +8,7 @@ import { CreneauCarte } from "../creneau-carte";
 import { DepannageCarte } from "../depannage-carte";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
 import type { CreneauMonPlanning } from "../actions";
+import { lienCreneauTechnicien } from "@/lib/planning/lien-creneau";
 import { ajouterJours, formaterJourCourt, lundiDeLaSemaine } from "@/lib/planning/dates";
 
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
@@ -110,7 +111,7 @@ export function MaSemaine({
                 ) : (
                   duJour.map((c) => (
                     <div key={c.id} className="space-y-1.5">
-                      <CreneauCarte creneau={c} />
+                      <CreneauCarte creneau={c} lien={lienCreneauTechnicien(c)} />
                       {c.site_id && <BoutonBi creneau={c} etat={etats[c.id]} />}
                       {c.devis_id && (
                         <Link

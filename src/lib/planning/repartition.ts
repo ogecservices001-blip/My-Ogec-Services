@@ -234,16 +234,19 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
   }
 }
 
-/// Groupes prévus pour le passage d'un créneau : équipements dont la Date
+/// Équipements prévus pour le passage d'un créneau : ceux dont la Date
 /// interv. prévue tombe sur un jour du passage (créneaux de la même visite
 /// à 7 jours d'écart au plus les uns des autres).
-export async function groupesPrevusDuPassage(supabase: Client, creneauId: string): Promise<string[]> {
+export async function equipementsPrevusDuPassage(
+  supabase: Client,
+  creneauId: string,
+): Promise<{ siteId: string; date: string; equipements: { id: string; groupe: string }[] } | null> {
   const { data: c } = await supabase
     .from("creneaux_planning")
     .select("id, site_id, visite_annee, visite_numero, visite_total, devis_id, date")
     .eq("id", creneauId)
     .single();
-  if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return [];
+  if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return null;
   const { data: visite } = await supabase
     .from("creneaux_planning")
     .select("id, date, site_id, devis_id, visite_annee, visite_numero, visite_total")
@@ -261,11 +264,19 @@ export async function groupesPrevusDuPassage(supabase: Client, creneauId: string
     else passages.push([d]);
   }
   const duPassage = new Set((passages.find((p) => p.includes(c.date as string)) ?? [c.date as string]).map(isoVersFr));
-  const { data: equipements } = await supabase.from("equipements").select("groupe, champs_en_tete").eq("site_id", c.site_id).eq("hors_contrat", false);
-  const groupes = new Set<string>();
-  for (const e of equipements ?? []) {
+  const { data: equipements } = await supabase.from("equipements").select("id, groupe, champs_en_tete").eq("site_id", c.site_id).eq("hors_contrat", false);
+  const prevus = (equipements ?? []).filter((e) => {
     const d = (e.champs_en_tete as ChampsEnTeteEquipement | null)?.dateIntervPrevue;
-    if (typeof d === "string" && duPassage.has(d.trim())) groupes.add(groupeEntretien((e.groupe as string) ?? ""));
-  }
-  return [...groupes].sort(triFr);
+    return typeof d === "string" && duPassage.has(d.trim());
+  });
+  return {
+    siteId: c.site_id as string,
+    date: c.date as string,
+    equipements: prevus.map((e) => ({ id: e.id as string, groupe: groupeEntretien((e.groupe as string) ?? "") })),
+  };
+}
+
+export async function groupesPrevusDuPassage(supabase: Client, creneauId: string): Promise<string[]> {
+  const passage = await equipementsPrevusDuPassage(supabase, creneauId);
+  return [...new Set((passage?.equipements ?? []).map((e) => e.groupe))].sort(triFr);
 }

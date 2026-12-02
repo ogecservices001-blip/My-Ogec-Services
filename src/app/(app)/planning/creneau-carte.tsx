@@ -1,7 +1,8 @@
 "use client";
 
 import type { Serie } from "@/lib/planning/series-visite";
-import { ClipboardCheck, Clock, Users } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, ClipboardCheck, Clock, Users } from "lucide-react";
 import { LIBELLE_VALIDATION, type EtatValidation } from "@/lib/planning/validation";
 
 export type CreneauAffiche = {
@@ -37,28 +38,25 @@ export function CreneauCarte({
   cliquable,
   onClick,
   onDragStart,
+  lien,
 }: {
   creneau: CreneauAffiche;
   cliquable?: boolean;
   onClick?: () => void;
   onDragStart?: (e: React.DragEvent) => void;
+  /// Écran ouvert en touchant la carte (planning du technicien).
+  lien?: { href: string; libelle: string };
 }) {
   const estHorsClient = !!creneau.poste_hors_client_id;
   const titre = `${creneau.client_nom} — ${creneau.site}`;
 
   const Composant = cliquable ? "button" : "div";
+  const classes = `w-full rounded-xl border p-3 text-left ${cliquable || lien ? "cursor-pointer hover:shadow-sm" : ""} ${
+    estHorsClient ? "border-amber-300 bg-amber-50/60" : "border-teal-200 bg-teal-50/50"
+  }`;
 
-  return (
-    <Composant
-      onClick={cliquable ? onClick : undefined}
-      type={cliquable ? "button" : undefined}
-      draggable={Boolean(onDragStart)}
-      onDragStart={onDragStart}
-      title={onDragStart ? "Glisser vers un autre jour ou un autre technicien pour déplacer" : undefined}
-      className={`w-full rounded-xl border p-3 text-left ${cliquable ? "cursor-pointer hover:shadow-sm" : ""} ${
-        estHorsClient ? "border-amber-300 bg-amber-50/60" : "border-teal-200 bg-teal-50/50"
-      }`}
-    >
+  const contenu = (
+    <>
       <p className="text-sm font-semibold text-slate-900 md:truncate">{titre}</p>
       {creneau.visite_numero && creneau.visite_total && (
         <p className="text-[11px] font-semibold text-teal-700">
@@ -94,6 +92,32 @@ export function CreneauCarte({
           {creneau.bi.statut === "brouillon" ? "BI en cours (brouillon)" : `BI fait — ${creneau.bi.numero}`}
         </p>
       )}
+      {lien && (
+        <p className="mt-1.5 flex items-center gap-0.5 text-xs font-semibold text-teal-700">
+          {lien.libelle}
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} />
+        </p>
+      )}
+    </>
+  );
+
+  if (lien) {
+    return (
+      <Link href={lien.href} className={`block ${classes}`}>
+        {contenu}
+      </Link>
+    );
+  }
+  return (
+    <Composant
+      onClick={cliquable ? onClick : undefined}
+      type={cliquable ? "button" : undefined}
+      draggable={Boolean(onDragStart)}
+      onDragStart={onDragStart}
+      title={onDragStart ? "Glisser vers un autre jour ou un autre technicien pour déplacer" : undefined}
+      className={classes}
+    >
+      {contenu}
     </Composant>
   );
 }

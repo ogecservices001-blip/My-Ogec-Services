@@ -36,6 +36,7 @@ export function EquipementsListe({
   siteSousContrat,
   isAdmin,
   piecesEnCours = {},
+  prevusIds,
 }: {
   siteId: string;
   equipements: Equipement[];
@@ -45,8 +46,12 @@ export function EquipementsListe({
   siteSousContrat: boolean;
   isAdmin: boolean;
   piecesEnCours?: Record<string, number>;
+  /// Arrivée depuis un créneau : équipements prévus à ce passage, montrés
+  /// en premier (undefined hors planning).
+  prevusIds?: string[];
 }) {
   const [qrOuvert, setQrOuvert] = useState<Equipement | null>(null);
+  const [tous, setTous] = useState(false);
 
   if (equipements.length === 0) {
     return (
@@ -56,8 +61,13 @@ export function EquipementsListe({
     );
   }
 
+  const prevus = new Set(prevusIds ?? []);
+  const nbPrevus = equipements.filter((e) => prevus.has(e.id)).length;
+  const filtre = nbPrevus > 0 && !tous;
+  const affiches = filtre ? equipements.filter((e) => prevus.has(e.id)) : equipements;
+
   const parGroupe = new Map<string, Equipement[]>();
-  for (const eq of equipements) {
+  for (const eq of affiches) {
     const g = eq.groupe.trim() || "Sans groupe";
     const liste = parGroupe.get(g) ?? [];
     liste.push(eq);
@@ -74,13 +84,34 @@ export function EquipementsListe({
 
   return (
     <div className="space-y-3">
+      {prevusIds && nbPrevus === 0 && (
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          Aucun équipement n&apos;est prévu précisément à ce passage : voici tout le parc du site.
+        </p>
+      )}
+      {nbPrevus > 0 && (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          {[
+            { v: false, l: `Prévus à ce passage (${nbPrevus})` },
+            { v: true, l: `Tous les équipements (${equipements.length})` },
+          ].map((o) => (
+            <button
+              key={o.l}
+              onClick={() => setTous(o.v)}
+              className={`rounded-lg px-2 py-2.5 text-sm font-semibold ${tous === o.v ? "bg-brand-green text-white shadow-sm" : "text-slate-600"}`}
+            >
+              {o.l}
+            </button>
+          ))}
+        </div>
+      )}
       {isAdmin && (heuresSite.prevues.heuresTech > 0 || heuresSite.prevues.heuresAssistant > 0) && (
         <CarteHeures titre="Heures prévues (ce site)" heures={heuresSite} />
       )}
 
       {groupesTries.map((groupe, i) => (
         <Groupe
-          key={groupe}
+          key={`${groupe}|${filtre}`}
           nom={groupe}
           couleur={COULEURS[i % COULEURS.length]}
           equipements={parGroupe.get(groupe)!}

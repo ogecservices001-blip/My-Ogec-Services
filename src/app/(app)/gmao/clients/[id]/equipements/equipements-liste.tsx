@@ -27,6 +27,8 @@ function fmt(h: { heuresTech: number; heuresAssistant: number }): string {
   return `${h.heuresTech}h Tech / ${h.heuresAssistant}h Assistant`;
 }
 
+type VuePassage = "jour" | "passage" | "tous";
+
 export function EquipementsListe({
   siteId,
   equipements,
@@ -36,7 +38,7 @@ export function EquipementsListe({
   siteSousContrat,
   isAdmin,
   piecesEnCours = {},
-  prevusIds,
+  prevus,
 }: {
   siteId: string;
   equipements: Equipement[];
@@ -47,11 +49,11 @@ export function EquipementsListe({
   isAdmin: boolean;
   piecesEnCours?: Record<string, number>;
   /// Arrivée depuis un créneau : équipements prévus à ce passage, montrés
-  /// en premier (undefined hors planning).
-  prevusIds?: string[];
+  /// en premier, ceux du jour d'abord (undefined hors planning).
+  prevus?: { id: string; ceJour: boolean }[];
 }) {
   const [qrOuvert, setQrOuvert] = useState<Equipement | null>(null);
-  const [tous, setTous] = useState(false);
+  const [vueChoisie, setVue] = useState<VuePassage | null>(null);
 
   if (equipements.length === 0) {
     return (
@@ -61,10 +63,21 @@ export function EquipementsListe({
     );
   }
 
-  const prevus = new Set(prevusIds ?? []);
-  const nbPrevus = equipements.filter((e) => prevus.has(e.id)).length;
-  const filtre = nbPrevus > 0 && !tous;
-  const affiches = filtre ? equipements.filter((e) => prevus.has(e.id)) : equipements;
+  const duPassage = new Set((prevus ?? []).map((p) => p.id));
+  const duJour = new Set((prevus ?? []).filter((p) => p.ceJour).map((p) => p.id));
+  const parVue: Record<VuePassage, Equipement[]> = {
+    jour: equipements.filter((e) => duJour.has(e.id)),
+    passage: equipements.filter((e) => duPassage.has(e.id)),
+    tous: equipements,
+  };
+  const nbPrevus = parVue.passage.length;
+  const boutons: { v: VuePassage; l: string }[] = [
+    ...(parVue.jour.length > 0 ? [{ v: "jour" as const, l: `Prévus ce jour (${parVue.jour.length})` }] : []),
+    ...(nbPrevus > parVue.jour.length ? [{ v: "passage" as const, l: `Prévus à ce passage (${nbPrevus})` }] : []),
+    { v: "tous", l: `Tous les équipements (${equipements.length})` },
+  ];
+  const vue: VuePassage = nbPrevus === 0 ? "tous" : (boutons.find((b) => b.v === vueChoisie) ?? boutons[0]).v;
+  const affiches = parVue[vue];
 
   const parGroupe = new Map<string, Equipement[]>();
   for (const eq of affiches) {
@@ -84,21 +97,18 @@ export function EquipementsListe({
 
   return (
     <div className="space-y-3">
-      {prevusIds && nbPrevus === 0 && (
+      {prevus && nbPrevus === 0 && (
         <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
           Aucun équipement n&apos;est prévu précisément à ce passage : voici tout le parc du site.
         </p>
       )}
       {nbPrevus > 0 && (
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-          {[
-            { v: false, l: `Prévus à ce passage (${nbPrevus})` },
-            { v: true, l: `Tous les équipements (${equipements.length})` },
-          ].map((o) => (
+        <div className={`grid gap-1 rounded-xl bg-slate-100 p-1 ${boutons.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {boutons.map((o) => (
             <button
-              key={o.l}
-              onClick={() => setTous(o.v)}
-              className={`rounded-lg px-2 py-2.5 text-sm font-semibold ${tous === o.v ? "bg-brand-green text-white shadow-sm" : "text-slate-600"}`}
+              key={o.v}
+              onClick={() => setVue(o.v)}
+              className={`rounded-lg px-2 py-2.5 text-sm font-semibold ${vue === o.v ? "bg-brand-green text-white shadow-sm" : "text-slate-600"}`}
             >
               {o.l}
             </button>
@@ -111,7 +121,7 @@ export function EquipementsListe({
 
       {groupesTries.map((groupe, i) => (
         <Groupe
-          key={`${groupe}|${filtre}`}
+          key={`${groupe}|${vue}`}
           nom={groupe}
           couleur={COULEURS[i % COULEURS.length]}
           equipements={parGroupe.get(groupe)!}
@@ -123,7 +133,7 @@ export function EquipementsListe({
           siteId={siteId}
           onQr={setQrOuvert}
           piecesEnCours={piecesEnCours}
-          ouvertParDefaut={groupesTries.length === 1}
+          ouvertParDefaut={groupesTries.length === 1 || vue !== "tous"}
         />
       ))}
 

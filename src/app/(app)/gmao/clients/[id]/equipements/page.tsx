@@ -118,7 +118,7 @@ export default async function EquipementsSitePage({
         siteSousContrat={!site.hors_contrat}
         isAdmin={isAdmin}
         piecesEnCours={piecesEnCours}
-        prevusIds={passage ? passage.equipements.map((e) => e.id) : undefined}
+        prevus={passage?.equipements}
       />
     </div>
   );

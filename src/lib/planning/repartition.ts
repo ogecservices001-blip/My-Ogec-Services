@@ -240,7 +240,7 @@ export async function majDatesInterventionSite(supabase: Client, siteId: string 
 export async function equipementsPrevusDuPassage(
   supabase: Client,
   creneauId: string,
-): Promise<{ siteId: string; date: string; equipements: { id: string; groupe: string }[] } | null> {
+): Promise<{ siteId: string; date: string; equipements: { id: string; groupe: string; ceJour: boolean }[] } | null> {
   const { data: c } = await supabase
     .from("creneaux_planning")
     .select("id, site_id, visite_annee, visite_numero, visite_total, devis_id, date")
@@ -272,7 +272,11 @@ export async function equipementsPrevusDuPassage(
   return {
     siteId: c.site_id as string,
     date: c.date as string,
-    equipements: prevus.map((e) => ({ id: e.id as string, groupe: groupeEntretien((e.groupe as string) ?? "") })),
+    equipements: prevus.map((e) => ({
+      id: e.id as string,
+      groupe: groupeEntretien((e.groupe as string) ?? ""),
+      ceJour: String((e.champs_en_tete as ChampsEnTeteEquipement).dateIntervPrevue).trim() === isoVersFr(c.date as string),
+    })),
   };
 }
 

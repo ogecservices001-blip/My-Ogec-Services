@@ -12,10 +12,10 @@ export function DepannageCarte({ depannage, lienBi = false }: { depannage: Depan
         <Wrench className="h-3 w-3 shrink-0" strokeWidth={2.5} />
         {fait ? "Dépannage" : "Dépannage à faire"}
       </p>
-      <p className="truncate text-sm font-semibold text-slate-900">
+      <p className="text-sm font-semibold text-slate-900 md:truncate">
         {[depannage.client_nom, depannage.site].filter(Boolean).join(" — ")}
       </p>
-      {depannage.equipement && <p className="truncate text-xs text-slate-600">{depannage.equipement}</p>}
+      {depannage.equipement && <p className="text-xs text-slate-600 md:truncate">{depannage.equipement}</p>}
       <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
         {fait && depannage.heures !== null && (
           <>

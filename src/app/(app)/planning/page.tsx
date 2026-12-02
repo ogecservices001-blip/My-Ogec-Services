@@ -58,7 +58,7 @@ export default async function PlanificationPage({
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour
       </Link>
-      <div className="mb-4 flex items-start justify-between gap-2">
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-2">
         <div>
           <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">Planification</h1>
           <p className="text-sm text-slate-500">Pose les créneaux de la semaine pour chaque technicien</p>

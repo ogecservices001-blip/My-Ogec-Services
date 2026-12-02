@@ -59,7 +59,7 @@ export function CreneauCarte({
         estHorsClient ? "border-amber-300 bg-amber-50/60" : "border-teal-200 bg-teal-50/50"
       }`}
     >
-      <p className="truncate text-sm font-semibold text-slate-900">{titre}</p>
+      <p className="text-sm font-semibold text-slate-900 md:truncate">{titre}</p>
       {creneau.visite_numero && creneau.visite_total && (
         <p className="text-[11px] font-semibold text-teal-700">
           Visite {[{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])].map((s) => `${s.numero}/${s.total}`).join(" + ")}

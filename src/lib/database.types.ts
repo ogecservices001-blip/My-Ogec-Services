@@ -1682,6 +1682,55 @@ export type Database = {
         }
         Relationships: []
       }
+      periodes_visites: {
+        Row: {
+          annee: number
+          id: string
+          mois_debut: number
+          mois_fin: number
+          origine: string
+          site_id: string
+          updated_at: string
+          visite_numero: number
+        }
+        ComputedFields: never
+        Insert: {
+          annee: number
+          id?: string
+          mois_debut: number
+          mois_fin: number
+          origine?: string
+          site_id: string
+          updated_at?: string
+          visite_numero: number
+        }
+        Update: {
+          annee?: number
+          id?: string
+          mois_debut?: number
+          mois_fin?: number
+          origine?: string
+          site_id?: string
+          updated_at?: string
+          visite_numero?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "periodes_visites_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "periodes_visites_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       postes_hors_client: {
         Row: {
           client: string

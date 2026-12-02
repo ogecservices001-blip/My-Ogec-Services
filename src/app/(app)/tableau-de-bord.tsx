@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -24,6 +25,7 @@ import { LIBELLE_SOURCE_INCIDENT, type SourceIncident } from "@/lib/incidents";
 import { chargerCaFacturable } from "@/lib/facturation/ca-facturable";
 import { calculerEcheance, MOIS_PREAVIS, type SiteContrat } from "@/lib/repertoire/echeances-contrats";
 import { chargerSuiviDesenfumage } from "@/lib/gmao/desenfumage";
+import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
 
 const JOURS_BROUILLON_OUBLIE = 3;
@@ -369,6 +371,9 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           vide="Aucune échéance dans les 3 mois."
           maxLignes={2}
         />
+        <Suspense fallback={<TuileVisitesChargement />}>
+          <TuileVisites jour={jour} />
+        </Suspense>
         <TuileControles {...controles} />
         <TuileTransformation taux={taux} />
         <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
@@ -555,6 +560,44 @@ function TuileControles(c: {
       </div>
       <Link href="/planning" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
         <CalendarPlus className="h-4 w-4" /> Planifier
+      </Link>
+    </section>
+  );
+}
+
+function TuileVisitesChargement() {
+  return (
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm text-slate-400 shadow-sm">
+      Visites d&apos;entretien à placer : calcul en cours…
+    </section>
+  );
+}
+
+/// Même année que l'écran « Visites à planifier » : l'an prochain dès décembre.
+async function TuileVisites({ jour }: { jour: string }) {
+  const anneeCourante = Number(jour.slice(0, 4));
+  const mois = Number(jour.slice(5, 7));
+  const annee = mois === 12 ? anneeCourante + 1 : anneeCourante;
+  const visites = await chargerVisitesAPlanifier(await createClient(), annee, mois, anneeCourante);
+  const urgentes = visites.filter((v) => v.etat === "retard" || v.etat === "ce_mois").length;
+  const heures = visites.reduce((t, v) => t + Math.max(0, v.heures - v.heuresProgrammees), 0);
+  return (
+    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div className="mb-1 flex items-start justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <CalendarClock className="h-4 w-4 text-teal-600" strokeWidth={2.25} />
+          Visites d&apos;entretien à placer {annee}
+        </p>
+        <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 px-2 text-lg font-bold text-white">
+          {visites.length}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500">
+        {heures.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} h à poser
+        {urgentes > 0 && <span className="font-semibold text-red-600"> · {urgentes} en retard ou à placer maintenant</span>}
+      </p>
+      <Link href="/planning/visites-a-planifier" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
+        Ouvrir la liste
       </Link>
     </section>
   );

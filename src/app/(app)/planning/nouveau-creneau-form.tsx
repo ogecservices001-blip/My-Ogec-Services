@@ -55,6 +55,7 @@ export function NouveauCreneauForm({
   onFerme,
   onVoirCreneau,
   devisInitialId,
+  visiteInitiale,
   onEnregistre,
 }: {
   sites: SiteOption[];
@@ -69,6 +70,8 @@ export function NouveauCreneauForm({
   onFerme: () => void;
   onVoirCreneau: (id: string, date: string) => void;
   devisInitialId?: string;
+  /// Depuis « Visites à planifier » : site et n° de visite déjà choisis.
+  visiteInitiale?: { siteId: string; numero: number; total: number; annee: number };
   onEnregistre?: () => void;
 }) {
   const devisInitial = devisInitialId ? devisARealiser.find((d) => d.id === devisInitialId) : undefined;
@@ -80,8 +83,9 @@ export function NouveauCreneauForm({
   const [onglet, setOnglet] = useState<Onglet>(
     creneauAModifier?.poste_hors_client_id ? "hors_client" : creneauAModifier?.devis_id || devisInitial ? "prestation" : "sous_contrat",
   );
-  const [clientNom, setClientNom] = useState(creneauAModifier?.client_nom ?? devisInitial?.client_nom ?? "");
-  const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? devisInitial?.site_id ?? "");
+  const siteVisiteInitiale = visiteInitiale ? sites.find((s) => s.id === visiteInitiale.siteId) : undefined;
+  const [clientNom, setClientNom] = useState(creneauAModifier?.client_nom ?? devisInitial?.client_nom ?? siteVisiteInitiale?.nom ?? "");
+  const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? devisInitial?.site_id ?? siteVisiteInitiale?.id ?? "");
   const [devisId, setDevisId] = useState(creneauAModifier?.devis_id ?? devisInitial?.id ?? "");
   const [posteId, setPosteId] = useState(creneauAModifier?.poste_hors_client_id ?? "");
   const [technicienIds, setTechnicienIds] = useState<string[]>(
@@ -98,7 +102,9 @@ export function NouveauCreneauForm({
   const [visite, setVisite] = useState<Visite | null>(
     creneauAModifier?.visite_numero && creneauAModifier.visite_total && creneauAModifier.visite_annee
       ? { numero: creneauAModifier.visite_numero, total: creneauAModifier.visite_total, annee: creneauAModifier.visite_annee }
-      : null,
+      : visiteInitiale && siteVisiteInitiale
+        ? { numero: visiteInitiale.numero, total: visiteInitiale.total, annee: visiteInitiale.annee }
+        : null,
   );
   const [infoBrut, setInfoBrut] = useState<{ cle: string; data: InfoVisiteSite | null } | null>(null);
 

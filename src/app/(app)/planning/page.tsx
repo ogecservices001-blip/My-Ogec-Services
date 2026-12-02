@@ -13,10 +13,10 @@ import { chargerEtatsValidation } from "@/lib/planning/validation";
 export default async function PlanificationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ semaine?: string; creneau?: string; devis?: string }>;
+  searchParams: Promise<{ semaine?: string; creneau?: string; devis?: string; site?: string; visite?: string; total?: string; annee?: string }>;
 }) {
   await requireAdmin();
-  const { semaine, creneau, devis } = await searchParams;
+  const { semaine, creneau, devis, site: siteVisite, visite, total, annee } = await searchParams;
   const lundi = lundiDeLaSemaine(semaine);
   const vendredi = ajouterJours(lundi, 4);
 
@@ -92,7 +92,7 @@ export default async function PlanificationPage({
         </div>
       </div>
       <GrilleSemaine
-        key={`${lundi}-${creneau ?? ""}-${devis ?? ""}`}
+        key={`${lundi}-${creneau ?? ""}-${devis ?? ""}-${siteVisite ?? ""}-${visite ?? ""}`}
         lundiSemaine={lundi}
         sites={sites ?? []}
         techniciens={techniciens}
@@ -104,7 +104,18 @@ export default async function PlanificationPage({
         depannages={depannages}
         devisAPlanifier={(devisARealiser ?? []).find((d) => d.id === devis) ?? null}
         devisDemandeIntrouvable={Boolean(devis) && !(devisARealiser ?? []).some((d) => d.id === devis)}
-        prefixeLien={devis ? `/planning?devis=${devis}&semaine=` : undefined}
+        prefixeLien={
+          devis
+            ? `/planning?devis=${devis}&semaine=`
+            : siteVisite && visite
+              ? `/planning?site=${siteVisite}&visite=${visite}&total=${total ?? ""}&annee=${annee ?? ""}&semaine=`
+              : undefined
+        }
+        visiteAPlanifier={
+          siteVisite && Number(visite) >= 1 && Number(annee) >= 2000
+            ? { siteId: siteVisite, numero: Number(visite), total: Number(total) || Number(visite), annee: Number(annee) }
+            : null
+        }
       />
     </div>
   );

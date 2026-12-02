@@ -39,6 +39,7 @@ const LARGEUR_PLEINE = [
   "/planning/audit-heures",
   "/planning/heures-planifiees",
   "/planning/point-rdv-client",
+  "/planning/visites-a-planifier",
   "/bi",
   "/bi/valides",
   "/bi/depannage",

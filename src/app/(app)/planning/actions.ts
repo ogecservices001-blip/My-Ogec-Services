@@ -1,5 +1,6 @@
 "use server";
 
+import { frequenceFiche } from "@/lib/planning/visites-a-planifier";
 import { calculerRepartitionVisite, majDatesInterventionSite, type RepartitionVisite } from "@/lib/planning/repartition";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -435,7 +436,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
   await requireAdmin();
   const supabase = await createClient();
   const [{ data: site }, { data: equipements }, { data: creneaux }, { data: references }] = await Promise.all([
-    supabase.from("sites").select("nb_heures_vendues, courriel_responsable").eq("id", siteId).single(),
+    supabase.from("sites").select("nb_heures_vendues, courriel_responsable, freq_entretien_an").eq("id", siteId).single(),
     supabase.from("equipements").select("id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
@@ -457,7 +458,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
 
   const comptes = new Map<number, number>();
   for (const e of parc) if (Number.isFinite(e.freq) && e.freq >= 1 && e.freq <= 12) comptes.set(e.freq, (comptes.get(e.freq) ?? 0) + 1);
-  const frequence = [...comptes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 1;
+  const frequence = [...comptes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? frequenceFiche(site.freq_entretien_an) ?? 1;
 
   const calculables = parc.filter((e) => e.reference && Number.isFinite(e.freq) && e.freq >= 1);
   const heuresDe = (numero: number): HeuresVisitePlanning => {

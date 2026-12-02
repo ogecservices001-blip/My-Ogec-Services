@@ -51,6 +51,7 @@ export function GrilleSemaine({
   devisAPlanifier = null,
   devisDemandeIntrouvable = false,
   depannages = [],
+  visiteAPlanifier = null,
 }: {
   lundiSemaine: string;
   sites: SiteOption[];
@@ -65,6 +66,7 @@ export function GrilleSemaine({
   devisAPlanifier?: DevisARealiser | null;
   devisDemandeIntrouvable?: boolean;
   depannages?: DepannagePlanning[];
+  visiteAPlanifier?: { siteId: string; numero: number; total: number; annee: number } | null;
 }) {
   const router = useRouter();
   const [formulaire, setFormulaire] = useState<{ date: string; technicienId?: string; creneau?: CreneauComplet } | null>(null);
@@ -159,6 +161,26 @@ export function GrilleSemaine({
             className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
           >
             Annuler
+          </Link>
+        </div>
+      )}
+      {visiteAPlanifier && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-teal-50 px-4 py-3">
+          <p className="text-sm text-slate-800">
+            <span className="font-bold">
+              À planifier : visite {visiteAPlanifier.numero} de {visiteAPlanifier.total} — {visiteAPlanifier.annee}
+            </span>{" "}
+            — {(() => {
+              const s = sites.find((x) => x.id === visiteAPlanifier.siteId);
+              return s ? `${s.nom} — ${s.site}` : "";
+            })()}
+            . Clique sur un <strong>+</strong> du jour et du technicien voulus.
+          </p>
+          <Link
+            href="/planning/visites-a-planifier"
+            className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          >
+            Retour à la liste
           </Link>
         </div>
       )}
@@ -334,6 +356,7 @@ export function GrilleSemaine({
           onFerme={fermerFormulaire}
           onVoirCreneau={voirCreneau}
           devisInitialId={formulaire.creneau ? undefined : devisAPlanifier?.id}
+          visiteInitiale={formulaire.creneau ? undefined : (visiteAPlanifier ?? undefined)}
           onEnregistre={() => setDevisPlanifie(true)}
         />
       )}

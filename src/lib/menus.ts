@@ -143,6 +143,7 @@ export function construireModules(isAdmin: boolean): Module[] {
       sousMenus: isAdmin
         ? [
             { nom: "Planification", href: "/planning" },
+            { nom: "Visites à planifier", href: "/planning/visites-a-planifier" },
             { nom: "Heures Planifiées", href: "/planning/heures-planifiees" },
             { nom: "Point RDV Client", href: "/planning/point-rdv-client" },
             { nom: "Audit Heures", href: "/planning/audit-heures" },

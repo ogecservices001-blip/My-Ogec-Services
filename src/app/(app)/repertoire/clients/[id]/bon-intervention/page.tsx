@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/profile";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts, labelPole, sansMontant } from "@/lib/bi/constants";
@@ -19,6 +21,9 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Montant", droite: true, largeur: "110px" },
 ];
 
+/// Vue technicien : ni classement ni montant, le PDF (sans prix) à la place.
+const COLONNES_TECHNICIEN: ColonneTableur[] = [...COLONNES.slice(1, -1), { titre: "", largeur: "90px" }];
+
 const LABEL_CLASSEMENT: Record<string, string> = {
   facturer: "À facturer",
   reception_travaux: "Réception travaux",
@@ -30,6 +35,7 @@ const STATUTS_VALIDES_BI = [Statuts.valide, Statuts.pdfGenere, Statuts.pretEnvoi
 export default async function BonInterventionClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
+  const isAdmin = (await getCurrentProfile())?.role === "admin";
   const [{ data: site }, { data: bons }] = await Promise.all([
     supabase.from("sites_view").select("id, nom, site, hors_contrat, taux_horaire_regie, forfait_deplacement").eq("id", id).single(),
     supabase
@@ -72,9 +78,9 @@ export default async function BonInterventionClientPage({ params }: { params: Pr
         <p className="text-sm text-slate-500">{[s.nom, s.site].filter(Boolean).join(" — ")} — {lignes.length} bon(s)</p>
       </div>
       <Tableur
-        colonnes={COLONNES}
+        colonnes={isAdmin ? COLONNES : COLONNES_TECHNICIEN}
         lignes={lignes.map((b) => [
-          LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer",
+          ...(isAdmin ? [LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"] : []),
           formaterDate(b.date_intervention),
           labelPole(b.pole),
           b.equipement_nom,
@@ -83,10 +89,23 @@ export default async function BonInterventionClientPage({ params }: { params: Pr
           <Link key="numero" href={`/bi/${b.id}`} className="font-bold text-slate-900 hover:underline">
             {b.numero || "BI (brouillon)"}
           </Link>,
-          montant(b) === null ? "—" : eur(montant(b) ?? 0),
+          isAdmin ? (
+            montant(b) === null ? "—" : eur(montant(b) ?? 0)
+          ) : (
+            <a
+              key="pdf"
+              href={`/bi/${b.id}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+            >
+              <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+              PDF
+            </a>
+          ),
         ])}
         valeurs={lignes.map((b) => [
-          LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer",
+          ...(isAdmin ? [LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"] : []),
           formaterDate(b.date_intervention),
           labelPole(b.pole),
           b.equipement_nom,

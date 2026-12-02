@@ -183,7 +183,7 @@ export function BiDetail({
               Contrôle désenfumage fait pendant cette intervention : la date du site sera mise à jour à la validation.
             </p>
           )}
-          <VueLectureSeule bon={bon} typesEquipement={typesEquipement} modele={modele} />
+          <VueLectureSeule bon={bon} typesEquipement={typesEquipement} modele={modele} avecPrix={isAdmin} />
           {bon.visite_numero !== null && infosVisite && STATUTS_AVEC_PDF.has(bon.statut) && (
             <Section titre={`Visite d'entretien — ${libelleVisite({ numero: bon.visite_numero, total: bon.visite_total, annee: bon.visite_annee, autres: bon.autres_series })}`}>
               <RelevesDeLaVisite equipements={infosVisite.equipements} dejaFaits={infosVisite.dejaFaits} rattaches />
@@ -390,10 +390,12 @@ function VueLectureSeule({
   bon,
   typesEquipement,
   modele,
+  avecPrix,
 }: {
   bon: Bon;
   typesEquipement: TypeEquipementResume[];
   modele: ModeleResume;
+  avecPrix: boolean;
 }) {
   const interventions = interventionsDuBon(bon);
   const multiEquipement = interventions.length > 1;
@@ -512,10 +514,10 @@ function VueLectureSeule({
                     <Ligne
                       key={j}
                       label={p.designation}
-                      valeur={`× ${p.quantite}   Montant ${montantLigne(p) !== null ? eur(montantLigne(p)!) : "—"}`}
+                      valeur={avecPrix ? `× ${p.quantite}   Montant ${montantLigne(p) !== null ? eur(montantLigne(p)!) : "—"}` : `× ${p.quantite}`}
                     />
                   ))}
-                  {totalInter > 0 && <Ligne label="Total HT" valeur={eur(totalInter)} />}
+                  {avecPrix && totalInter > 0 && <Ligne label="Total HT" valeur={eur(totalInter)} />}
                 </div>
               )}
             </Section>
@@ -528,10 +530,10 @@ function VueLectureSeule({
             <Ligne
               key={i}
               label={p.designation}
-              valeur={`× ${p.quantite}   Montant ${montantLigne(p) !== null ? eur(montantLigne(p)!) : "—"}`}
+              valeur={avecPrix ? `× ${p.quantite}   Montant ${montantLigne(p) !== null ? eur(montantLigne(p)!) : "—"}` : `× ${p.quantite}`}
             />
           ))}
-          {total > 0 && <Ligne label="Total HT" valeur={eur(total)} />}
+          {avecPrix && total > 0 && <Ligne label="Total HT" valeur={eur(total)} />}
         </Section>
       )}
 

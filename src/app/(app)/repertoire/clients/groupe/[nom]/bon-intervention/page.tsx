@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/profile";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts, labelPole, sansMontant } from "@/lib/bi/constants";
@@ -18,6 +20,9 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Numéro" },
   { titre: "Montant", droite: true, largeur: "110px" },
 ];
+
+/// Vue technicien : ni classement ni montant, le PDF (sans prix) à la place.
+const COLONNES_TECHNICIEN: ColonneTableur[] = [...COLONNES.slice(1, -1), { titre: "", largeur: "90px" }];
 
 const LABEL_CLASSEMENT: Record<string, string> = {
   facturer: "À facturer",
@@ -40,6 +45,7 @@ export default async function BonInterventionGroupeClientPage({
   const horsContrat = horsContratParam === "1";
 
   const supabase = await createClient();
+  const isAdmin = (await getCurrentProfile())?.role === "admin";
   const { data: sitesData } = await supabase
     .from("sites_view")
     .select("id, site, taux_horaire_regie, forfait_deplacement")
@@ -83,9 +89,9 @@ export default async function BonInterventionGroupeClientPage({
         <p className="text-sm text-slate-500">{nomDecode} — {lignes.length} bon(s)</p>
       </div>
       <Tableur
-        colonnes={COLONNES}
+        colonnes={isAdmin ? COLONNES : COLONNES_TECHNICIEN}
         lignes={lignes.map((b) => [
-          LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer",
+          ...(isAdmin ? [LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"] : []),
           b.site_id ? (siteParId.get(b.site_id)?.site ?? "") : "",
           formaterDate(b.date_intervention),
           labelPole(b.pole),
@@ -95,10 +101,23 @@ export default async function BonInterventionGroupeClientPage({
           <Link key="numero" href={`/bi/${b.id}`} className="font-bold text-slate-900 hover:underline">
             {b.numero || "BI (brouillon)"}
           </Link>,
-          montant(b) === null ? "—" : eur(montant(b) ?? 0),
+          isAdmin ? (
+            montant(b) === null ? "—" : eur(montant(b) ?? 0)
+          ) : (
+            <a
+              key="pdf"
+              href={`/bi/${b.id}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+            >
+              <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+              PDF
+            </a>
+          ),
         ])}
         valeurs={lignes.map((b) => [
-          LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer",
+          ...(isAdmin ? [LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"] : []),
           b.site_id ? (siteParId.get(b.site_id)?.site ?? "") : "",
           formaterDate(b.date_intervention),
           labelPole(b.pole),

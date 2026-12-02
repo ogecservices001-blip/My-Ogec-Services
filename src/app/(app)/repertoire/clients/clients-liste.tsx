@@ -18,12 +18,14 @@ const COLONNES: ColonneTableur[] = [
   { titre: "N° affaire", largeur: "110px" },
 ];
 
+export type SiteListe = Pick<Site, "id" | "nom" | "site" | "n_affaire" | "code_postal" | "commune" | "adresse" | "complement_adresse">;
+
 export function ClientsListe({
   sites,
   horsContrat,
   isAdmin,
 }: {
-  sites: Site[];
+  sites: SiteListe[];
   horsContrat: boolean;
   isAdmin: boolean;
 }) {

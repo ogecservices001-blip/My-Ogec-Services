@@ -6,6 +6,7 @@ import { BiDetail, type InfosVisite } from "./detail";
 import { Poles, Statuts } from "@/lib/bi/constants";
 import { equipementsEntretenus, proposerVisite, visitesDejaValidees } from "@/lib/gmao/visites";
 import { compterFrequences } from "@/lib/planning/series-visite";
+import { bonSansPrix } from "@/lib/bi/sans-prix";
 import { chargerInfosFacturationDevis } from "@/lib/devis/facturation";
 
 export default async function BiDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -98,12 +99,12 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
       incidents={incidents ?? []}
       relevesRattaches={relevesRattaches}
       infosVisite={infosVisite}
-      bon={bon as Tables<"bons_intervention">}
+      bon={profile?.role === "admin" ? (bon as Tables<"bons_intervention">) : bonSansPrix(bon as Tables<"bons_intervention">)}
       techniciensDisponibles={(techniciens ?? []).map((t) => t.name)}
       typesEquipement={typesEquipement ?? []}
       modele={modele ?? null}
       isAdmin={profile?.role === "admin"}
-      tauxSite={site}
+      tauxSite={profile?.role === "admin" ? site : null}
       numeroAffaireSite={site?.n_affaire ?? ""}
       numerosEquipementSite={(equipementsSite ?? []).map((e) => e.numero_equipement).filter(Boolean)}
     />

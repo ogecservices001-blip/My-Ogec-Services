@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/profile";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts } from "@/lib/bi/constants";
@@ -21,6 +22,9 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Mois facturation" },
 ];
 
+/// Vue technicien : ni montant ni facturation.
+const COLONNES_TECHNICIEN = COLONNES.filter((c) => c.titre !== "Montant" && c.titre !== "Mois facturation");
+
 const STATUTS_REALISE_BI = new Set<string>(Object.values(Statuts).filter((s) => s !== Statuts.brouillon));
 
 export default async function DevisGroupeClientPage({
@@ -36,6 +40,7 @@ export default async function DevisGroupeClientPage({
   const horsContrat = horsContratParam === "1";
 
   const supabase = await createClient();
+  const isAdmin = (await getCurrentProfile())?.role === "admin";
   const { data: sitesData } = await supabase
     .from("sites_view")
     .select("id, site")
@@ -119,21 +124,25 @@ export default async function DevisGroupeClientPage({
         <p className="text-sm text-slate-500">{nomDecode} — {lignes.length} devis</p>
       </div>
       <Tableur
-        colonnes={COLONNES}
+        colonnes={isAdmin ? COLONNES : COLONNES_TECHNICIEN}
         lignes={lignes.map((l) => [
           l.statut,
           l.site,
           l.dateDevis,
           l.nature,
-          <Link key="numero" href={l.href} className="font-bold text-slate-900 hover:underline">
-            {l.numero}
-          </Link>,
+          isAdmin ? (
+            <Link key="numero" href={l.href} className="font-bold text-slate-900 hover:underline">
+              {l.numero}
+            </Link>
+          ) : (
+            l.numero
+          ),
           l.libelle,
-          l.montant !== null ? eur(l.montant) : "",
+          ...(isAdmin ? [l.montant !== null ? eur(l.montant) : ""] : []),
           l.dateCommande,
-          l.moisFacturation,
+          ...(isAdmin ? [l.moisFacturation] : []),
         ])}
-        valeurs={lignes.map((l) => [l.statut, l.site, l.dateDevis, l.nature, l.numero, l.libelle, null, l.dateCommande, l.moisFacturation])}
+        valeurs={lignes.map((l) => [l.statut, l.site, l.dateDevis, l.nature, l.numero, l.libelle, ...(isAdmin ? [null] : []), l.dateCommande, ...(isAdmin ? [l.moisFacturation] : [])])}
         vide="Aucun devis pour ce client"
       />
     </div>

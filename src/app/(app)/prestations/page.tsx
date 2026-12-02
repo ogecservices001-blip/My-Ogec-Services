@@ -6,5 +6,7 @@ export default async function PrestationsPage() {
   const profile = await requireProfile();
   const lignes = await chargerLignesPrestations();
 
-  return <PrestationsListe lignes={lignes} isAdmin={profile.role === "admin"} vue="a_realiser" />;
+  const isAdmin = profile.role === "admin";
+
+  return <PrestationsListe lignes={isAdmin ? lignes : lignes.map((l) => ({ ...l, montant: null }))} isAdmin={isAdmin} vue="a_realiser" />;
 }

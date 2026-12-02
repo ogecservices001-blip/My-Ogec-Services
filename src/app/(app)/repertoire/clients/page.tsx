@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
-import type { Site } from "@/lib/types";
-import { ClientsListe } from "./clients-liste";
+import { ClientsListe, type SiteListe } from "./clients-liste";
 
 export default async function ClientsListePage({
   searchParams,
@@ -16,13 +15,13 @@ export default async function ClientsListePage({
 
   const { data } = await supabase
     .from("sites_view")
-    .select("*")
+    .select("id, nom, site, n_affaire, code_postal, commune, adresse, complement_adresse")
     .eq("hors_contrat", horsContrat)
     .order("nom");
 
   return (
     <ClientsListe
-      sites={(data as Site[]) ?? []}
+      sites={(data as SiteListe[]) ?? []}
       horsContrat={horsContrat}
       isAdmin={profile?.role === "admin"}
     />

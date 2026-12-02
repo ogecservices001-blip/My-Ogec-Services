@@ -287,5 +287,7 @@ export const CHAMPS_CONTRAT: ReadonlySet<keyof SiteInput> = new Set<keyof SiteIn
   "duree_contrat",
   "montant_contrat_av",
   "reference_offre_ogs",
+  "freq_entretien_an",
+  "freq_factu_annuelle",
   ...(groupesChampsSite.find((g) => g.titre === "Révision & Indices")?.champs.map((c) => c.cle) ?? []),
 ]);

@@ -45,8 +45,9 @@ const FournisseurExtrait = z.object({
 export type FournisseurExtraitResultat = z.infer<typeof FournisseurExtrait>;
 
 const PROMPT =
-  "Voici un devis ou une facture fournisseur (PDF, photo ou capture d'écran). Extrais toutes les informations " +
-  "disponibles permettant de créer sa fiche dans un répertoire fournisseurs : le nom commercial de la société " +
+  "Voici un document ou une capture d'écran concernant un fournisseur (devis, facture, page web, mentions légales, " +
+  "RIB, signature de mail...). Extrais toutes les informations " +
+  "disponibles permettant de compléter sa fiche dans un répertoire fournisseurs : le nom commercial de la société " +
   "ÉMETTRICE du document (jamais le client destinataire), son activité/spécialité si mentionnée, son site web, " +
   "son adresse complète (adresse, complément, code postal, commune), sa raison sociale légale exacte si elle " +
   "diffère du nom commercial (telle qu'écrite dans les mentions légales en bas de page), sa forme juridique " +

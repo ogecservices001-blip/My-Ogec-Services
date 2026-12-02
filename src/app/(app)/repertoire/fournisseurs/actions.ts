@@ -79,9 +79,9 @@ export async function completerFicheFournisseurDepuisDevis(
   return { ok: true };
 }
 
-/// Lit le devis/facture fournisseur envoyé (PDF/photo) et renvoie les
-/// informations détectées pour pré-remplir le formulaire "Nouveau
-/// fournisseur" — à relire par le bureau, jamais enregistré directement.
+/// Lit une capture ou un document du fournisseur et renvoie les informations
+/// détectées pour remplir la fiche — à relire par le bureau, jamais
+/// enregistré directement.
 export async function analyserFournisseurDepuisDevis(
   formData: FormData,
 ): Promise<{ ok: true; resultat: FournisseurExtraitResultat } | { ok: false; erreur: string }> {
@@ -99,7 +99,9 @@ export async function analyserFournisseurDepuisDevis(
   try {
     const bytes = Buffer.from(await fichier.arrayBuffer());
     const resultat = await extraireFournisseurDepuisDevis({ bytes, mimeType: fichier.type });
-    if (!resultat.nom) return { ok: false, erreur: "Impossible d'identifier le fournisseur sur ce document." };
+    const { interlocuteurs, ...valeurs } = resultat;
+    if (interlocuteurs.length === 0 && Object.values(valeurs).every((v) => !v.trim()))
+      return { ok: false, erreur: "Aucune information de fournisseur trouvée sur ce document." };
     return { ok: true, resultat };
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de la lecture automatique." };

@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Download, Pencil, Upload } from "lucide-react";
 import { Tableur } from "@/components/tableur";
 import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { LIBELLE_ORIGINE, MOIS, type EtatVisite, type LigneVisiteAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { enregistrerPeriodeVisite } from "./actions";
+import { ModaleImportPeriodes } from "./modale-import";
 
 const LIBELLE_ETAT: Record<EtatVisite, string> = { retard: "En retard", ce_mois: "À placer maintenant", a_venir: "À venir", commencee: "Commencée" };
 const STYLE_ETAT: Record<EtatVisite, string> = {
@@ -68,7 +69,8 @@ function ModifierPeriode({ l, onFini }: { l: LigneVisiteAPlanifier; onFini: () =
 
 export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVisiteAPlanifier[]; annee: number; aujourdhui: string }) {
   const [enEdition, setEnEdition] = useState<string | null>(null);
-  const { filtrees, bloc } = useFiltreClientSite(lignes, (l) => ({ client: l.client, site: l.site }), "visites-a-planifier");
+  const [importOuvert, setImportOuvert] = useState(false);
+  const { filtrees, bloc, client, site } = useFiltreClientSite(lignes, (l) => ({ client: l.client, site: l.site }), "visites-a-planifier");
   const cle = (l: LigneVisiteAPlanifier) => `${l.siteId}|${l.total}|${l.numero}`;
   const totalHeures = filtrees.reduce((t, l) => t + Math.max(0, l.heures - l.heuresProgrammees), 0);
   const nb = (e: EtatVisite) => filtrees.filter((l) => l.etat === e).length;
@@ -86,7 +88,22 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
             <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
           </Link>
         </div>
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <a
+            href={`/planning/visites-a-planifier/export?${new URLSearchParams({ annee: String(annee), ...(site ? { site } : client ? { client } : {}) })}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          >
+            <Download className="h-4 w-4" strokeWidth={2.25} /> Exporter
+          </a>
+          <button
+            onClick={() => setImportOuvert(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          >
+            <Upload className="h-4 w-4" strokeWidth={2.25} /> Importer
+          </button>
+        </div>
       </div>
+      {importOuvert && <ModaleImportPeriodes annee={annee} onClose={() => setImportOuvert(false)} />}
       <p className="text-sm text-slate-500">
         {filtrees.length} visite{filtrees.length > 1 ? "s" : ""} à placer · <strong>{h(totalHeures)}</strong> à programmer ·{" "}
         <span className="font-semibold text-red-600">{nb("retard")} en retard</span> ·{" "}

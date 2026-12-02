@@ -71,6 +71,12 @@ export async function calculerRepartitionVisite(supabase: Client, siteId: string
   return (await repartir(supabase, siteId, annee, series)).repartition;
 }
 
+/// Date de passage de chaque équipement d'une intervention (id → date iso).
+export async function datesPassageVisite(supabase: Client, siteId: string, annee: number, series: Serie[]): Promise<Map<string, string>> {
+  const { affectations } = await repartir(supabase, siteId, annee, series);
+  return new Map(affectations.flatMap((a) => a.ids.map((id) => [id, a.date] as const)));
+}
+
 async function repartir(
   supabase: Client,
   siteId: string,

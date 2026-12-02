@@ -49,7 +49,14 @@ export function frequenceFiche(v: unknown): number | undefined {
   return n >= 1 && n <= 12 ? n : undefined;
 }
 
-export async function chargerVisitesAPlanifier(supabase: Client, annee: number, moisCourant: number, anneeCourante: number): Promise<LigneVisiteAPlanifier[]> {
+/// `toutes` : aussi les visites faites ou entièrement programmées (import Excel).
+export async function chargerVisitesAPlanifier(
+  supabase: Client,
+  annee: number,
+  moisCourant: number,
+  anneeCourante: number,
+  toutes = false,
+): Promise<LigneVisiteAPlanifier[]> {
   const [{ data: sites }, equipements, { data: references }, { data: periodes }, { data: creneaux }] = await Promise.all([
     supabase.from("sites_view").select("id, nom, site, n_affaire, date_prise_effet_contrat, freq_entretien_an").eq("hors_contrat", false),
     recupererToutesLesLignes<{ id: string; site_id: string; champs_en_tete: ChampsEnTeteEquipement }>((d, f) =>
@@ -118,15 +125,17 @@ export async function chargerVisitesAPlanifier(supabase: Client, annee: number, 
     }
 
     for (const { numero, total: frequence, heures, concernes, faits } of visitesSite) {
-      if (concernes > 0 && faits >= concernes) continue;
+      if (!toutes && concernes > 0 && faits >= concernes) continue;
 
       const periode = periodeVisite(periodeStockee.get(`${s.id}|${frequence}|${numero}`), moisContrat, frequence, numero);
       if (!periode) continue;
 
       const heuresProgrammees = Math.round((programmees.get(cleSerie({ numero, total: frequence })) ?? 0) * 100) / 100;
-      if (heures > 0 && heuresProgrammees >= heures - 0.01) continue;
-      if (heures <= 0 && concernes > 0) continue;
-      if (concernes === 0 && heuresProgrammees > 0) continue;
+      if (!toutes) {
+        if (heures > 0 && heuresProgrammees >= heures - 0.01) continue;
+        if (heures <= 0 && concernes > 0) continue;
+        if (concernes === 0 && heuresProgrammees > 0) continue;
+      }
 
       const moisRef = annee < anneeCourante ? 13 : annee > anneeCourante ? 0 : moisCourant;
       const etat: EtatVisite =

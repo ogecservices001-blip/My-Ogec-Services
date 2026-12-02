@@ -48,5 +48,5 @@ export function useFiltreClientSite<T>(lignes: T[], cle: (l: T) => { client: str
     </div>
   );
 
-  return { filtrees, bloc, actif: Boolean(client || siteId) };
+  return { filtrees, bloc, actif: Boolean(client || siteId), client, site: siteId };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
+import { ListeRecherche } from "@/components/liste-recherche";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
@@ -38,20 +39,46 @@ type FiltreType = "" | "affaire" | "consommables";
 export function CommandesFournisseurListe({ commandes }: { commandes: CommandeResume[] }) {
   const [recherche, setRecherche] = useState("");
   const [type, setType] = useState<FiltreType>("");
-  const { filtrees: duClient, bloc } = useFiltreClientSite(commandes, (c) => ({ client: c.client, site: c.siteNom }), "commandes");
+  const [fournisseur, setFournisseur] = useState("");
+  const optionsFournisseurs = useMemo(
+    () =>
+      [...new Set(commandes.map((c) => c.fournisseurNom).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "fr"))
+        .map((nom) => ({ valeur: nom, label: nom })),
+    [commandes],
+  );
+  const { filtrees: duClient, bloc } = useFiltreClientSite(
+    commandes,
+    (c) => ({ client: c.client, site: c.siteNom }),
+    "commandes",
+    <>
+      <label htmlFor="commandes-fournisseur" className="mb-1 block text-xs font-medium text-slate-600">
+        Fournisseur
+      </label>
+      <ListeRecherche
+        id="commandes-fournisseur"
+        options={optionsFournisseurs}
+        valeur={fournisseur}
+        onChange={setFournisseur}
+        placeholder="Tape pour chercher un fournisseur"
+        vide="Aucun fournisseur trouvé"
+      />
+    </>,
+  );
 
   const filtres = useMemo(
     () =>
       duClient.filter((c) => {
         if (type === "affaire" && c.consommables) return false;
         if (type === "consommables" && !c.consommables) return false;
+        if (fournisseur && c.fournisseurNom !== fournisseur) return false;
         const cible = recherche.toLowerCase();
         return (
           c.numero.toLowerCase().includes(cible) ||
           c.fournisseurNom.toLowerCase().includes(cible)
         );
       }),
-    [duClient, recherche, type],
+    [duClient, recherche, type, fournisseur],
   );
   const totalTtc = filtres.reduce((s, c) => s + calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva).ttc, 0);
 

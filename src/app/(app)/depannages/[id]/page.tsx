@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { adressesDemande } from "@/lib/depannage/adresses";
 import Link from "next/link";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, Pencil, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdminOuAccueil } from "@/lib/auth";
 import { FilAjouter } from "@/components/fil-extra-context";
@@ -150,6 +150,16 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
             {[demande.client_nom, demande.client_site].filter(Boolean).join(" — ")}
           </p>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+        {demande.statut !== "traitee" && (
+          <Link
+            href={`/depannages/${demande.id}/modifier`}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+          >
+            <Pencil className="h-4 w-4" strokeWidth={2} />
+            Modifier
+          </Link>
+        )}
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
             demande.statut === "traitee" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
@@ -157,6 +167,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
         >
           {demande.statut === "traitee" ? "Traité" : "Nouveau"}
         </span>
+        </div>
       </div>
 
       {bon && (

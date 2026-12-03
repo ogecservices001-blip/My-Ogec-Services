@@ -205,10 +205,10 @@ export function DepannagesListe({
                     Je le prends
                   </button>
                 )}
-                {isAdmin && !intervenant && (
+                {isAdmin && (
                   <Link
                     href={`/depannages/${d.id}/modifier`}
-                    title="Assigner un technicien et une date"
+                    title={intervenant ? "Modifier (date, technicien…)" : "Assigner un technicien et une date"}
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 text-slate-600 transition hover:bg-slate-50"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={2} />

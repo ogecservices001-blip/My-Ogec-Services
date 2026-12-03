@@ -217,7 +217,7 @@ export async function modifierDepannage(
 
   const { data: existante, error: errExistante } = await supabase
     .from("demandes_depannage")
-    .select("numero, intervenant_id")
+    .select("numero, intervenant_id, date_intervention_prevue")
     .eq("id", id)
     .single();
   if (errExistante || !existante) return { ok: false, erreur: "Dépannage introuvable." };
@@ -272,6 +272,31 @@ export async function modifierDepannage(
       date: dateInterventionPrevue,
       message,
     });
+  }
+  // Le technicien qui l'avait est prévenu automatiquement d'un report ou d'un retrait.
+  const ancien = existante.intervenant_id;
+  const lieu = [site.nom, site.site].filter(Boolean).join(" — ");
+  if (ancien && ancien !== intervenantId) {
+    after(() =>
+      notifierProfil(ancien, {
+        titre: `Dépannage N°${existante.numero} retiré de ton planning`,
+        texte: `${lieu}
+${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus assigné pour l'instant"}`,
+        url: "/",
+        tag: `depannage-${existante.numero}`,
+      }),
+    );
+  } else if (ancien && (existante.date_intervention_prevue ?? "") !== dateInterventionPrevue) {
+    after(() =>
+      notifierProfil(ancien, {
+        titre: dateInterventionPrevue
+          ? `Dépannage N°${existante.numero} reporté au ${dateInterventionPrevue.split("-").reverse().join("/")}`
+          : `Dépannage N°${existante.numero} : date à redéfinir`,
+        texte: lieu,
+        url: "/",
+        tag: `depannage-${existante.numero}`,
+      }),
+    );
   }
 
   if (envoyerEmail && email) {

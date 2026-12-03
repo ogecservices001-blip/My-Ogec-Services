@@ -117,6 +117,41 @@ function champTexte(champs: ChampsEnTeteEquipement, cle: string): string {
   return typeof v === "string" ? v : "";
 }
 
+function valeurChamp(champs: ChampsEnTeteEquipement, cle: string): string {
+  const v = champs[cle];
+  return typeof v === "number" ? String(v) : champTexte(champs, cle).trim();
+}
+
+function deuxValeurs(a: string, b: string): string {
+  if (a && b && a !== b) return `${a} / ${b}`;
+  return a || b;
+}
+
+function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
+  const c = equipement.champs_en_tete ?? {};
+  const type = ["typeEquipement1", "typeEquipement2", "typeEquipement3"]
+    .map((cle) => valeurChamp(c, cle))
+    .filter(Boolean)
+    .join(" - ");
+  const puissance = valeurChamp(c, "puissance");
+  const marque = valeurChamp(c, "marque");
+  const reference = deuxValeurs(valeurChamp(c, "referenceUInt"), valeurChamp(c, "referenceUExt"));
+  const serie = deuxValeurs(valeurChamp(c, "numSerieUInt"), valeurChamp(c, "numSerieUExt"));
+  const lignes = [
+    equipement.localisation && `Localisation : ${equipement.localisation}`,
+    [type && `Type : ${type}`, puissance && `Puissance : ${puissance}`].filter(Boolean).join(" · "),
+    [marque && `Marque : ${marque}`, reference && `Réf. : ${reference}`, serie && `N° série : ${serie}`].filter(Boolean).join(" · "),
+  ].filter(Boolean);
+  if (lignes.length === 0) return null;
+  return (
+    <div className="mt-1.5 space-y-0.5 text-xs font-semibold text-teal-700">
+      {lignes.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+    </div>
+  );
+}
+
 /// Pages d'un devis à plusieurs pavés (ou à plusieurs natures), une par pavé
 /// dans l'ordre du devis ; null pour un devis à un seul pavé.
 function pagesDuDevis(d: { nature: string; paves: unknown }): PaveDevis[] | null {
@@ -1701,9 +1736,7 @@ export function BiWizard({
               <div id="wizard-equipement">
                 <SelectEquipement equipements={equipementsSite} value={equipementId} onChange={setEquipementId} disabled={chargementSite} />
               </div>
-              {equipement?.localisation && (
-                <p className="mt-1.5 text-xs font-semibold text-teal-700">Localisation : {equipement.localisation}</p>
-              )}
+              {equipement && <InfosEquipement equipement={equipement} />}
               {equipement && (
                 <div className="mt-2">
                   <RepereCerfa
@@ -1853,9 +1886,7 @@ export function BiWizard({
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <label className="mb-1 block text-xs font-medium text-slate-600">Équipement (optionnel)</label>
               <SelectEquipement equipements={equipementsSite} value={equipementId} onChange={setEquipementId} disabled={chargementSite} />
-              {equipement?.localisation && (
-                <p className="mt-1.5 text-xs font-semibold text-teal-700">Localisation : {equipement.localisation}</p>
-              )}
+              {equipement && <InfosEquipement equipement={equipement} />}
               {equipement && (
                 <div className="mt-2">
                   <RepereCerfa

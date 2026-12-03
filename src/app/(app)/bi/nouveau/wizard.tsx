@@ -122,11 +122,6 @@ function valeurChamp(champs: ChampsEnTeteEquipement, cle: string): string {
   return typeof v === "number" ? String(v) : champTexte(champs, cle).trim();
 }
 
-function deuxValeurs(a: string, b: string): string {
-  if (a && b && a !== b) return `${a} / ${b}`;
-  return a || b;
-}
-
 function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
   const c = equipement.champs_en_tete ?? {};
   const type = ["typeEquipement1", "typeEquipement2", "typeEquipement3"]
@@ -134,7 +129,11 @@ function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
     .filter(Boolean)
     .join(" - ");
   const marque = valeurChamp(c, "marque");
-  const reference = deuxValeurs(valeurChamp(c, "referenceUInt"), valeurChamp(c, "referenceUExt"));
+  const refInt = valeurChamp(c, "referenceUInt");
+  const refExt = valeurChamp(c, "referenceUExt");
+  const reference = refInt || refExt
+    ? `Réf. int. : ${refInt || "non renseigné"} · ext. : ${refExt || "non renseigné"}`
+    : "";
   const serieInt = valeurChamp(c, "numSerieUInt");
   const serieExt = valeurChamp(c, "numSerieUExt");
   const serie = serieInt || serieExt
@@ -143,7 +142,8 @@ function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
   const lignes = [
     equipement.localisation && `Localisation : ${equipement.localisation}`,
     type && `Type : ${type}`,
-    [marque && `Marque : ${marque}`, reference && `Réf. : ${reference}`].filter(Boolean).join(" · "),
+    marque && `Marque : ${marque}`,
+    reference,
     serie,
   ].filter(Boolean);
   if (lignes.length === 0) return null;

@@ -1,10 +1,10 @@
-import { requireProfile } from "@/lib/auth";
+import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ModalEcran } from "@/components/modal-ecran";
 import { NouveauDepannageForm } from "./nouveau-form";
 
 export default async function NouveauDepannagePage() {
-  const profile = await requireProfile();
+  const profile = await requireAdminOuAccueil();
   const supabase = await createClient();
 
   const [{ data: sites }, { data: techniciens }] = await Promise.all([

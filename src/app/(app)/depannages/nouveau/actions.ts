@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { notifierProfil } from "@/lib/notifications/push";
 import { createClient } from "@/lib/supabase/server";
-import { requireProfile } from "@/lib/auth";
+import { requireAdmin, requireProfile } from "@/lib/auth";
 import { prochainChrono } from "@/lib/gmao/chrono";
 import { adressesDemande, assemblerAdresses } from "@/lib/depannage/adresses";
 import { envoyerConfirmationDepannage } from "@/lib/gmao/depannage-confirmation-email";
@@ -68,7 +68,7 @@ export async function creerDepannage(
   _prevState: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  await requireProfile();
+  await requireAdmin();
 
   const siteId = String(formData.get("site_id") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
@@ -196,7 +196,7 @@ export async function modifierDepannage(
   _prevState: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  await requireProfile();
+  await requireAdmin();
 
   const siteId = String(formData.get("site_id") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();

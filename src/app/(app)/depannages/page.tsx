@@ -45,6 +45,7 @@ export default async function DepannagesPage() {
       vue="en_cours"
       devisEnCours={devisEnCours}
       brouillonBiParDepannageId={brouillonBiParDepannageId}
+      moiId={profile?.id}
     />
   );
 }

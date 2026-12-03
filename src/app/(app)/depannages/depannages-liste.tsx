@@ -4,12 +4,12 @@ import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Download, MessageCircle, Mail, X, Wrench, Pencil } from "lucide-react";
+import { Download, MessageCircle, Mail, X, Wrench, Pencil, Hand } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
 import { adressesDemande } from "@/lib/depannage/adresses";
-import { envoyerConfirmation, marquerWhatsappEnvoye } from "./actions";
+import { envoyerConfirmation, marquerWhatsappEnvoye, prendreDepannage } from "./actions";
 import type { DevisEnCours } from "@/lib/devis/en-cours";
 import { LABEL_STATUT_DEVIS } from "@/app/(app)/devis/statut";
 import { telInternational } from "@/lib/format";
@@ -78,6 +78,7 @@ export function DepannagesListe({
   vue,
   devisEnCours,
   brouillonBiParDepannageId = {},
+  moiId,
 }: {
   demandes: Tables<"demandes_depannage">[];
   techniciensParId: TechniciensParId;
@@ -86,6 +87,8 @@ export function DepannagesListe({
   vue: "en_cours" | "traitees";
   devisEnCours: Record<string, DevisEnCours[]>;
   brouillonBiParDepannageId?: Record<string, string>;
+  /// Technicien connecté : peut reprendre un dépannage d'un collègue.
+  moiId?: string;
 }) {
   const enCours = demandes.filter((d) => d.statut !== "traitee");
   const traitees = demandes.filter((d) => d.statut === "traitee");
@@ -94,6 +97,16 @@ export function DepannagesListe({
   const demandeModale = demandes.find((d) => d.id === modaleId);
   const router = useRouter();
   const [, startTransitionWhatsapp] = useTransition();
+
+  const [prise, startPrise] = useTransition();
+  function prendre(id: string, collegue?: string) {
+    if (collegue && !window.confirm(`Reprendre ce dépannage à ${collegue} ? Il sera prévenu.`)) return;
+    startPrise(async () => {
+      const r = await prendreDepannage(id);
+      if (!r.ok) window.alert(r.erreur);
+      router.refresh();
+    });
+  }
 
   function ouvrirWhatsapp(id: string, lien: string) {
     window.open(lien, "_blank", "noopener,noreferrer");
@@ -181,7 +194,18 @@ export function DepannagesListe({
               intervenant?.name ?? "",
               d.date_intervention_prevue ? formaterDate(d.date_intervention_prevue) : "",
               <div key="actions" className="flex flex-wrap items-center justify-end gap-1.5">
-                {!intervenant && (
+                {!isAdmin && moiId && d.intervenant_id !== moiId && (
+                  <button
+                    onClick={() => prendre(d.id, intervenant?.name)}
+                    disabled={prise}
+                    title={intervenant ? `Reprendre ce dépannage (assigné à ${intervenant.name})` : "Prendre ce dépannage"}
+                    className="flex h-7 items-center gap-1 rounded-lg border border-red-300 px-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    <Hand className="h-3.5 w-3.5" strokeWidth={2} />
+                    Je le prends
+                  </button>
+                )}
+                {isAdmin && !intervenant && (
                   <Link
                     href={`/depannages/${d.id}/modifier`}
                     title="Assigner un technicien et une date"

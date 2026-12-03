@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { requireProfile } from "@/lib/auth";
+import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ModalEcran } from "@/components/modal-ecran";
 import { NouveauDepannageForm } from "../../nouveau/nouveau-form";
 
 export default async function ModifierDepannagePage({ params }: { params: Promise<{ id: string }> }) {
-  const profile = await requireProfile();
+  const profile = await requireAdminOuAccueil();
   const { id } = await params;
   const supabase = await createClient();
 

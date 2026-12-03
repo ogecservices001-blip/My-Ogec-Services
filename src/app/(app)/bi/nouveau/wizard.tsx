@@ -133,14 +133,18 @@ function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
     .map((cle) => valeurChamp(c, cle))
     .filter(Boolean)
     .join(" - ");
-  const puissance = valeurChamp(c, "puissance");
   const marque = valeurChamp(c, "marque");
   const reference = deuxValeurs(valeurChamp(c, "referenceUInt"), valeurChamp(c, "referenceUExt"));
-  const serie = deuxValeurs(valeurChamp(c, "numSerieUInt"), valeurChamp(c, "numSerieUExt"));
+  const serieInt = valeurChamp(c, "numSerieUInt");
+  const serieExt = valeurChamp(c, "numSerieUExt");
+  const serie = serieInt || serieExt
+    ? `N° série int. : ${serieInt || "non renseigné"} · ext. : ${serieExt || "non renseigné"}`
+    : "";
   const lignes = [
     equipement.localisation && `Localisation : ${equipement.localisation}`,
-    [type && `Type : ${type}`, puissance && `Puissance : ${puissance}`].filter(Boolean).join(" · "),
-    [marque && `Marque : ${marque}`, reference && `Réf. : ${reference}`, serie && `N° série : ${serie}`].filter(Boolean).join(" · "),
+    type && `Type : ${type}`,
+    [marque && `Marque : ${marque}`, reference && `Réf. : ${reference}`].filter(Boolean).join(" · "),
+    serie,
   ].filter(Boolean);
   if (lignes.length === 0) return null;
   return (

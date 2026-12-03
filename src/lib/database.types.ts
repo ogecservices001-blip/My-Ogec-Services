@@ -294,6 +294,8 @@ export type Database = {
           equipement_nom: string
           equipement_numero: string
           etat_equipement: NonNullable<Json>
+          facture_le: string | null
+          facture_numero: string
           heure_debut: string
           heure_fin: string
           history: NonNullable<Json>
@@ -368,6 +370,8 @@ export type Database = {
           equipement_nom?: string
           equipement_numero?: string
           etat_equipement?: NonNullable<Json>
+          facture_le?: string | null
+          facture_numero?: string
           heure_debut?: string
           heure_fin?: string
           history?: NonNullable<Json>
@@ -441,6 +445,8 @@ export type Database = {
           equipement_nom?: string
           equipement_numero?: string
           etat_equipement?: NonNullable<Json>
+          facture_le?: string | null
+          facture_numero?: string
           heure_debut?: string
           heure_fin?: string
           history?: NonNullable<Json>
@@ -1289,6 +1295,8 @@ export type Database = {
           equipement_id: string | null
           equipements_supplementaires: string[]
           facturable_par_bi: string
+          facture_le: string | null
+          facture_numero: string
           heures_prevues: number | null
           id: string
           indice_revision: string
@@ -1337,6 +1345,8 @@ export type Database = {
           equipement_id?: string | null
           equipements_supplementaires?: string[]
           facturable_par_bi?: string
+          facture_le?: string | null
+          facture_numero?: string
           heures_prevues?: number | null
           id?: string
           indice_revision?: string
@@ -1384,6 +1394,8 @@ export type Database = {
           equipement_id?: string | null
           equipements_supplementaires?: string[]
           facturable_par_bi?: string
+          facture_le?: string | null
+          facture_numero?: string
           heures_prevues?: number | null
           id?: string
           indice_revision?: string

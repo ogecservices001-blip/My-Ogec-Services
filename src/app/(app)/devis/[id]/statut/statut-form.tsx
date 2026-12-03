@@ -144,6 +144,7 @@ export function StatutDevisForm({
       commande: Boolean(devis.date_commande_client),
       realise,
       facturable: Boolean(devis.mois_facturation),
+      facture: Boolean(devis.facture_numero),
       perdu: Boolean(devis.perdu_le),
     })
   ];

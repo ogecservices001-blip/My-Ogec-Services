@@ -39,6 +39,8 @@ export type LigneCa = {
   site: string;
   libelle: string;
   montant: number;
+  factureNumero: string;
+  factureLe: string;
 };
 
 const MOIS = /^(\d{2})-(\d{4})$/;
@@ -52,12 +54,12 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
   const [{ data: devis }, { data: bons }, { data: sites }] = await Promise.all([
     supabase
       .from("devis")
-      .select("id, numero, site_id, libelle, montant, mois_facturation, annule")
+      .select("id, numero, site_id, libelle, montant, mois_facturation, annule, facture_numero, facture_le")
       .neq("mois_facturation", "")
       .eq("annule", false),
     supabase
       .from("bons_intervention")
-      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires")
+      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, facture_numero, facture_le")
       .in("statut", STATUTS_BI_VALIDES)
       .eq("classement", "facturer")
       .neq("mois_facturation", "")
@@ -80,6 +82,8 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       site: s?.site ?? "",
       libelle: d.libelle ?? "",
       montant: Number(d.montant ?? 0),
+      factureNumero: d.facture_numero ?? "",
+      factureLe: d.facture_le ?? "",
     });
   }
   for (const b of bons ?? []) {
@@ -97,6 +101,8 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       site: b.site,
       libelle: b.equipement_nom || (b.compte_rendu ?? "").split("\n")[0].slice(0, 80),
       montant,
+      factureNumero: b.facture_numero ?? "",
+      factureLe: b.facture_le ?? "",
     });
   }
   return lignes;

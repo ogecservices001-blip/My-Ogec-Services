@@ -47,6 +47,7 @@ export default async function DevisChronoPage() {
         // même règle que Prestation sur commande.
         realise: devisRealises.has(d.id) || Boolean(d.bi_reference_historique),
         facturable: Boolean(d.mois_facturation),
+        facture: Boolean(d.facture_numero),
         annule: d.annule,
         perdu: Boolean(d.perdu_le),
         motifPerte: d.motif_perte,

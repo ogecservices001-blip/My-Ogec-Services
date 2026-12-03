@@ -6,6 +6,7 @@ import {
   FileCheck,
   FileSignature,
   Flag,
+  Receipt,
   ShoppingCart,
   Users,
   type LucideIcon,
@@ -165,7 +166,17 @@ export function construireModules(isAdmin: boolean): Module[] {
               { nom: "Devis en cours", href: "/devis/en-cours" },
               { nom: "Devis à établir", href: "/devis/a-etablir" },
               { nom: "Référentiel PU", href: "/devis/referentiel-pu" },
-              { nom: "CA facturable", href: "/devis/ca-facturable" },
+            ],
+          },
+          {
+            nom: "À facturer",
+            actif: true,
+            icone: Receipt,
+            couleur: "bg-emerald-100 text-emerald-600",
+            sousMenus: [
+              { nom: "À facturer", href: "/facturation" },
+              { nom: "Facturés", href: "/facturation/factures" },
+              { nom: "CA facturable", href: "/facturation/ca-facturable" },
             ],
           },
           {

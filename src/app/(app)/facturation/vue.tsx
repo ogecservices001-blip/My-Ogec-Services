@@ -1,0 +1,208 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Tableur, type ColonneTableur } from "@/components/tableur";
+import { useFiltreClientSite } from "@/components/filtre-client-site";
+import { useChampManquant } from "@/components/champ-manquant";
+import { cleMois, type LigneCa } from "@/lib/facturation/ca-facturable";
+import { formaterDate } from "@/lib/format";
+import { annulerFacture, marquerFacture } from "./actions";
+
+const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+
+const libelleType = (l: LigneCa) => (l.type === "devis" ? "Devis" : "BI hors devis");
+
+export function VueFacturation({
+  lignes: toutes,
+  mode,
+  aujourdhui,
+}: {
+  lignes: LigneCa[];
+  mode: "a-facturer" | "factures";
+  aujourdhui: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const { signaler, fenetre } = useChampManquant();
+  const [enSaisie, setEnSaisie] = useState<LigneCa | null>(null);
+  const [numero, setNumero] = useState("");
+  const [date, setDate] = useState(aujourdhui);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const triees = useMemo(
+    () =>
+      toutes
+        .slice()
+        .sort((a, b) =>
+          mode === "a-facturer"
+            ? cleMois(a.mois).localeCompare(cleMois(b.mois)) || a.numero.localeCompare(b.numero)
+            : b.factureLe.localeCompare(a.factureLe) || b.factureNumero.localeCompare(a.factureNumero),
+        ),
+    [toutes, mode],
+  );
+  const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client, site: l.site }), `facturation-${mode}`);
+  const total = lignes.reduce((t, l) => t + l.montant, 0);
+
+  function ouvrir(l: LigneCa) {
+    setEnSaisie(l);
+    setNumero("");
+    setDate(aujourdhui);
+    setErreur(null);
+  }
+
+  function valider() {
+    if (!enSaisie) return;
+    if (!numero.trim()) return signaler("Saisis le n° de facture", "facture-numero");
+    if (!date) return signaler("Saisis la date de la facture", "facture-date");
+    const l = enSaisie;
+    startTransition(async () => {
+      const r = await marquerFacture(l.type, l.id, numero, date);
+      if (!r.ok) return setErreur(r.erreur);
+      setEnSaisie(null);
+      router.refresh();
+    });
+  }
+
+  function remettre(l: LigneCa) {
+    if (!window.confirm(`Remettre ${l.numero} dans « À facturer » ? Le n° de facture ${l.factureNumero} sera retiré.`)) return;
+    startTransition(async () => {
+      const r = await annulerFacture(l.type, l.id);
+      if (!r.ok) return setErreur(r.erreur);
+      router.refresh();
+    });
+  }
+
+  const colonnes: ColonneTableur[] = [
+    { titre: "Type", largeur: "9%" },
+    { titre: "Mois facturation", largeur: "9%" },
+    { titre: "N°", largeur: "13%" },
+    { titre: "Client", largeur: "14%" },
+    { titre: "Site", largeur: "13%" },
+    { titre: "Libellé", largeur: mode === "factures" ? "16%" : "26%", retourLigne: true },
+    { titre: "Montant HT", largeur: "9%", droite: true },
+    ...(mode === "factures"
+      ? [
+          { titre: "N° facture", largeur: "9%" },
+          { titre: "Date facture", largeur: "8%" },
+        ]
+      : []),
+    { titre: "", largeur: "7%" },
+  ];
+
+  return (
+    <div>
+      {fenetre}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">{mode === "a-facturer" ? "À facturer" : "Facturés"}</h1>
+          <p className="text-sm text-slate-500">
+            {mode === "a-facturer"
+              ? "Devis passés « Facturable » et BI hors devis classés « À facturer », pas encore facturés."
+              : "Devis et BI dont la facture a été faite."}
+          </p>
+        </div>
+        <p className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-sm">
+          {lignes.length} ligne{lignes.length > 1 ? "s" : ""} · {eur(total)} HT
+        </p>
+      </div>
+      {bloc}
+      {erreur && !enSaisie && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      <Tableur
+        colonnes={colonnes}
+        lignes={lignes.map((l) => [
+          <span
+            key="type"
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
+          >
+            {libelleType(l)}
+          </span>,
+          l.mois,
+          <Link key="numero" href={l.href} className="font-bold text-slate-900 hover:underline">
+            {l.numero}
+          </Link>,
+          l.client,
+          l.site,
+          l.libelle,
+          eur(l.montant),
+          ...(mode === "factures" ? [l.factureNumero, formaterDate(l.factureLe)] : []),
+          mode === "a-facturer" ? (
+            <button
+              key="action"
+              onClick={() => ouvrir(l)}
+              className="rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+            >
+              Facturé
+            </button>
+          ) : (
+            <button
+              key="action"
+              onClick={() => remettre(l)}
+              disabled={pending}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Annuler
+            </button>
+          ),
+        ])}
+        valeurs={lignes.map((l) => [
+          libelleType(l),
+          l.mois,
+          l.numero,
+          l.client,
+          l.site,
+          l.libelle,
+          undefined,
+          ...(mode === "factures" ? [l.factureNumero, formaterDate(l.factureLe)] : []),
+          undefined,
+        ])}
+        vide={mode === "a-facturer" ? "Rien à facturer" : "Aucune facture enregistrée"}
+      />
+
+      {enSaisie && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 sm:items-center" onClick={() => !pending && setEnSaisie(null)}>
+          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <p className="text-lg font-bold text-slate-900">Facture faite</p>
+            <p className="mb-4 text-sm text-slate-500">
+              {libelleType(enSaisie)} {enSaisie.numero} · {[enSaisie.client, enSaisie.site].filter(Boolean).join(" — ")} · {eur(enSaisie.montant)} HT
+            </p>
+            <label className="mb-1 block text-xs font-medium text-slate-600">N° de facture</label>
+            <input
+              id="facture-numero"
+              value={numero}
+              onChange={(e) => setNumero(e.target.value)}
+              autoFocus
+              className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+            <label className="mb-1 block text-xs font-medium text-slate-600">Date de la facture</label>
+            <input
+              id="facture-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+            {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setEnSaisie(null)}
+                disabled={pending}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={valider}
+                disabled={pending}
+                className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+              >
+                {pending ? "Enregistrement..." : "Enregistrer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

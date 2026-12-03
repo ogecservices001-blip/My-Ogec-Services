@@ -524,7 +524,7 @@ function TuileCaMois({ lignes, mois }: { lignes: Awaited<ReturnType<typeof charg
           BI hors devis : <span className="font-semibold text-slate-800">{eur0(somme("bi"))}</span>
         </p>
       </div>
-      <Link href="/devis/ca-facturable" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
+      <Link href="/facturation/ca-facturable" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
         Détail par mois
       </Link>
     </section>

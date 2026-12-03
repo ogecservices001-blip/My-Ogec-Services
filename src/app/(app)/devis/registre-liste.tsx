@@ -15,6 +15,7 @@ export type DevisRegistreLigne = {
   commande: boolean;
   realise: boolean;
   facturable: boolean;
+  facture: boolean;
   annule: boolean;
   perdu: boolean;
   motifPerte: string;

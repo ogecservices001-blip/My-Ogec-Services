@@ -156,7 +156,8 @@ export function NouveauDevisForm({
       : { ...coutRevientDefaut(), ...(brouillon?.coutRevient ?? {}), r2TauxHoraire: String(tauxReferentiel.taux) },
   );
   const tauxFige = Boolean(brouillon?.coutRevient?.r2TauxHoraire);
-  const [feuilleDeVenteOuverte, setFeuilleDeVenteOuverte] = useState(true);
+  // Repliée pour laisser la place aux articles ; rouverte si « Calcul » manque.
+  const [feuilleDeVenteOuverte, setFeuilleDeVenteOuverte] = useState(false);
   const [remise, setRemise] = useState<RemiseDevis>(brouillon?.remise ?? remiseVide());
   const [delai, setDelai] = useState(delaiAppro(brouillon?.delaiApprovisionnement));
   const [confirmationDelai, setConfirmationDelai] = useState(false);
@@ -239,6 +240,10 @@ export function NouveauDevisForm({
       if (!p.lignes.some((l) => l.designation.trim())) return [`Ajoute au moins une ligne d'article${ou}`, `pave-${p.cle}-ligne-0`];
     }
     if (remise.type && !remiseActive(remise)) return ["Saisis la valeur de la remise, ou décoche la remise", "devis-remise-valeur"];
+    if ([coutRevient.r3Deplacement, coutRevient.r3Encadrement, coutRevient.r3GarantieSav, coutRevient.r4Encadrement].every((v) => !String(v ?? "").trim())) {
+      setFeuilleDeVenteOuverte(true);
+      return ["Clique sur « Calcul » dans la Feuille de vente (R3 — Chantier)", "devis-calcul"];
+    }
     return null;
   }
 
@@ -454,6 +459,7 @@ export function NouveauDevisForm({
               titre="R3 — Chantier"
               action={
                 <button
+                  id="devis-calcul"
                   type="button"
                   onClick={calculerChampsR3R4}
                   className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-red-700"
@@ -781,7 +787,7 @@ function BlocPave({
 
       <div>
         <label className={ETIQUETTE}>Libellé du devis *</label>
-        <textarea id={`pave-${pave.cle}-libelle`} value={pave.libelle} onChange={(e) => onChange({ libelle: e.target.value })} rows={3} className={CHAMP} />
+        <input id={`pave-${pave.cle}-libelle`} value={pave.libelle} onChange={(e) => onChange({ libelle: e.target.value })} className={CHAMP} />
       </div>
 
       <div>

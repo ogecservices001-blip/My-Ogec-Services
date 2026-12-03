@@ -34,7 +34,7 @@ export default async function NouveauDevisPage({
   const tauxReferentiel = tauxHoraireDepuisArticles(articles);
   if (revision) {
     return (
-      <ModalEcran titre={`Réviser le devis ${revision.numero}`} hrefFermer={`/devis/${revision.id}/statut`} large>
+      <ModalEcran titre={`Réviser le devis ${revision.numero}`} hrefFermer={`/devis/${revision.id}/statut`} large enLigne>
         <NouveauDevisForm
           sites={(sites ?? []).map((s) => ({ id: s.id, nom: s.nom, site: s.site, n_affaire: s.n_affaire, horsContrat: s.hors_contrat }))}
           natures={Object.entries(NATURES_DEVIS_SELECTIONNABLES).map(([valeur, label]) => ({ valeur, label }))}
@@ -61,7 +61,7 @@ export default async function NouveauDevisPage({
     : null;
 
   return (
-    <ModalEcran titre={brouillon ? "Reprendre le devis en cours" : "Nouveau devis"} hrefFermer="/devis" large>
+    <ModalEcran titre={brouillon ? "Reprendre le devis en cours" : "Nouveau devis"} hrefFermer="/devis" large enLigne>
       <NouveauDevisForm
         sites={(sites ?? []).map((s) => ({ id: s.id, nom: s.nom, site: s.site, n_affaire: s.n_affaire, horsContrat: s.hors_contrat }))}
         natures={Object.entries(NATURES_DEVIS_SELECTIONNABLES).map(([valeur, label]) => ({ valeur, label }))}

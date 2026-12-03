@@ -19,11 +19,14 @@ import { ArrowLeft } from "lucide-react";
 export function ModalEcran({
   titre,
   hrefFermer,
+  enLigne,
   children,
 }: {
   titre: string;
   hrefFermer: string;
   large?: boolean;
+  /// Titre sur la même ligne que « Retour », pour gagner de la hauteur.
+  enLigne?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -35,18 +38,20 @@ export function ModalEcran({
 
   return (
     <div>
+      <div className={enLigne ? "mb-4 flex flex-wrap items-center gap-4" : undefined}>
       <Link
         href={hrefFermer}
         onClick={(e) => {
           e.preventDefault();
           fermer();
         }}
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        className={`${enLigne ? "" : "mb-4 "}inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900`}
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour
       </Link>
-      <h1 className="mb-5 text-2xl font-bold tracking-tight text-slate-900">{titre}</h1>
+      <h1 className={enLigne ? "text-xl font-bold tracking-tight text-slate-900" : "mb-5 text-2xl font-bold tracking-tight text-slate-900"}>{titre}</h1>
+      </div>
       {children}
     </div>
   );

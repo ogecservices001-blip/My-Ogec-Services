@@ -57,6 +57,9 @@ export type CoutRevient = {
 };
 
 /// Mêmes valeurs par défaut que le classeur source.
+/// Marge brute cible fixée par le bureau, la même pour tous les devis.
+export const MARGE_BRUTE_PCT = "15";
+
 export function coutRevientDefaut(): CoutRevient {
   return {
     r1SousTraitance: "",
@@ -85,7 +88,7 @@ export function coutRevientDefaut(): CoutRevient {
     r5AssurancesPct: "0.5",
     r5FraisCommerciauxPct: "2.5",
     r5DecennalePct: "2.5",
-    margeCiblePct: "20",
+    margeCiblePct: MARGE_BRUTE_PCT,
   };
 }
 

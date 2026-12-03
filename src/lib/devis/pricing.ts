@@ -57,7 +57,7 @@ export type CoutRevient = {
 };
 
 /// Mêmes valeurs par défaut que le classeur source.
-/// Marge brute cible fixée par le bureau, la même pour tous les devis.
+/// Marge brute cible proposée sur un nouveau devis (modifiable).
 export const MARGE_BRUTE_PCT = "15";
 
 export function coutRevientDefaut(): CoutRevient {

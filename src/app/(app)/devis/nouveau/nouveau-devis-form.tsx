@@ -10,7 +10,6 @@ import { creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviser
 import {
   ligneDevisVide,
   coutRevientDefaut,
-  MARGE_BRUTE_PCT,
   calculerPrixRevient,
   prixUniteLigne,
   montantLigneDevis,
@@ -153,8 +152,8 @@ export function NouveauDevisForm({
 
   const [coutRevient, setCoutRevient] = useState<CoutRevient>(
     brouillon?.coutRevient?.r2TauxHoraire
-      ? { ...brouillon.coutRevient, margeCiblePct: MARGE_BRUTE_PCT }
-      : { ...coutRevientDefaut(), ...(brouillon?.coutRevient ?? {}), r2TauxHoraire: String(tauxReferentiel.taux), margeCiblePct: MARGE_BRUTE_PCT },
+      ? brouillon.coutRevient
+      : { ...coutRevientDefaut(), ...(brouillon?.coutRevient ?? {}), r2TauxHoraire: String(tauxReferentiel.taux) },
   );
   const tauxFige = Boolean(brouillon?.coutRevient?.r2TauxHoraire);
   // Repliée pour laisser la place aux articles ; rouverte si « Calcul » manque.
@@ -501,7 +500,7 @@ export function NouveauDevisForm({
             </BlocCout>
 
             <BlocCout titre="Marge">
-              <ChampLecture label="Marge brute cible (fixée)" valeur={`${MARGE_BRUTE_PCT} %`} />
+              <ChampCout label="Marge brute cible (%)" valeur={coutRevient.margeCiblePct} onChange={(v) => majCout("margeCiblePct", v)} />
             </BlocCout>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">

@@ -131,7 +131,7 @@ export function VueFacturation({
             <button
               key="action"
               onClick={() => ouvrir(l)}
-              className="rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+              className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600"
             >
               Facturé
             </button>

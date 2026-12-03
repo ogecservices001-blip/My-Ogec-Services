@@ -193,7 +193,7 @@ export function DepannagesListe({
               formaterDateHeure(d.date_creation),
               intervenant?.name ?? "",
               d.date_intervention_prevue ? formaterDate(d.date_intervention_prevue) : "",
-              <div key="actions" className="flex flex-wrap items-center justify-end gap-1.5">
+              <div key="actions" className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
                 {!isAdmin && moiId && d.intervenant_id !== moiId && (
                   <button
                     onClick={() => prendre(d.id, intervenant?.name)}

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { adressesDemande } from "@/lib/depannage/adresses";
 import Link from "next/link";
 import { ArrowLeft, Phone } from "lucide-react";
@@ -52,7 +53,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
       ? supabase.from("profiles").select("name, portable").eq("id", demande.intervenant_id).single()
       : Promise.resolve({ data: null }),
     demande.bon_intervention_id
-      ? supabase.from("bons_intervention").select("id, numero, statut").eq("id", demande.bon_intervention_id).single()
+      ? supabase.from("bons_intervention").select("id, numero, statut, equipement_id, equipement_nom, interventions_supplementaires").eq("id", demande.bon_intervention_id).single()
       : Promise.resolve({ data: null }),
     demande.site_id
       ? supabase
@@ -102,7 +103,14 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
   const infos: [string, string][] = [
     ["Client — Site", [demande.client_nom, demande.client_site].filter(Boolean).join(" — ")],
     ["Demandé par", demandeurLabel],
-    ["Équipement", demande.equipement_nom],
+    ...((): [string, string][] => {
+      const corrige = bon && bon.statut !== "brouillon" ? [...equipementsDuBi(bon).values()].filter(Boolean).join(", ") : "";
+      if (!corrige || corrige === demande.equipement_nom) return [["Équipement", corrige || demande.equipement_nom]];
+      return [
+        ["Équipement annoncé", demande.equipement_nom || "Non précisé"],
+        ["Équipement d'intervention", corrige],
+      ];
+    })(),
     ["Lieu de la panne", demande.lieu_panne],
     ["Motif", demande.message],
     ["Créé le", formaterDateHeure(demande.date_creation)],

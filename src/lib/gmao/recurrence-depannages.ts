@@ -3,7 +3,8 @@ import { Poles, Statuts } from "@/lib/bi/constants";
 
 /// Un dépannage sur un équipement : une demande de dépannage (bureau ou QR),
 /// ou un BI de dépannage fait sans demande (technicien sur place). Un BI lié
-/// à une demande n'est compté qu'une fois, via la demande.
+/// à une demande n'est compté qu'une fois, via la demande, mais sur les
+/// équipements du BI : le technicien corrige sur place l'équipement annoncé.
 export type DepannageEquipement = {
   cle: string;
   equipementId: string;
@@ -16,6 +17,18 @@ export type DepannageEquipement = {
   numero: string;
 };
 
+type BiEquipements = { equipement_id: string | null; equipement_nom: string; interventions_supplementaires: unknown };
+
+/// Équipements d'un BI : le principal et ceux ajoutés par « Autre équipement ».
+export function equipementsDuBi(b: BiEquipements): Map<string, string> {
+  const equipements = new Map<string, string>();
+  if (b.equipement_id) equipements.set(b.equipement_id, b.equipement_nom);
+  for (const i of (b.interventions_supplementaires as { equipement_id?: string | null; equipement_nom?: string }[] | null) ?? []) {
+    if (i.equipement_id && !equipements.has(i.equipement_id)) equipements.set(i.equipement_id, i.equipement_nom ?? "");
+  }
+  return equipements;
+}
+
 function isoDepuisFr(d: string): string {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec((d ?? "").trim());
   return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
@@ -25,8 +38,7 @@ function isoDepuisFr(d: string): string {
 export async function chargerDepannagesEquipements(supabase: SupabaseClient<any>, siteId?: string): Promise<DepannageEquipement[]> {
   let reqDemandes = supabase
     .from("demandes_depannage")
-    .select("id, numero, equipement_id, site_id, equipement_nom, client_nom, client_site, date_creation")
-    .not("equipement_id", "is", null);
+    .select("id, numero, equipement_id, site_id, equipement_nom, client_nom, client_site, date_creation, bon_intervention_id");
   let reqBons = supabase
     .from("bons_intervention")
     .select("id, numero, equipement_id, equipement_nom, site_id, client_nom, site, date_intervention, date_debut, created_at, interventions_supplementaires")
@@ -38,28 +50,36 @@ export async function chargerDepannagesEquipements(supabase: SupabaseClient<any>
     reqBons = reqBons.eq("site_id", siteId);
   }
   const [{ data: demandes }, { data: bons }] = await Promise.all([reqDemandes, reqBons]);
+  const idsBi = (demandes ?? []).map((d) => d.bon_intervention_id).filter((x): x is string => Boolean(x));
+  const { data: bisLies } = idsBi.length
+    ? await supabase
+        .from("bons_intervention")
+        .select("id, equipement_id, equipement_nom, interventions_supplementaires")
+        .in("id", idsBi)
+        .neq("statut", Statuts.brouillon)
+    : { data: [] };
+  const biParId = new Map(((bisLies ?? []) as (BiEquipements & { id: string })[]).map((b) => [b.id, equipementsDuBi(b)]));
 
   const resultat: DepannageEquipement[] = [];
   for (const d of demandes ?? []) {
-    resultat.push({
-      cle: `dem-${d.id}`,
-      equipementId: d.equipement_id as string,
-      siteId: d.site_id,
-      equipementNom: d.equipement_nom,
-      client: d.client_nom,
-      site: d.client_site,
-      date: String(d.date_creation).slice(0, 10),
-      numero: `N°${d.numero}`,
-    });
+    const duBi = d.bon_intervention_id ? biParId.get(d.bon_intervention_id) : undefined;
+    const equipements = duBi && duBi.size > 0 ? duBi : new Map(d.equipement_id ? [[d.equipement_id as string, d.equipement_nom as string]] : []);
+    for (const [equipementId, nom] of equipements) {
+      resultat.push({
+        cle: `dem-${d.id}-${equipementId}`,
+        equipementId,
+        siteId: d.site_id,
+        equipementNom: nom,
+        client: d.client_nom,
+        site: d.client_site,
+        date: String(d.date_creation).slice(0, 10),
+        numero: `N°${d.numero}`,
+      });
+    }
   }
   for (const b of bons ?? []) {
     const date = isoDepuisFr(b.date_intervention || b.date_debut) || String(b.created_at).slice(0, 10);
-    const equipements = new Map<string, string>();
-    if (b.equipement_id) equipements.set(b.equipement_id, b.equipement_nom);
-    for (const i of (b.interventions_supplementaires as { equipement_id?: string | null; equipement_nom?: string }[] | null) ?? []) {
-      if (i.equipement_id && !equipements.has(i.equipement_id)) equipements.set(i.equipement_id, i.equipement_nom ?? "");
-    }
-    for (const [equipementId, nom] of equipements) {
+    for (const [equipementId, nom] of equipementsDuBi(b)) {
       resultat.push({
         cle: `bi-${b.id}-${equipementId}`,
         equipementId,

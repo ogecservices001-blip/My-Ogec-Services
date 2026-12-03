@@ -1,4 +1,5 @@
 import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
+import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FAMILLES_DESENFUMAGE } from "@/lib/gmao/desenfumage";
 import { Poles, labelPole } from "@/lib/bi/constants";
@@ -155,14 +156,18 @@ export async function depannagesClient(admin: Admin, siteId: string): Promise<De
     .limit(100);
   const idsBi = (demandes ?? []).map((d) => d.bon_intervention_id).filter((x): x is string => Boolean(x));
   const { data: bons } = idsBi.length
-    ? await admin.from("bons_intervention").select("id, statut").in("id", idsBi)
-    : { data: [] as { id: string; statut: string }[] };
+    ? await admin.from("bons_intervention").select("id, statut, equipement_id, equipement_nom, interventions_supplementaires").in("id", idsBi)
+    : { data: [] as { id: string; statut: string; equipement_id: string | null; equipement_nom: string; interventions_supplementaires: unknown }[] };
+  // Équipement(s) corrigé(s) par le technicien dans le BI, s'il y en a.
+  const equipementsBi = new Map(
+    (bons ?? []).filter((b) => b.statut !== "brouillon").map((b) => [b.id, [...equipementsDuBi(b).values()].filter(Boolean).join(", ")]),
+  );
   const biValides = new Set((bons ?? []).filter((b) => (STATUTS_BI_VALIDES as string[]).includes(b.statut)).map((b) => b.id));
   return (demandes ?? []).map((d) => ({
     id: d.id,
     numero: String(d.numero),
     dateDemande: String(d.date_creation).slice(0, 10),
-    equipement: d.equipement_nom,
+    equipement: (d.bon_intervention_id && equipementsBi.get(d.bon_intervention_id)) || d.equipement_nom,
     message: d.message,
     etat: d.statut === "traitee" ? "realisee" : d.intervenant_id && d.date_intervention_prevue ? "planifiee" : "recue",
     datePrevue: d.date_intervention_prevue ?? "",

@@ -14,7 +14,7 @@ import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
 import { useEffect, useMemo, useRef, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Camera, CloudOff, Eye, X, Plus, Minus } from "lucide-react";
+import { ArrowLeft, Camera, CloudOff, Eye, ImageIcon, X, Plus, Minus } from "lucide-react";
 import { ajouterEnvoi, ecrireFichier, effacerBrouillon, effacerFichier, estErreurReseau } from "@/lib/hors-ligne/stockage";
 import { useSauvegardeLocale } from "@/lib/hors-ligne/use-sauvegarde-locale";
 import {
@@ -745,14 +745,15 @@ export function BiWizard({
 
   /// La photo est aussi gardée sur le téléphone : sans réseau, elle partira
   /// avec le BI.
-  async function ajouterPhoto(fichier: File) {
+  /// `horodatage` : date de la photo prise dans la galerie (jour de sa prise de vue).
+  async function ajouterPhoto(fichier: File, horodatage = today()) {
     if (photos.length >= 4) return;
     const preview = URL.createObjectURL(fichier);
     const localId = crypto.randomUUID();
     const retirer = () => setPhotos((prev) => prev.filter((p) => p.local_id !== localId));
     setPhotos((prev) => [
       ...prev,
-      { type: "defaut", storage_path: "", preview, enCours: true, horodatage: today(), local_id: localId },
+      { type: "defaut", storage_path: "", preview, enCours: true, horodatage, local_id: localId },
     ]);
     let blob: Blob;
     try {
@@ -2051,8 +2052,9 @@ export function BiWizard({
                 </div>
               ))}
               {photos.length < 4 && (
-                <label className="flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
+                <label className="flex h-24 w-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
                   <Camera className="h-6 w-6" strokeWidth={2} />
+                  <span className="text-[10px] font-semibold">Photo</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2062,6 +2064,26 @@ export function BiWizard({
                       const fichier = e.target.files?.[0];
                       e.target.value = "";
                       if (fichier) ajouterPhoto(fichier);
+                    }}
+                  />
+                </label>
+              )}
+              {photos.length < 4 && (
+                <label className="flex h-24 w-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
+                  <ImageIcon className="h-6 w-6" strokeWidth={2} />
+                  <span className="text-[10px] font-semibold">Galerie</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const fichiers = Array.from(e.target.files ?? []).slice(0, 4 - photos.length);
+                      e.target.value = "";
+                      for (const f of fichiers) {
+                        const d = new Date(f.lastModified || Date.now());
+                        ajouterPhoto(f, `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`);
+                      }
                     }}
                   />
                 </label>

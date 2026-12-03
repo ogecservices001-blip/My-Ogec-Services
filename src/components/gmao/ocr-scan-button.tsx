@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera, ImageIcon, Loader2 } from "lucide-react";
 
 /// Bouton "scanner" à poser à côté d'un champ texte (référence, n° de
 /// série...) — prend une photo de l'étiquette/plaque signalétique et
@@ -12,6 +12,8 @@ import { Camera, Loader2 } from "lucide-react";
 /// imprécis en usage réel.
 export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const galerieRef = useRef<HTMLInputElement>(null);
+  const [choix, setChoix] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [lignes, setLignes] = useState<string[] | null>(null);
@@ -61,21 +63,27 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
 
   return (
     <span className="relative inline-flex">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          const fichier = e.target.files?.[0];
-          e.target.value = "";
-          if (fichier) traiter(fichier);
-        }}
-      />
+      {[
+        { ref: inputRef, appareil: true },
+        { ref: galerieRef, appareil: false },
+      ].map(({ ref, appareil }) => (
+        <input
+          key={String(appareil)}
+          ref={ref}
+          type="file"
+          accept="image/*"
+          capture={appareil ? "environment" : undefined}
+          className="hidden"
+          onChange={(e) => {
+            const fichier = e.target.files?.[0];
+            e.target.value = "";
+            if (fichier) traiter(fichier);
+          }}
+        />
+      ))}
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        onClick={() => setChoix((v) => !v)}
         disabled={enCours}
         title="Scanner (OCR)"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
@@ -86,6 +94,31 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
           <Camera className="h-4 w-4" strokeWidth={2} />
         )}
       </button>
+
+      {choix && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setChoix(false)} />
+          <div className="absolute right-0 top-full z-40 mt-1 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            {[
+              { libelle: "Prendre une photo", Icone: Camera, ref: inputRef },
+              { libelle: "Choisir dans la galerie", Icone: ImageIcon, ref: galerieRef },
+            ].map(({ libelle, Icone, ref }) => (
+              <button
+                key={libelle}
+                type="button"
+                onClick={() => {
+                  setChoix(false);
+                  ref.current?.click();
+                }}
+                className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Icone className="h-4 w-4 text-slate-500" strokeWidth={2} />
+                {libelle}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {erreur && (
         <p className="absolute right-0 top-full z-10 mt-1 w-48 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700 shadow-md">

@@ -1092,8 +1092,17 @@ function VueCorrection({
                     {inter.prestas.map((p, j) => (
                       <div key={j} className="flex items-center gap-3 px-3 py-2">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-slate-800">{p.designation}</p>
-                          <p className="text-xs text-slate-400">× {p.quantite}</p>
+                          <input
+                            value={p.designation}
+                            onChange={(e) =>
+                              majIntervention({
+                                prestas: inter.prestas.map((ligne, k) => (k === j ? { ...ligne, designation: e.target.value } : ligne)),
+                              })
+                            }
+                            title="Désignation (modifiable)"
+                            className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-medium text-slate-800 outline-none focus:border-violet-600"
+                          />
+                          <p className="mt-0.5 text-xs text-slate-400">× {p.quantite}</p>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <input

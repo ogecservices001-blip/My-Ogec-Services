@@ -14,7 +14,8 @@ import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
 import { useEffect, useMemo, useRef, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Camera, CloudOff, Eye, ImageIcon, X, Plus, Minus } from "lucide-react";
+import { ArrowLeft, Camera, CloudOff, Eye, ImageIcon, Pencil, X, Plus, Minus } from "lucide-react";
+import { modifierInfosEquipement } from "@/app/(app)/gmao/clients/[id]/equipements/[equipementId]/infos/actions";
 import { ajouterEnvoi, ecrireFichier, effacerBrouillon, effacerFichier, estErreurReseau } from "@/lib/hors-ligne/stockage";
 import { useSauvegardeLocale } from "@/lib/hors-ligne/use-sauvegarde-locale";
 import {
@@ -122,36 +123,123 @@ function valeurChamp(champs: ChampsEnTeteEquipement, cle: string): string {
   return typeof v === "number" ? String(v) : champTexte(champs, cle).trim();
 }
 
-function InfosEquipement({ equipement }: { equipement: EquipementDuSite }) {
+const CHAMPS_INFOS_BI = ["marque", "referenceUInt", "referenceUExt", "numSerieUInt", "numSerieUExt"];
+
+function InfosEquipement({
+  equipement,
+  siteId,
+  type,
+  onModifie,
+}: {
+  equipement: EquipementDuSite;
+  siteId: string;
+  type: TypeEquipement | undefined;
+  onModifie: (champs: ChampsEnTeteEquipement) => void;
+}) {
   const c = equipement.champs_en_tete ?? {};
-  const type = ["typeEquipement1", "typeEquipement2", "typeEquipement3"]
+  const [edition, setEdition] = useState(false);
+  const [saisie, setSaisie] = useState<ChampsEnTeteEquipement>({});
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const champsFamille = (type?.champs_en_tete_supplementaires ?? []).filter((ch) => CHAMPS_INFOS_BI.includes(ch.cle));
+  const cles = new Set(champsFamille.map((ch) => ch.cle));
+  const nonRenseigne = "non renseigné";
+  const paire = (libUI: string, libUE: string, cleUI: string, cleUE: string) => {
+    const ui = valeurChamp(c, cleUI);
+    const ue = valeurChamp(c, cleUE);
+    const avecUE = cles.has(cleUE) || ue;
+    const avecUI = cles.has(cleUI) || ui;
+    if (!ui && !ue) return "";
+    return [avecUI && `${libUI} : ${ui || nonRenseigne}`, avecUE && `${libUE} : ${ue || nonRenseigne}`].filter(Boolean).join(" · ");
+  };
+  const typeTexte = ["typeEquipement1", "typeEquipement2", "typeEquipement3"]
     .map((cle) => valeurChamp(c, cle))
     .filter(Boolean)
     .join(" - ");
   const marque = valeurChamp(c, "marque");
-  const refInt = valeurChamp(c, "referenceUInt");
-  const refExt = valeurChamp(c, "referenceUExt");
-  const reference = refInt || refExt
-    ? `Réf. int. : ${refInt || "non renseigné"} · ext. : ${refExt || "non renseigné"}`
-    : "";
-  const serieInt = valeurChamp(c, "numSerieUInt");
-  const serieExt = valeurChamp(c, "numSerieUExt");
-  const serie = serieInt || serieExt
-    ? `N° série int. : ${serieInt || "non renseigné"} · ext. : ${serieExt || "non renseigné"}`
-    : "";
   const lignes = [
     equipement.localisation && `Localisation : ${equipement.localisation}`,
-    type && `Type : ${type}`,
+    typeTexte && `Type : ${typeTexte}`,
     marque && `Marque : ${marque}`,
-    reference,
-    serie,
+    paire("Réf. UI", "Réf. UE", "referenceUInt", "referenceUExt"),
+    paire("N° série UI", "N° série UE", "numSerieUInt", "numSerieUExt"),
   ].filter(Boolean);
-  if (lignes.length === 0) return null;
+
+  function ouvrir() {
+    setSaisie(Object.fromEntries(champsFamille.map((ch) => [ch.cle, valeurChamp(c, ch.cle)])));
+    setErreur(null);
+    setEdition(true);
+  }
+
+  async function enregistrer() {
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const r = await modifierInfosEquipement(siteId, equipement.id, saisie);
+      if (!r.ok) {
+        setErreur(r.erreur);
+        return;
+      }
+      onModifie({ ...c, ...saisie });
+      setEdition(false);
+    } catch {
+      setErreur("Enregistrement impossible sans réseau. Réessaie quand tu as du réseau.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   return (
-    <div className="mt-1.5 space-y-0.5 text-xs font-semibold text-teal-700">
-      {lignes.map((l) => (
-        <p key={l}>{l}</p>
-      ))}
+    <div className="mt-1.5">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 space-y-0.5 text-xs font-semibold text-teal-700">
+          {lignes.map((l) => (
+            <p key={l} className="break-words">{l}</p>
+          ))}
+        </div>
+        {champsFamille.length > 0 && !edition && (
+          <button
+            type="button"
+            onClick={ouvrir}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          >
+            <Pencil className="h-3.5 w-3.5 text-slate-600" strokeWidth={2} />
+            Modifier
+          </button>
+        )}
+      </div>
+      {edition && type && (
+        <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          {champsFamille.map((ch) => (
+            <ChampEnTeteField
+              key={ch.cle}
+              familleId={type.id}
+              champ={ch}
+              valeur={typeof saisie[ch.cle] === "string" ? (saisie[ch.cle] as string) : ""}
+              onChange={(v) => setSaisie((prev) => ({ ...prev, [ch.cle]: v }))}
+            />
+          ))}
+          {erreur && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEdition(false)}
+              disabled={enCours}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              onClick={enregistrer}
+              disabled={enCours}
+              className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+            >
+              {enCours ? "Enregistrement..." : "Enregistrer"}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1740,7 +1828,16 @@ export function BiWizard({
               <div id="wizard-equipement">
                 <SelectEquipement equipements={equipementsSite} value={equipementId} onChange={setEquipementId} disabled={chargementSite} />
               </div>
-              {equipement && <InfosEquipement equipement={equipement} />}
+              {equipement && (
+                <InfosEquipement
+                  equipement={equipement}
+                  siteId={siteId}
+                  type={typesEquipement.find((t) => t.id === equipement.type_equipement_id)}
+                  onModifie={(champs) =>
+                    setEquipementsSite((prev) => prev.map((e) => (e.id === equipement.id ? { ...e, champs_en_tete: champs } : e)))
+                  }
+                />
+              )}
               {equipement && (
                 <div className="mt-2">
                   <RepereCerfa
@@ -1890,7 +1987,16 @@ export function BiWizard({
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <label className="mb-1 block text-xs font-medium text-slate-600">Équipement (optionnel)</label>
               <SelectEquipement equipements={equipementsSite} value={equipementId} onChange={setEquipementId} disabled={chargementSite} />
-              {equipement && <InfosEquipement equipement={equipement} />}
+              {equipement && (
+                <InfosEquipement
+                  equipement={equipement}
+                  siteId={siteId}
+                  type={typesEquipement.find((t) => t.id === equipement.type_equipement_id)}
+                  onModifie={(champs) =>
+                    setEquipementsSite((prev) => prev.map((e) => (e.id === equipement.id ? { ...e, champs_en_tete: champs } : e)))
+                  }
+                />
+              )}
               {equipement && (
                 <div className="mt-2">
                   <RepereCerfa

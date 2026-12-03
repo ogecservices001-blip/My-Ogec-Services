@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Statuts, sansMontant } from "@/lib/bi/constants";
 import { montantDeplacements, montantMainDoeuvre, totalHT, type Presta, type TauxSite } from "@/lib/bi/format";
+import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 
 export const STATUTS_BI_VALIDES = [Statuts.valide, Statuts.pdfGenere, Statuts.pretEnvoi, Statuts.envoye];
 
@@ -51,7 +52,7 @@ const MOIS = /^(\d{2})-(\d{4})$/;
 /// devis, déjà compté.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promise<LigneCa[]> {
-  const [{ data: devis }, { data: bons }, { data: sites }] = await Promise.all([
+  const [{ data: devis }, { data: bons }, { data: sites }, defaut] = await Promise.all([
     supabase
       .from("devis")
       .select("id, numero, site_id, libelle, montant, mois_facturation, annule, facture_numero, facture_le")
@@ -59,12 +60,13 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       .eq("annule", false),
     supabase
       .from("bons_intervention")
-      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, facture_numero, facture_le")
+      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, facture_numero, facture_le, taux_horaire_facture, forfait_deplacement_facture")
       .in("statut", STATUTS_BI_VALIDES)
       .eq("classement", "facturer")
       .neq("mois_facturation", "")
       .is("devis_id", null),
-    supabase.from("sites").select("id, nom, site, taux_horaire_regie, forfait_deplacement"),
+    supabase.from("sites").select("id, nom, site, n_affaire, taux_horaire_regie, forfait_deplacement"),
+    chargerTarifRegieDefaut(supabase),
   ]);
   const siteParId = new Map((sites ?? []).map((s) => [s.id as string, s]));
 
@@ -89,7 +91,7 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
   for (const b of bons ?? []) {
     if (!MOIS.test(String(b.mois_facturation).trim())) continue;
     const s = b.site_id ? siteParId.get(b.site_id) : undefined;
-    const montant = montantBi(b, s ?? null);
+    const montant = montantBi(b, tauxDuBi(b, s, defaut));
     if (montant === null) continue;
     lignes.push({
       type: "bi",

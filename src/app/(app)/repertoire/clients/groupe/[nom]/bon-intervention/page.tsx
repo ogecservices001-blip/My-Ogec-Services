@@ -7,6 +7,7 @@ import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts, labelPole, sansMontant } from "@/lib/bi/constants";
 import { montantMainDoeuvre, montantDeplacements, totalHT, eur, type Presta, type TauxSite } from "@/lib/bi/format";
+import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import { formaterDate } from "@/lib/format";
 import type { Site } from "@/lib/types";
 
@@ -49,10 +50,10 @@ export default async function BonInterventionGroupeClientPage({
   const isAdmin = (await getCurrentProfile())?.role === "admin";
   const { data: sitesData } = await supabase
     .from("sites_view")
-    .select("id, site, taux_horaire_regie, forfait_deplacement")
+    .select("id, site, n_affaire, taux_horaire_regie, forfait_deplacement")
     .eq("nom", nomDecode)
     .eq("hors_contrat", horsContrat);
-  const sites = (sitesData ?? []) as (Pick<Site, "id" | "site"> & { taux_horaire_regie: string; forfait_deplacement: string })[];
+  const sites = (sitesData ?? []) as (Pick<Site, "id" | "site"> & { n_affaire: string; taux_horaire_regie: string; forfait_deplacement: string })[];
   const siteIds = sites.map((s) => s.id);
   const siteParId = new Map(sites.map((s) => [s.id, s]));
 
@@ -61,17 +62,18 @@ export default async function BonInterventionGroupeClientPage({
       ? await supabase
           .from("bons_intervention")
           .select(
-            "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires, site_id",
+            "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires, site_id, taux_horaire_facture, forfait_deplacement_facture",
           )
           .in("site_id", siteIds)
           .in("statut", STATUTS_VALIDES_BI)
           .order("date_intervention", { ascending: false })
       : { data: [] };
   const lignes = bonsData ?? [];
+  const defaut = await chargerTarifRegieDefaut(supabase);
 
 
   function montant(b: (typeof lignes)[number]): number | null {
-    const taux: TauxSite = b.site_id ? (siteParId.get(b.site_id) ?? null) : null;
+    const taux: TauxSite = tauxDuBi(b, b.site_id ? siteParId.get(b.site_id) : null, defaut);
     if (sansMontant(b.pole, b.devis_id)) return null;
     const montantHeures = montantMainDoeuvre(b.temps_passe, taux) ?? 0;
     const montantDepl = montantDeplacements(b.nombre_deplacements, taux) ?? 0;

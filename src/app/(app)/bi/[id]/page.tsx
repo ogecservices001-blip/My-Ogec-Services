@@ -8,6 +8,7 @@ import { equipementsEntretenus, proposerVisite, visitesDejaValidees } from "@/li
 import { compterFrequences } from "@/lib/planning/series-visite";
 import { bonSansPrix } from "@/lib/bi/sans-prix";
 import { chargerInfosFacturationDevis } from "@/lib/devis/facturation";
+import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 
 export default async function BiDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -104,7 +105,7 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
       typesEquipement={typesEquipement ?? []}
       modele={modele ?? null}
       isAdmin={profile?.role === "admin"}
-      tauxSite={profile?.role === "admin" ? site : null}
+      tauxSite={profile?.role === "admin" ? tauxDuBi(bon, site, await chargerTarifRegieDefaut(supabase)) : null}
       numeroAffaireSite={site?.n_affaire ?? ""}
       numerosEquipementSite={(equipementsSite ?? []).map((e) => e.numero_equipement).filter(Boolean)}
     />

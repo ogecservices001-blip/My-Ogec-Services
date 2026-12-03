@@ -296,6 +296,7 @@ export type Database = {
           etat_equipement: NonNullable<Json>
           facture_le: string | null
           facture_numero: string
+          forfait_deplacement_facture: string
           heure_debut: string
           heure_fin: string
           history: NonNullable<Json>
@@ -329,6 +330,7 @@ export type Database = {
           site: string
           site_id: string | null
           statut: string
+          taux_horaire_facture: string
           technicien_signataire: string
           techniciens: string[]
           temps_passe: string
@@ -372,6 +374,7 @@ export type Database = {
           etat_equipement?: NonNullable<Json>
           facture_le?: string | null
           facture_numero?: string
+          forfait_deplacement_facture?: string
           heure_debut?: string
           heure_fin?: string
           history?: NonNullable<Json>
@@ -405,6 +408,7 @@ export type Database = {
           site?: string
           site_id?: string | null
           statut?: string
+          taux_horaire_facture?: string
           technicien_signataire?: string
           techniciens?: string[]
           temps_passe?: string
@@ -447,6 +451,7 @@ export type Database = {
           etat_equipement?: NonNullable<Json>
           facture_le?: string | null
           facture_numero?: string
+          forfait_deplacement_facture?: string
           heure_debut?: string
           heure_fin?: string
           history?: NonNullable<Json>
@@ -480,6 +485,7 @@ export type Database = {
           site?: string
           site_id?: string | null
           statut?: string
+          taux_horaire_facture?: string
           technicien_signataire?: string
           techniciens?: string[]
           temps_passe?: string

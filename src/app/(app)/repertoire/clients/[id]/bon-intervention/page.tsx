@@ -8,6 +8,7 @@ import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts, labelPole, sansMontant } from "@/lib/bi/constants";
 import { montantMainDoeuvre, montantDeplacements, totalHT, eur, type Presta, type TauxSite } from "@/lib/bi/format";
+import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import { formaterDate } from "@/lib/format";
 import type { Site } from "@/lib/types";
 
@@ -38,11 +39,11 @@ export default async function BonInterventionClientPage({ params }: { params: Pr
   const supabase = await createClient();
   const isAdmin = (await getCurrentProfile())?.role === "admin";
   const [{ data: site }, { data: bons }] = await Promise.all([
-    supabase.from("sites_view").select("id, nom, site, hors_contrat, taux_horaire_regie, forfait_deplacement").eq("id", id).single(),
+    supabase.from("sites_view").select("id, nom, site, hors_contrat, n_affaire, taux_horaire_regie, forfait_deplacement").eq("id", id).single(),
     supabase
       .from("bons_intervention")
       .select(
-        "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires",
+        "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires, taux_horaire_facture, forfait_deplacement_facture",
       )
       .eq("site_id", id)
       .in("statut", STATUTS_VALIDES_BI)
@@ -50,12 +51,13 @@ export default async function BonInterventionClientPage({ params }: { params: Pr
   ]);
   if (!site) notFound();
   const s = site as Site;
-  const taux: TauxSite = { taux_horaire_regie: s.taux_horaire_regie, forfait_deplacement: s.forfait_deplacement };
+  const defaut = await chargerTarifRegieDefaut(supabase);
 
   const lignes = bons ?? [];
 
   function montant(b: (typeof lignes)[number]): number | null {
     if (sansMontant(b.pole, b.devis_id)) return null;
+    const taux: TauxSite = tauxDuBi(b, s, defaut);
     const montantHeures = montantMainDoeuvre(b.temps_passe, taux) ?? 0;
     const montantDepl = montantDeplacements(b.nombre_deplacements, taux) ?? 0;
     const prestas = [

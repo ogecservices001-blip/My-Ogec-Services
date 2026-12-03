@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { estLigneRegieDefaut } from "@/lib/facturation/tarif-regie";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Upload, Download, Plus, Pencil, Trash2 } from "lucide-react";
@@ -165,7 +167,10 @@ export function ReferentielPUListe({ articles }: { articles: ArticlePU[] }) {
       <Tableur
         colonnes={COLONNES}
         largeurMin={1100}
-        lignes={filtres.map((a) => [
+        lignes={filtres.map((a) => {
+          const regie = estLigneRegieDefaut(a);
+          const o = (v: ReactNode, k: string) => (regie ? <span key={k} className="font-semibold text-orange-600">{v}</span> : v);
+          return [
           <input
             key="coche"
             type="checkbox"
@@ -174,24 +179,31 @@ export function ReferentielPUListe({ articles }: { articles: ArticlePU[] }) {
             className="h-4 w-4 accent-brand-green"
             aria-label="Sélectionner"
           />,
-          a.famille,
+          regie ? (
+            <span key="famille" className="font-semibold text-orange-600">
+              {a.famille}
+              <span className="block text-[11px] font-medium">Prix régie vendu hors contrat</span>
+            </span>
+          ) : (
+            a.famille
+          ),
           <button
             key="type"
             type="button"
             onClick={() => setFormulaire({ existant: a })}
-            className="text-left font-semibold text-slate-900 hover:underline"
+            className={`text-left font-semibold hover:underline ${regie ? "text-orange-600" : "text-slate-900"}`}
           >
             {a.type}
           </button>,
-          a.donnee1,
-          affichageDonneePU(a.donnee2),
-          a.donnee3,
-          a.donnee4,
-          a.donnee5,
-          a.donnee6,
-          a.tarif_net_ht === null ? "" : `${formatNombrePU(a.tarif_net_ht)} €`,
-          formatNombrePU(a.mo_heures),
-          dateFrPU(a.date_maj_tarif),
+          o(a.donnee1, "d1"),
+          o(affichageDonneePU(a.donnee2), "d2"),
+          o(a.donnee3, "d3"),
+          o(a.donnee4, "d4"),
+          o(a.donnee5, "d5"),
+          o(a.donnee6, "d6"),
+          o(a.tarif_net_ht === null ? "" : `${formatNombrePU(a.tarif_net_ht)} €`, "tarif"),
+          o(formatNombrePU(a.mo_heures), "mo"),
+          o(dateFrPU(a.date_maj_tarif), "date"),
           <div key="actions" className="flex items-center gap-1">
             <button
               onClick={() => setFormulaire({ existant: a })}
@@ -206,8 +218,22 @@ export function ReferentielPUListe({ articles }: { articles: ArticlePU[] }) {
               redirectTo="/devis/referentiel-pu"
             />
           </div>,
+          ];
+        })}
+        valeurs={filtres.map((a) => [
+          null,
+          a.famille,
+          a.type,
+          a.donnee1,
+          affichageDonneePU(a.donnee2),
+          a.donnee3,
+          a.donnee4,
+          a.donnee5,
+          a.donnee6,
+          a.tarif_net_ht,
+          a.mo_heures,
+          dateFrPU(a.date_maj_tarif),
         ])}
-        valeurs={filtres.map((a) => [null, a.famille, a.type, null, null, null, null, null, null, a.tarif_net_ht, a.mo_heures, dateFrPU(a.date_maj_tarif)])}
         vide="Référentiel vide — importe ton classeur Réferentiel PU.xlsx ou ajoute un article"
       />
 

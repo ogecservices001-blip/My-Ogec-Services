@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { finaliserFeuille, nomFichierAvecDate } from "@/lib/excel-export";
 import { labelPole, labelStatut, Statuts, sansMontant } from "@/lib/bi/constants";
+import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import {
   dureeEnHeures,
   parsePu,
@@ -78,16 +79,17 @@ export async function GET() {
   const siteIds = [...new Set((bons ?? []).map((b) => b.site_id).filter((id): id is string => Boolean(id)))];
   const { data: sites } =
     siteIds.length > 0
-      ? await supabase.from("sites").select("id, taux_horaire_regie, forfait_deplacement").in("id", siteIds)
+      ? await supabase.from("sites").select("id, n_affaire, taux_horaire_regie, forfait_deplacement").in("id", siteIds)
       : { data: [] };
   const tauxParSite = new Map((sites ?? []).map((s) => [s.id, s]));
+  const defaut = await chargerTarifRegieDefaut(supabase);
 
   const workbook = new ExcelJS.Workbook();
   const feuille = workbook.addWorksheet("Bons validés");
   feuille.addRow(ENTETES);
 
   for (const b of bons ?? []) {
-    const taux = b.site_id ? tauxParSite.get(b.site_id) : undefined;
+    const taux = tauxDuBi(b, b.site_id ? tauxParSite.get(b.site_id) : null, defaut);
     const heures = dureeEnHeures(b.temps_passe);
     const tauxRegie = parsePu(taux?.taux_horaire_regie ?? "");
     const montantHeures = heures !== null && tauxRegie !== null ? heures * tauxRegie : 0;

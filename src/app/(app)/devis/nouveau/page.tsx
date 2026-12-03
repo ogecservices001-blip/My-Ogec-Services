@@ -1,3 +1,4 @@
+import { estLigneRegieDefaut } from "@/lib/facturation/tarif-regie";
 import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NATURES_DEVIS_SELECTIONNABLES } from "@/lib/devis/constants";
@@ -30,7 +31,7 @@ export default async function NouveauDevisPage({
     brouillonId ? chargerBrouillon(supabase, brouillonId) : Promise.resolve(null),
     reviserId ? chargerBrouillon(supabase, reviserId) : Promise.resolve(null),
   ]);
-  const articles = (articlesBruts as ArticlePU[] | null) ?? [];
+  const articles = ((articlesBruts as ArticlePU[] | null) ?? []).filter((a) => !estLigneRegieDefaut(a));
   const tauxReferentiel = tauxHoraireDepuisArticles(articles);
   if (revision) {
     return (

@@ -244,7 +244,7 @@ export function BiDetail({
           {isAdmin && (
             <>
               {!sansMontant(bon.pole, bon.devis_id) && <BlocMontantFacturation bon={bon} tauxSite={tauxSite} />}
-              <BlocClassement bon={bon} />
+              <BlocClassement bon={bon} tauxSite={tauxSite} avecTarifs={!sansMontant(bon.pole, bon.devis_id)} />
               {facturationDevis && STATUTS_AVEC_PDF.has(bon.statut) && <BlocFacturationDevis infos={facturationDevis} biId={bon.id} enValidation={false} />}
             </>
           )}
@@ -599,16 +599,28 @@ function BlocMontantFacturation({ bon, tauxSite }: { bon: Bon; tauxSite: TauxSit
 
 function BlocClassement({
   bon,
+  tauxSite,
+  avecTarifs,
   onChange,
   onMoisChange,
+  onTarifsChange,
 }: {
   bon: Bon;
+  tauxSite: TauxSiteComplet;
+  avecTarifs: boolean;
   onChange?: (classement: string) => void;
   onMoisChange?: (mois: string) => void;
+  onTarifsChange?: (tarifs: { taux: string; forfait: string }) => void;
 }) {
   const router = useRouter();
   const [classement, setClassement] = useState(bon.classement);
   const [moisFacturation, setMoisFacturation] = useState(bon.mois_facturation);
+  const tauxInitial = tauxSite?.taux_horaire_regie ?? "";
+  const forfaitInitial = tauxSite?.forfait_deplacement ?? "";
+  const [taux, setTaux] = useState(tauxInitial);
+  const [forfait, setForfait] = useState(forfaitInitial);
+  const tarifsModifies = avecTarifs && (taux !== tauxInitial || forfait !== forfaitInitial);
+  const tarifsAEnvoyer = (c: string) => (avecTarifs && c === "facturer" ? [taux, forfait] as const : [undefined, undefined] as const);
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -616,7 +628,7 @@ function BlocClassement({
     setErreur(null);
     const nouveau = classement === valeur ? "" : valeur;
     startTransition(async () => {
-      const res = await classerBI(bon.id, nouveau, nouveau === "facturer" ? moisFacturation : "");
+      const res = await classerBI(bon.id, nouveau, nouveau === "facturer" ? moisFacturation : "", ...tarifsAEnvoyer(nouveau));
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -630,7 +642,7 @@ function BlocClassement({
   function enregistrerMois() {
     setErreur(null);
     startTransition(async () => {
-      const res = await classerBI(bon.id, "facturer", moisFacturation.trim());
+      const res = await classerBI(bon.id, "facturer", moisFacturation.trim(), ...tarifsAEnvoyer("facturer"));
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -657,8 +669,38 @@ function BlocClassement({
       </div>
 
       {classement === "facturer" && (
-        <div className="mt-3 flex items-end gap-2">
-          <div className="flex-1">
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          {avecTarifs && (
+            <>
+              <div className="w-36">
+                <label className="mb-1 block text-xs font-medium text-slate-600">Taux horaire (€/h)</label>
+                <input
+                  id="bi-taux"
+                  inputMode="decimal"
+                  value={taux}
+                  onChange={(e) => {
+                    setTaux(e.target.value);
+                    onTarifsChange?.({ taux: e.target.value, forfait });
+                  }}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-600"
+                />
+              </div>
+              <div className="w-36">
+                <label className="mb-1 block text-xs font-medium text-slate-600">Forfait déplacement (€)</label>
+                <input
+                  id="bi-forfait"
+                  inputMode="decimal"
+                  value={forfait}
+                  onChange={(e) => {
+                    setForfait(e.target.value);
+                    onTarifsChange?.({ taux, forfait: e.target.value });
+                  }}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-600"
+                />
+              </div>
+            </>
+          )}
+          <div className="min-w-40 flex-1">
             <label className="mb-1 block text-xs font-medium text-slate-600">Mois de facturation (MM-AAAA)</label>
             <input
               id="bi-mois"
@@ -673,7 +715,7 @@ function BlocClassement({
           </div>
           <button
             onClick={enregistrerMois}
-            disabled={pending || moisFacturation === bon.mois_facturation}
+            disabled={pending || (moisFacturation === bon.mois_facturation && !tarifsModifies)}
             className="shrink-0 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-60"
           >
             {pending ? "..." : "Enregistrer"}
@@ -792,6 +834,7 @@ function VueCorrection({
   const [obsTech, setObsTech] = useState(bon.obs_tech);
   const [classementActuel, setClassementActuel] = useState(bon.classement);
   const [moisActuel, setMoisActuel] = useState(bon.mois_facturation);
+  const [tarifs, setTarifs] = useState({ taux: tauxSite?.taux_horaire_regie ?? "", forfait: tauxSite?.forfait_deplacement ?? "" });
   const [equipementNom, setEquipementNom] = useState(bon.equipement_nom);
   const [equipementNumero, setEquipementNumero] = useState(
     () => bon.equipement_numero || suggererNumeroEquipement(numeroAffaireSite, numerosEquipementSite),
@@ -884,6 +927,9 @@ function VueCorrection({
       equipement_nom: poleDe(0) === Poles.installationNeuve ? equipementNom.trim() : bon.equipement_nom,
       equipement_numero: poleDe(0) === Poles.installationNeuve ? equipementNumero.trim() : bon.equipement_numero,
       mois_facturation: classementFinal === "facturer" ? moisActuel.trim() : "",
+      ...(classementFinal === "facturer" && !sansMontant(pole, bon.devis_id)
+        ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
+        : {}),
       visite: avecVisite
         ? { numero: Number(visiteNumero), total: Number(visiteTotal), annee: Number(visiteAnnee), autres: autresSeries.filter((s) => s.total !== Number(visiteTotal)) }
         : null,
@@ -1125,7 +1171,14 @@ function VueCorrection({
           </div>
         )}
 
-        <BlocClassement bon={bon} onChange={setClassementActuel} onMoisChange={setMoisActuel} />
+        <BlocClassement
+          bon={bon}
+          tauxSite={tauxSite}
+          avecTarifs={!sansMontant(pole, bon.devis_id)}
+          onChange={setClassementActuel}
+          onMoisChange={setMoisActuel}
+          onTarifsChange={setTarifs}
+        />
         {facturationDevis && (
           <BlocFacturationDevis
             infos={facturationDevis}
@@ -1138,7 +1191,11 @@ function VueCorrection({
           />
         )}
         {classementFinal === "facturer" && !sansMontant(pole, bon.devis_id) && (
-          <BlocMainDoeuvreDeplacement tempsPasse={tempsPasse} nombreDeplacements={nombreDeplacements} tauxSite={tauxSite} />
+          <BlocMainDoeuvreDeplacement
+            tempsPasse={tempsPasse}
+            nombreDeplacements={nombreDeplacements}
+            tauxSite={{ taux_horaire_regie: tarifs.taux, forfait_deplacement: tarifs.forfait }}
+          />
         )}
         {classementFinal === "" && (
           <p className="text-xs font-medium text-amber-600">Choisis un classement ci-dessus avant de valider.</p>

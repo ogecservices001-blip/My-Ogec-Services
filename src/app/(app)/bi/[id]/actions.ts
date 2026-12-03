@@ -47,6 +47,8 @@ export type CorrectionInput = {
   equipement_nom: string;
   equipement_numero: string;
   mois_facturation: string;
+  taux_horaire_facture?: string;
+  forfait_deplacement_facture?: string;
   /// BI Entretien sous contrat : n° de visite et année du contrat saisis par le bureau.
   visite?: VisiteSaisie | null;
 };
@@ -430,6 +432,8 @@ export async function validerBI(id: string, original: Bon, input: CorrectionInpu
   if (input.mois_facturation && !FORMAT_MOIS_ANNEE.test(input.mois_facturation)) {
     return { ok: false, erreur: "Mois de facturation : format attendu MM-AAAA (ex : 10-2026)." };
   }
+  const tarifs = normaliserTarifs(input.taux_horaire_facture ?? "", input.forfait_deplacement_facture ?? "");
+  if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
   const supabase = await createClient();
 
   const visite = input.pole === Poles.entretienSousContrat ? input.visite : null;
@@ -486,6 +490,9 @@ export async function validerBI(id: string, original: Bon, input: CorrectionInpu
       equipement_numero: input.equipement_numero,
       interventions_supplementaires: input.interventions_supplementaires,
       mois_facturation: classementEnBase?.classement === "facturer" ? input.mois_facturation : "",
+      ...(classementEnBase?.classement === "facturer" && input.taux_horaire_facture !== undefined
+        ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
+        : {}),
       history: nouvelHistory,
     })
     .eq("id", id)
@@ -596,22 +603,45 @@ const FORMAT_MOIS_ANNEE = /^\d{2}-\d{4}$/;
 /// "facturer" (mois de facturation saisi ensuite), "reception_travaux"
 /// (prestation sur devis) ou "maintenance" — voir modifierMoisFacturation
 /// côté devis, même principe pour le mois.
-export async function classerBI(id: string, classement: string, moisFacturation: string): Promise<ActionResult> {
+function normaliserTarifs(taux: string, forfait: string): { taux: string; forfait: string } | null {
+  const propre = (v: string) => v.trim().replace(/\s|€/g, "").replace(",", ".");
+  const t = propre(taux);
+  const f = propre(forfait);
+  const valide = (v: string) => v === "" || /^\d+(\.\d+)?$/.test(v);
+  return valide(t) && valide(f) ? { taux: t, forfait: f } : null;
+}
+
+export async function classerBI(
+  id: string,
+  classement: string,
+  moisFacturation: string,
+  tauxHoraire?: string,
+  forfaitDeplacement?: string,
+): Promise<ActionResult> {
   await requireAdmin();
   if (!CLASSEMENTS_VALIDES.has(classement)) return { ok: false, erreur: "Classement invalide." };
   if (moisFacturation && !FORMAT_MOIS_ANNEE.test(moisFacturation)) {
     return { ok: false, erreur: "Format attendu : MM-AAAA (ex : 10-2026)." };
   }
+  const tarifs = normaliserTarifs(tauxHoraire ?? "", forfaitDeplacement ?? "");
+  if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("bons_intervention")
-    .update({ classement, mois_facturation: classement === "facturer" ? moisFacturation : "" })
+    .update({
+      classement,
+      mois_facturation: classement === "facturer" ? moisFacturation : "",
+      ...(classement === "facturer" && tauxHoraire !== undefined
+        ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
+        : {}),
+    })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
 
   revalidatePath(`/bi/${id}`);
   revalidatePath("/bi/valides");
+  revalidatePath("/facturation");
   return { ok: true };
 }
 

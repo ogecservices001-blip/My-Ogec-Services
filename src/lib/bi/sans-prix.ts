@@ -22,6 +22,10 @@ export function bonSansPrix(bon: Bon): Bon {
     })),
     classement: "",
     mois_facturation: "",
+    taux_horaire_facture: "",
+    forfait_deplacement_facture: "",
+    facture_numero: "",
+    facture_le: null,
     history,
   } as unknown as Bon;
 }

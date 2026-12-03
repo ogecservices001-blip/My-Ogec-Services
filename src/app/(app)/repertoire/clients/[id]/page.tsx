@@ -17,6 +17,7 @@ import {
   FileSignature,
   ClipboardList,
   Zap,
+  Mails,
   type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -202,6 +203,15 @@ export default async function SiteDetailPage({
           <Zap className="h-4 w-4" strokeWidth={2} />
           Dépannages
         </Link>
+        {isAdmin && (
+          <Link
+            href={`/repertoire/clients/${id}/courriers`}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          >
+            <Mails className="h-4 w-4" strokeWidth={2} />
+            Courrier / Échanges
+          </Link>
+        )}
         {isAdmin && (
           <BoutonSupprimer
             action={supprimerSite.bind(null, id)}

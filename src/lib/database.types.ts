@@ -854,6 +854,64 @@ export type Database = {
         }
         Relationships: []
       }
+      courriers: {
+        Row: {
+          correspondant: string
+          created_at: string
+          created_by: string
+          date_courrier: string | null
+          fichier_nom: string
+          fichier_path: string
+          id: string
+          objet: string
+          sens: string
+          site_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          correspondant?: string
+          created_at?: string
+          created_by?: string
+          date_courrier?: string | null
+          fichier_nom?: string
+          fichier_path: string
+          id?: string
+          objet?: string
+          sens: string
+          site_id: string
+          updated_at?: string
+        }
+        Update: {
+          correspondant?: string
+          created_at?: string
+          created_by?: string
+          date_courrier?: string | null
+          fichier_nom?: string
+          fichier_path?: string
+          id?: string
+          objet?: string
+          sens?: string
+          site_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courriers_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courriers_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creneau_techniciens: {
         Row: {
           created_at: string

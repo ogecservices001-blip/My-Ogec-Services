@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Upload, Download, FileSignature, ClipboardList, Zap } from "lucide-react";
+import { Plus, Upload, Download, FileSignature, ClipboardList, Zap, Mails } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import { BoutonSupprimer } from "@/components/bouton-supprimer";
@@ -98,6 +98,15 @@ export default async function SitesDuClientPage({
           <Zap className="h-4 w-4" strokeWidth={2} />
           Dépannages
         </Link>
+        {isAdmin && (
+          <Link
+            href={`/repertoire/clients/groupe/${nom}/courriers?horsContrat=${horsContrat ? 1 : 0}`}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          >
+            <Mails className="h-4 w-4" strokeWidth={2} />
+            Courrier / Échanges
+          </Link>
+        )}
         {isAdmin && sites.length > 0 && (
           <BoutonSupprimer
             action={supprimerSitesDuClient.bind(null, nomDecode)}

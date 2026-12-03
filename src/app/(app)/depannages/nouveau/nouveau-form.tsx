@@ -8,6 +8,8 @@ import { useActionState, useEffect, useMemo, useRef, useState, useTransition } f
 import { useRouter } from "next/navigation";
 import { creerDepannage, modifierDepannage, chargerEquipementsDuSite, type EquipementDuSite } from "./actions";
 import { interlocuteursSite } from "@/lib/repertoire/interlocuteurs";
+import { contactsAvecCourriel } from "@/lib/repertoire/contacts-courriel";
+import { adressesDemande } from "@/lib/depannage/adresses";
 
 type Site = {
   id: string;
@@ -43,6 +45,7 @@ export function NouveauDepannageForm({
   techniciens,
   idDepannage,
   initial,
+  isAdmin = false,
 }: {
   sites: Site[];
   techniciens: Technicien[];
@@ -51,6 +54,8 @@ export function NouveauDepannageForm({
   /// que le bureau retrouve exactement l'écran utilisé à la création.
   idDepannage?: string;
   initial?: DepannageInitial;
+  /// Le bureau peut mettre d'autres contacts du site en copie.
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const action = idDepannage ? modifierDepannage.bind(null, idDepannage) : creerDepannage;
@@ -79,7 +84,15 @@ export function NouveauDepannageForm({
   // site (Répertoire) quand il change — sans écraser une saisie
   // manuelle déjà faite par le bureau (on ne remplace que si le champ
   // est resté tel qu'auto-rempli la fois précédente, ou vide).
-  const [email, setEmail] = useState(initial?.email ?? "");
+  const adressesInitiales = adressesDemande(initial?.email);
+  const [email, setEmail] = useState(adressesInitiales[0] ?? "");
+  const [copies, setCopies] = useState<string[]>(adressesInitiales.slice(1));
+  const [autreCopie, setAutreCopie] = useState("");
+  const contactsCopie = useMemo(() => {
+    const site = sites.find((s) => s.id === siteId);
+    return contactsAvecCourriel(site).filter((c) => c.email.toLowerCase() !== email.trim().toLowerCase());
+  }, [sites, siteId, email]);
+  const copiesEnvoyees = [...copies.filter((c) => c.toLowerCase() !== email.trim().toLowerCase()), autreCopie.trim()].filter(Boolean);
   const dernierAutoRempli = useRef("");
   const emailRef = useRef<HTMLInputElement>(null);
   const contactsDuSite = useMemo(() => {
@@ -177,6 +190,7 @@ export function NouveauDepannageForm({
   }, [state, router]);
 
   function definirSiteId(id: string) {
+    if (id !== siteId) setCopies([]);
     setSiteId(id);
     setEquipementId("");
     setGroupeFiltre("");
@@ -360,6 +374,45 @@ export function NouveauDepannageForm({
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
             />
           </div>
+          {isAdmin && (
+            <div>
+              <input type="hidden" name="copies" value={copiesEnvoyees.join(",")} />
+              <p className="mb-1 text-xs font-medium text-slate-600">En copie</p>
+              {contactsCopie.length === 0 && !siteId && <p className="text-xs text-slate-400">Choisis d&apos;abord le site.</p>}
+              {contactsCopie.map((c) => (
+                <label key={c.email} className="flex items-start gap-2 py-0.5 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={copies.some((x) => x.toLowerCase() === c.email.toLowerCase())}
+                    onChange={() =>
+                      setCopies((cs) =>
+                        cs.some((x) => x.toLowerCase() === c.email.toLowerCase()) ? cs.filter((x) => x.toLowerCase() !== c.email.toLowerCase()) : [...cs, c.email],
+                      )
+                    }
+                    className="mt-0.5 h-4 w-4 accent-brand-green"
+                  />
+                  <span>
+                    {c.role} — {c.nom || c.email} <span className="text-xs text-slate-400">{c.email}</span>
+                  </span>
+                </label>
+              ))}
+              {copies
+                .filter((x) => x.toLowerCase() !== email.trim().toLowerCase() && !contactsCopie.some((c) => c.email.toLowerCase() === x.toLowerCase()))
+                .map((x) => (
+                  <label key={x} className="flex items-center gap-2 py-0.5 text-sm text-slate-700">
+                    <input type="checkbox" checked onChange={() => setCopies((cs) => cs.filter((y) => y !== x))} className="h-4 w-4 accent-brand-green" />
+                    {x}
+                  </label>
+                ))}
+              <input
+                type="email"
+                value={autreCopie}
+                onChange={(e) => setAutreCopie(e.target.value)}
+                placeholder="Autre email en copie (facultatif)"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+              />
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"

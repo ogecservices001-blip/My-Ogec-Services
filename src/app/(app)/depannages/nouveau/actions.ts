@@ -7,6 +7,7 @@ import { notifierProfil } from "@/lib/notifications/push";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { prochainChrono } from "@/lib/gmao/chrono";
+import { adressesDemande, assemblerAdresses } from "@/lib/depannage/adresses";
 import { envoyerConfirmationDepannage } from "@/lib/gmao/depannage-confirmation-email";
 import { telInternational } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
@@ -55,6 +56,14 @@ export async function chargerEquipementsDuSite(siteId: string): Promise<Equipeme
   return data ?? [];
 }
 
+/// Contact principal, plus les copies choisies par le bureau (admin seulement).
+async function adressesDuFormulaire(formData: FormData) {
+  const profile = await requireProfile();
+  const principal = String(formData.get("email") ?? "").trim();
+  const copies = profile.role === "admin" ? String(formData.get("copies") ?? "").split(",") : [];
+  return assemblerAdresses(principal, copies);
+}
+
 export async function creerDepannage(
   _prevState: ActionResult | null,
   formData: FormData,
@@ -68,7 +77,9 @@ export async function creerDepannage(
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
   const numeroDemandeClient = String(formData.get("numero_demande_client") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
+  const adresses = await adressesDuFormulaire(formData);
+  if (!adresses.ok) return { ok: false, erreur: adresses.erreur, champs: { email: adresses.erreur } };
+  const email = adresses.email;
   const envoyerEmail = formData.get("envoyer_email") === "1";
 
   if (!siteId) return { ok: false, erreur: "Le client/site est obligatoire." };
@@ -135,7 +146,7 @@ export async function creerDepannage(
   if (envoyerEmail && email) {
     try {
       await envoyerConfirmationDepannage({
-        destinataire: email,
+        destinataire: adressesDemande(email),
         numero,
         nAffaire: site.n_affaire,
         clientNom: site.nom,
@@ -194,7 +205,9 @@ export async function modifierDepannage(
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
   const numeroDemandeClient = String(formData.get("numero_demande_client") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
+  const adresses = await adressesDuFormulaire(formData);
+  if (!adresses.ok) return { ok: false, erreur: adresses.erreur, champs: { email: adresses.erreur } };
+  const email = adresses.email;
   const envoyerEmail = formData.get("envoyer_email") === "1";
 
   if (!siteId) return { ok: false, erreur: "Le client/site est obligatoire." };
@@ -264,7 +277,7 @@ export async function modifierDepannage(
   if (envoyerEmail && email) {
     try {
       await envoyerConfirmationDepannage({
-        destinataire: email,
+        destinataire: adressesDemande(email),
         numero: existante.numero,
         nAffaire: site.n_affaire,
         clientNom: site.nom,

@@ -8,6 +8,7 @@ import { Download, MessageCircle, Mail, X, Wrench, Pencil } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
+import { adressesDemande } from "@/lib/depannage/adresses";
 import { envoyerConfirmation, marquerWhatsappEnvoye } from "./actions";
 import type { DevisEnCours } from "@/lib/devis/en-cours";
 import { LABEL_STATUT_DEVIS } from "@/app/(app)/devis/statut";
@@ -271,7 +272,7 @@ function ModaleConfirmation({
   const [info, setInfo] = useState("");
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
-  const destinataires = useDestinataires(demande.site_id, [demande.email]);
+  const destinataires = useDestinataires(demande.site_id, adressesDemande(demande.email));
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>

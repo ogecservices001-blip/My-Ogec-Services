@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { adressesDemande } from "@/lib/depannage/adresses";
 import Link from "next/link";
 import { ArrowLeft, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -88,13 +89,15 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
   // sinon le contact principal du site (interlocuteur_site) reste la
   // meilleure info disponible sur "qui, chez le client" — même quand la
   // demande a été créée par le bureau (appel téléphonique, etc.).
+  const [principal, ...enCopie] = adressesDemande(demande.email);
   const demandeurNom =
-    (demande.email
-      ? contactsSite.find(([, courriel]) => courriel && courriel.toLowerCase() === demande.email.toLowerCase())?.[0]
+    (principal
+      ? contactsSite.find(([, courriel]) => courriel && courriel.toLowerCase() === principal.toLowerCase())?.[0]
       : undefined) ||
     site?.interlocuteur_site ||
     "";
-  const demandeurLabel = [demandeurNom, demande.email].filter(Boolean).join(" — ") || "Créé par le bureau";
+  const demandeurLabel =
+    [demandeurNom, principal].filter(Boolean).join(" — ") + (enCopie.length ? ` (copie : ${enCopie.join(", ")})` : "") || "Créé par le bureau";
 
   const infos: [string, string][] = [
     ["Client — Site", [demande.client_nom, demande.client_site].filter(Boolean).join(" — ")],

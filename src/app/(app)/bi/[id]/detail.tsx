@@ -27,6 +27,8 @@ import {
 import { relancerSuitesValidation, validerBI, urlPhotoSignee, urlArchiveSignee, envoyerBiParEmail, classerBI, type CorrectionInput, rattacherRelevesEnAttente, envoyerRapportParEmail, facturerDevisDepuisBI } from "./actions";
 import { LienDocument } from "@/components/visionneuse";
 import { BlocFacturationDevis } from "./facturation-devis";
+import { PhotosValidation } from "./photos-validation";
+import type { PhotoBureau } from "./actions";
 import type { InfosFacturationDevis } from "@/lib/devis/facturation";
 import type { ChampEnTete, ChecklistItem } from "@/lib/gmao/types";
 import { suggererNumeroEquipement } from "@/lib/gmao/numero-equipement";
@@ -157,6 +159,7 @@ export function BiDetail({
       {enCorrection ? (
         <div className="space-y-4">
           <BlocClient bon={bon} />
+          <PhotosValidation biId={bon.id} photosInitiales={(bon.photos as unknown as PhotoBureau[] | null) ?? []} />
           <VueCorrection
             bon={bon}
             techniciensDisponibles={techniciensDisponibles}

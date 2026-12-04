@@ -11,7 +11,7 @@ import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
-import { Poles, Statuts, CHAMPS_MATERIEL_EXCLUS_BI, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
+import { Poles, Statuts, CHAMPS_MATERIEL_EXCLUS_BI, POLE_PLUSIEURS_TYPES, PHOTO_TYPES } from "@/lib/bi/constants";
 import { now, interventionsDuBon, type Presta, type InterventionEquipement } from "@/lib/bi/format";
 import { archiverBiSiBesoin, genererPdfAvecPhotos } from "@/lib/bi/archive";
 import { envoyerConfirmationBI, envoyerRapportVisiteEmail } from "@/lib/bi/email";
@@ -681,5 +681,29 @@ export async function facturerDevisDepuisBI(biId: string, moisFacturation: strin
   revalidatePath(`/bi/${biId}`);
   revalidatePath(`/devis/${devis.id}/statut`);
   revalidatePath("/devis");
+  return { ok: true };
+}
+
+export type PhotoBureau = { type: string; storage_path: string; horodatage: string };
+
+export async function enregistrerPhotosBI(id: string, photos: PhotoBureau[], cheminSupprime?: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (photos.length > 4) return { ok: false, erreur: "4 photos maximum : retire une photo avant d'en ajouter une." };
+  const supabase = await createClient();
+  const { data: bon } = await supabase.from("bons_intervention").select("statut, photos").eq("id", id).single();
+  if (!bon) return { ok: false, erreur: "BI introuvable." };
+  if (bon.statut !== Statuts.aVerifier) return { ok: false, erreur: "Les photos ne se modifient qu'avant la validation." };
+  const propres = photos
+    .filter((p) => p.storage_path)
+    .map((p) => ({ type: PHOTO_TYPES[p.type] ? p.type : "autre", storage_path: p.storage_path, horodatage: p.horodatage }));
+  const { error } = await supabase.from("bons_intervention").update({ photos: propres }).eq("id", id);
+  if (error) return { ok: false, erreur: error.message };
+  if (cheminSupprime) {
+    const avant = (bon.photos as unknown as PhotoBureau[] | null) ?? [];
+    if (avant.some((p) => p.storage_path === cheminSupprime) && !propres.some((p) => p.storage_path === cheminSupprime)) {
+      await supabase.storage.from("bi-photos").remove([cheminSupprime]);
+    }
+  }
+  revalidatePath(`/bi/${id}`);
   return { ok: true };
 }

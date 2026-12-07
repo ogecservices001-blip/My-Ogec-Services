@@ -1105,7 +1105,21 @@ function VueCorrection({
                             title="Désignation (modifiable)"
                             className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-medium text-slate-800 outline-none focus:border-violet-600"
                           />
-                          <p className="mt-0.5 text-xs text-slate-400">× {p.quantite}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="text-xs text-slate-400">×</span>
+                          <input
+                            value={p.quantite}
+                            onChange={(e) =>
+                              majIntervention({
+                                prestas: inter.prestas.map((ligne, k) => (k === j ? { ...ligne, quantite: e.target.value } : ligne)),
+                              })
+                            }
+                            inputMode="decimal"
+                            placeholder="0"
+                            title="Quantité (modifiable)"
+                            className="w-14 rounded-lg border border-slate-200 px-2 py-1.5 text-right text-sm outline-none focus:border-violet-600"
+                          />
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <input

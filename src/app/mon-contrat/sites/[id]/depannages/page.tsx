@@ -19,7 +19,7 @@ export default async function DepannagesClientPage({ params }: { params: Promise
 
   return (
     <div className="space-y-5">
-      <DeclarerPanne siteId={site.id} equipements={equipements.map((e) => ({ id: e.id, nom: [e.nom, e.localisation].filter(Boolean).join(" — ") }))} />
+      <DeclarerPanne siteId={site.id} equipements={equipements.map((e) => ({ id: e.id, nom: [e.nom, e.localisation].filter(Boolean).join(" — "), groupe: e.groupe }))} />
       <Carte titre="Vos demandes de dépannage" icone={Wrench}>
         {demandes.length === 0 ? (
           <Vide>Aucune demande de dépannage pour ce site.</Vide>

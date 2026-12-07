@@ -28,6 +28,7 @@ export type EquipementCerfa = {
   nom: string;
   numero_equipement: string;
   localisation: string;
+  groupe?: string | null;
   type_equipement_id: string;
   champs_en_tete: ChampsEnTeteEquipement;
 };
@@ -37,7 +38,7 @@ export async function chargerEquipementsCerfa(siteId: string): Promise<Equipemen
   const supabase = await createClient();
   const { data } = await supabase
     .from("equipements")
-    .select("id, nom, numero_equipement, localisation, type_equipement_id, champs_en_tete")
+    .select("id, nom, numero_equipement, localisation, groupe, type_equipement_id, champs_en_tete")
     .eq("site_id", siteId)
     .in("type_equipement_id", FAMILLES_CERFA)
     .order("numero_equipement");

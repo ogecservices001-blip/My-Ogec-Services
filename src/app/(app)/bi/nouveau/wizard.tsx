@@ -1,6 +1,7 @@
 "use client";
 
 import { ListeRecherche } from "@/components/liste-recherche";
+import { ChoixGroupe, groupesDe } from "@/components/choix-groupe";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import { etatCerfa } from "@/lib/cerfa/regles";
 import { AutresSeries } from "@/components/bi/autres-series";
@@ -2773,20 +2774,37 @@ function SelectEquipement({
   onChange: (v: string) => void;
   disabled?: boolean;
 }) {
-  const tries = [...equipements].sort((a, b) => (a.groupe + a.nom).localeCompare(b.groupe + b.nom, "fr", { numeric: true }));
+  const [groupe, setGroupe] = useState("");
+  const groupes = groupesDe(equipements);
+  const groupeActif = groupes.includes(groupe) ? groupe : "";
+  const tries = [...equipements]
+    .filter((eq) => eq.id === value || !groupeActif || eq.groupe.trim() === groupeActif)
+    .sort((a, b) => (a.groupe + a.nom).localeCompare(b.groupe + b.nom, "fr", { numeric: true }));
   return (
-    <ListeRecherche
-      valeur={value}
-      disabled={disabled}
-      placeholder={disabled ? "Chargement..." : "Tape pour chercher l'équipement"}
-      vide="Aucun équipement trouvé"
-      options={tries.map((eq) => ({
-        valeur: eq.id,
-        label: eq.nom,
-        detail: [eq.groupe, eq.localisation].filter(Boolean).join(" — ") || undefined,
-      }))}
-      onChange={onChange}
-    />
+    <>
+      <ChoixGroupe
+        groupes={groupes}
+        valeur={groupeActif}
+        disabled={disabled}
+        onChange={(g) => {
+          setGroupe(g);
+          const choisi = equipements.find((eq) => eq.id === value);
+          if (g && choisi && choisi.groupe.trim() !== g) onChange("");
+        }}
+      />
+      <ListeRecherche
+        valeur={value}
+        disabled={disabled}
+        placeholder={disabled ? "Chargement..." : "Tape pour chercher l'équipement"}
+        vide="Aucun équipement trouvé"
+        options={tries.map((eq) => ({
+          valeur: eq.id,
+          label: eq.nom,
+          detail: [eq.groupe, eq.localisation].filter(Boolean).join(" — ") || undefined,
+        }))}
+        onChange={onChange}
+      />
+    </>
   );
 }
 

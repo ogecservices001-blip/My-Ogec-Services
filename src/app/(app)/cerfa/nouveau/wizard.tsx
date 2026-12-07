@@ -7,6 +7,7 @@ import { LienDocument } from "@/components/visionneuse";
 import { Plus, Trash2, FileText, Mail } from "lucide-react";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { ListeRecherche, type OptionRecherche } from "@/components/liste-recherche";
+import { ChoixGroupe, groupesDe } from "@/components/choix-groupe";
 import { SignaturePad, type SignaturePadHandle } from "@/components/bi/signature-pad";
 import { useChampManquant } from "@/components/champ-manquant";
 import {
@@ -206,6 +207,7 @@ export function CerfaWizard({
   const [siteId, setSiteId] = useState(siteDepart?.id ?? "");
   const [equipements, setEquipements] = useState<EquipementCerfa[]>([]);
   const [equipementId, setEquipementId] = useState(depart?.equipementId ?? "");
+  const [groupeFiltre, setGroupeFiltre] = useState("");
   const [nouvelEq, setNouvelEq] = useState<{ typeEquipementId: string; nom: string; localisation: string } | null>(null);
   const [d, setD] = useState<CerfaDonnees>(donneesVides());
   const maj = (p: Partial<CerfaDonnees>) => setD((x) => ({ ...x, ...p }));
@@ -352,7 +354,12 @@ export function CerfaWizard({
     setRetrouvee(null);
   }
 
-  const optionsEquipements: OptionRecherche[] = equipements.map((e) => {
+  const groupesEquipements = groupesDe(equipements);
+  const groupeActif = groupesEquipements.includes(groupeFiltre) ? groupeFiltre : "";
+  const equipementsDuGroupe = equipements.filter(
+    (e) => e.id === equipementId || !groupeActif || (e.groupe ?? "").trim() === groupeActif,
+  );
+  const optionsEquipements: OptionRecherche[] = equipementsDuGroupe.map((e) => {
     const statut = statutSoumission(e.champs_en_tete);
     const charge = texteChamp(e.champs_en_tete, "chargeRefrigerant");
     return {
@@ -618,6 +625,20 @@ export function CerfaWizard({
             />
             {siteId && (
               <div className="mt-3">
+                <ChoixGroupe
+                  groupes={groupesEquipements}
+                  valeur={groupeActif}
+                  disabled={!!nouvelEq}
+                  onChange={(g) => {
+                    setGroupeFiltre(g);
+                    const choisi = equipements.find((e) => e.id === equipementId);
+                    if (g && choisi && (choisi.groupe ?? "").trim() !== g) {
+                      setEquipementId("");
+                      setD(donneesVides());
+                      setFuiteChoisie(false);
+                    }
+                  }}
+                />
                 <label className={ETIQUETTE}>Nom Équipement</label>
                 <ListeRecherche
                   id="choix-equipement"

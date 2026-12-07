@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Wrench } from "lucide-react";
 import { declarerPanne } from "../../../actions";
+import { groupesDe } from "@/components/choix-groupe";
 
-export function DeclarerPanne({ siteId, equipements }: { siteId: string; equipements: { id: string; nom: string }[] }) {
+export function DeclarerPanne({ siteId, equipements }: { siteId: string; equipements: { id: string; nom: string; groupe: string }[] }) {
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [equipementId, setEquipementId] = useState("");
+  const [groupe, setGroupe] = useState("");
   const [message, setMessage] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -31,6 +33,9 @@ export function DeclarerPanne({ siteId, equipements }: { siteId: string; equipem
       setEnvoi(false);
     }
   }
+
+  const groupes = groupesDe(equipements);
+  const equipementsDuGroupe = equipements.filter((e) => e.id === equipementId || !groupe || e.groupe.trim() === groupe);
 
   const champ = "w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#4f9a41] focus:ring-2 focus:ring-[#4f9a41]/20";
 
@@ -63,10 +68,32 @@ export function DeclarerPanne({ siteId, equipements }: { siteId: string; equipem
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm">
       <p className="mb-3 font-bold text-slate-900">Déclarer une panne</p>
+      {groupes.length > 1 && (
+        <>
+          <label className="mb-1 block text-xs font-medium text-slate-600">Groupe</label>
+          <select
+            value={groupe}
+            onChange={(e) => {
+              const g = e.target.value;
+              setGroupe(g);
+              const choisi = equipements.find((eq) => eq.id === equipementId);
+              if (g && choisi && choisi.groupe.trim() !== g) setEquipementId("");
+            }}
+            className={`${champ} mb-3 bg-white`}
+          >
+            <option value="">Tous les groupes</option>
+            {groupes.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
       <label className="mb-1 block text-xs font-medium text-slate-600">Équipement concerné</label>
       <select value={equipementId} onChange={(e) => setEquipementId(e.target.value)} className={`${champ} bg-white`}>
         <option value="">Je ne sais pas / plusieurs équipements</option>
-        {equipements.map((e) => (
+        {equipementsDuGroupe.map((e) => (
           <option key={e.id} value={e.id}>
             {e.nom}
           </option>

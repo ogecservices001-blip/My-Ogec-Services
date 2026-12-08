@@ -7,23 +7,44 @@ import { EnteteClient } from "../entete-client";
 
 export const dynamic = "force-dynamic";
 
-function Tuile({ href, titre, icone: Icone, couleur, alerte, lignes }: { href: string; titre: string; icone: LucideIcon; couleur: string; alerte?: string; lignes: string[] }) {
+function Tuile({
+  href,
+  titre,
+  icone: Icone,
+  couleur,
+  alerte,
+  lignes,
+}: {
+  href: string;
+  titre: string;
+  icone: LucideIcon;
+  couleur: string;
+  alerte?: { texte: string; href: string };
+  lignes: string[];
+}) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="flex items-center gap-3">
+    <div className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+      <Link href={href} className="flex items-center gap-3">
         <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${couleur}`}>
           <Icone className="h-6 w-6" />
         </span>
         <span className="flex-1 text-lg font-bold text-slate-900">{titre}</span>
         <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" />
-      </div>
-      {alerte && <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-800">{alerte}</p>}
-      <ul className="space-y-1 text-sm text-slate-600">
-        {lignes.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
-    </Link>
+      </Link>
+      {alerte && (
+        <Link href={alerte.href} className="flex items-center justify-between gap-2 rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-800 hover:bg-amber-200">
+          {alerte.texte}
+          <ChevronRight className="h-4 w-4 shrink-0" />
+        </Link>
+      )}
+      <Link href={href} className="flex-1">
+        <ul className="space-y-1 text-sm text-slate-600">
+          {lignes.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </Link>
+    </div>
   );
 }
 
@@ -69,7 +90,7 @@ export default async function AccueilClientPage() {
             titre="Mes devis"
             icone={FileSignature}
             couleur="bg-blue-600"
-            alerte={enAttente ? `${pluriel(enAttente, "devis attend", "devis attendent")} votre accord` : undefined}
+            alerte={enAttente ? { texte: `${pluriel(enAttente, "devis attend", "devis attendent")} votre accord`, href: "/mon-contrat/devis?etat=attente" } : undefined}
             lignes={[
               enAttente ? "" : "Aucun devis en attente de votre accord",
               pluriel(commandes, "devis commandé, travaux à venir", "devis commandés, travaux à venir"),
@@ -81,7 +102,7 @@ export default async function AccueilClientPage() {
             titre="Mes dépannages"
             icone={Wrench}
             couleur="bg-orange-500"
-            alerte={enCours.length ? pluriel(enCours.length, "demande en cours", "demandes en cours") : undefined}
+            alerte={enCours.length ? { texte: pluriel(enCours.length, "demande en cours", "demandes en cours"), href: "/mon-contrat/depannages?etat=en-cours" } : undefined}
             lignes={[
               enCours.length ? "" : "Aucune demande en cours",
               prochaine ? `Prochaine intervention prévue le ${jourCourt(prochaine)}` : "",

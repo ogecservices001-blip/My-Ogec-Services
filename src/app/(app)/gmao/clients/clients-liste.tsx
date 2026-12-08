@@ -57,6 +57,14 @@ export function GmaoClientsListe({
   // Recherche : le choix Client | Site en tête de page la remplace.
   const filtres = lignes;
 
+  const numerosChoisis = useMemo(
+    () =>
+      clientChoisi
+        ? [...new Set(lignes.filter((l) => l.nom === clientChoisi).map((l) => (l.n_affaire ?? "").split("-")[0].trim()).filter(Boolean))].sort()
+        : [],
+    [lignes, clientChoisi],
+  );
+
   const nbClients = useMemo(() => new Set(filtres.map((l) => l.nom)).size, [filtres]);
 
   return (
@@ -109,18 +117,24 @@ export function GmaoClientsListe({
           {isAdmin && (
             <>
               <a
-                href={`/gmao/export?horsContrat=${horsContrat ? 1 : 0}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-                title="Exporter les équipements"
+                href={`/gmao/export?horsContrat=${horsContrat ? 1 : 0}${numerosChoisis.length ? `&numeros=${numerosChoisis.join(",")}&client=${encodeURIComponent(clientChoisi)}` : ""}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold shadow-sm transition ${
+                  numerosChoisis.length ? "bg-brand-green text-white hover:bg-brand-green-dark" : "bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+                title={numerosChoisis.length ? `Exporter les équipements du N° client ${numerosChoisis.join(", ")}` : "Exporter les équipements de tous les clients"}
               >
                 <Download className="h-4 w-4" strokeWidth={2.25} />
+                {numerosChoisis.length > 0 && <span>N° {numerosChoisis.join(", ")}</span>}
               </a>
               <Link
-                href="/gmao/importer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-                title="Importer des équipements"
+                href={numerosChoisis.length ? `/gmao/importer?numeros=${numerosChoisis.join(",")}` : "/gmao/importer"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold shadow-sm transition ${
+                  numerosChoisis.length ? "bg-brand-green text-white hover:bg-brand-green-dark" : "bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+                title={numerosChoisis.length ? `Importer des équipements pour le N° client ${numerosChoisis.join(", ")}` : "Importer des équipements (tous clients)"}
               >
                 <Upload className="h-4 w-4" strokeWidth={2.25} />
+                {numerosChoisis.length > 0 && <span>N° {numerosChoisis.join(", ")}</span>}
               </Link>
             </>
           )}

@@ -25,7 +25,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nom
 
   const [equipements, { data: types }] = await Promise.all([
     recupererToutesLesLignes<Equipement>((debut, fin) =>
-      supabase.from("equipements").select("*").in("site_id", siteIds).order("nom").range(debut, fin),
+      supabase.from("equipements").select("*").in("site_id", siteIds).order("nom").order("id").range(debut, fin),
     ),
     supabase.from("types_equipement").select("*"),
   ]);

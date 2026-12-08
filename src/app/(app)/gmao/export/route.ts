@@ -13,11 +13,19 @@ import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
 export async function GET(request: Request) {
   await requireAdmin();
 
-  const horsContratParam = new URL(request.url).searchParams.get("horsContrat");
+  const parametres = new URL(request.url).searchParams;
+  const horsContratParam = parametres.get("horsContrat");
+  const numeros = (parametres.get("numeros") ?? "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter((n) => /^\d+$/.test(n));
+
+  const nomClient = (parametres.get("client") ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
   const supabase = await createClient();
   let requeteSites = supabase.from("sites_view").select("id, nom, site, n_affaire, hors_contrat");
   if (horsContratParam !== null) requeteSites = requeteSites.eq("hors_contrat", horsContratParam === "1");
+  if (numeros.length) requeteSites = requeteSites.or(numeros.map((n) => `n_affaire.like.${n}-%`).join(","));
   const [{ data: sites, error: errSites }, { data: types }] = await Promise.all([
     requeteSites,
     supabase.from("types_equipement").select("*"),
@@ -27,7 +35,7 @@ export async function GET(request: Request) {
   let equipements: Equipement[];
   try {
     equipements = await recupererToutesLesLignes<Equipement>((debut, fin) =>
-      supabase.from("equipements").select("*").order("nom").range(debut, fin),
+      supabase.from("equipements").select("*").order("nom").order("id").range(debut, fin),
     );
   } catch (e) {
     return NextResponse.json({ erreur: e instanceof Error ? e.message : String(e) }, { status: 500 });
@@ -53,7 +61,7 @@ export async function GET(request: Request) {
   return new NextResponse(buffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${nomFichierAvecDate("GMAO_tous_clients_equipements.xlsx")}"`,
+      "Content-Disposition": `attachment; filename="${nomFichierAvecDate(numeros.length ? `GMAO_${[nomClient, ...numeros].filter(Boolean).join("_")}_equipements.xlsx` : "GMAO_tous_clients_equipements.xlsx")}"`,
     },
   });
 }

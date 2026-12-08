@@ -3,19 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Building2, ChevronRight, MapPin } from "lucide-react";
-import { REGIONS, regionDuSite } from "@/lib/espace-client/region";
+import { ANNEAUX_REGION, AUTRES_REGION, COULEURS_REGION, REGIONS, regionDuSite } from "@/lib/espace-client/region";
 import type { SiteClient } from "@/lib/espace-client/acces";
 import { AllerAuSite } from "./aller-au-site";
 
-const AUTRES = "Autres";
+const AUTRES = AUTRES_REGION;
 
-const COULEURS: Record<string, { fond: string; actif: string }> = {
-  Nord: { fond: "bg-blue-600", actif: "bg-blue-600 ring-blue-600" },
-  Sud: { fond: "bg-orange-500", actif: "bg-orange-500 ring-orange-500" },
-  Est: { fond: "bg-emerald-600", actif: "bg-emerald-600 ring-emerald-600" },
-  Ouest: { fond: "bg-violet-600", actif: "bg-violet-600 ring-violet-600" },
-  [AUTRES]: { fond: "bg-slate-500", actif: "bg-slate-500 ring-slate-500" },
-};
+const COULEURS: Record<string, { fond: string; actif: string }> = Object.fromEntries(
+  Object.entries(COULEURS_REGION).map(([r, c]) => [r, { fond: c, actif: `${c} ${ANNEAUX_REGION[r]}` }]),
+);
 
 export function ListeSites({ sites }: { sites: SiteClient[] }) {
   const [region, setRegion] = useState("");

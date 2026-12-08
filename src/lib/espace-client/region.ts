@@ -25,3 +25,21 @@ const normaliser = (s: string) =>
 export function regionDuSite(codePostal: string, commune: string): Region | null {
   return PAR_CODE_POSTAL[(codePostal ?? "").trim()] ?? PAR_COMMUNE[normaliser(commune ?? "")] ?? null;
 }
+
+export const AUTRES_REGION = "Autres";
+
+export const COULEURS_REGION: Record<string, string> = {
+  Nord: "bg-blue-600",
+  Sud: "bg-orange-500",
+  Est: "bg-emerald-600",
+  Ouest: "bg-violet-600",
+  [AUTRES_REGION]: "bg-slate-500",
+};
+
+export const ANNEAUX_REGION: Record<string, string> = {
+  Nord: "ring-blue-600",
+  Sud: "ring-orange-500",
+  Est: "ring-emerald-600",
+  Ouest: "ring-violet-600",
+  [AUTRES_REGION]: "ring-slate-500",
+};

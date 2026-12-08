@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Wrench } from "lucide-react";
 import { accesClient } from "@/lib/espace-client/session-site";
 import { depannagesClient } from "@/lib/espace-client/donnees-parc";
+import { AUTRES_REGION, regionDuSite } from "@/lib/espace-client/region";
 import { EnteteClient } from "../entete-client";
 import { ChoixSitePanne } from "./choix-site-panne";
 import { ListeDepannages } from "./liste-depannages";
@@ -28,11 +29,11 @@ export default async function TousDepannagesPage({ searchParams }: { searchParam
           <Wrench className="h-4 w-4" /> Déclarer une panne
         </Link>
       ) : (
-        sites.length > 1 && <ChoixSitePanne sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune }))} />
+        sites.length > 1 && <ChoixSitePanne sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune, region: regionDuSite(s.code_postal, s.commune) ?? AUTRES_REGION }))} />
       )}
       <ListeDepannages
         demandes={demandes}
-        sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune }))}
+        sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune, region: regionDuSite(s.code_postal, s.commune) ?? AUTRES_REGION }))}
         etatInitial={etat ?? ""}
       />
     </div>

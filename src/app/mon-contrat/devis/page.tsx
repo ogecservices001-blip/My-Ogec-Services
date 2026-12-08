@@ -1,5 +1,6 @@
 import { accesClient } from "@/lib/espace-client/session-site";
 import { devisClient } from "@/lib/espace-client/donnees-parc";
+import { AUTRES_REGION, regionDuSite } from "@/lib/espace-client/region";
 import { EnteteClient } from "../entete-client";
 import { ListeDevis } from "./liste-devis";
 
@@ -19,7 +20,7 @@ export default async function TousDevisPage({ searchParams }: { searchParams: Pr
       <EnteteClient titre="Mes devis" sousTitre={sites.length > 1 ? "Tous vos sites" : undefined} />
       <ListeDevis
         devis={devis}
-        sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune }))}
+        sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: s.commune, region: regionDuSite(s.code_postal, s.commune) ?? AUTRES_REGION }))}
         etatInitial={etat ?? ""}
       />
     </div>

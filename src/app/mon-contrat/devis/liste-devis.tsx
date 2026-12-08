@@ -24,10 +24,12 @@ const ETATS = [
 ];
 
 export function ListeDevis({ devis, sites, etatInitial }: { devis: LigneDevis[]; sites: SiteFiltre[]; etatInitial: string }) {
+  const [region, setRegion] = useState("");
   const [siteId, setSiteId] = useState("");
+  const regionDe = new Map(sites.map((s) => [s.id, s.region]));
   const [annee, setAnnee] = useState("");
   const [etat, setEtat] = useState(ETATS.some((e) => e.cle === etatInitial) ? etatInitial : "");
-  const base = devis.filter((d) => (!siteId || d.siteId === siteId) && (!annee || d.date.startsWith(annee)));
+  const base = devis.filter((d) => (!region || regionDe.get(d.siteId) === region) && (!siteId || d.siteId === siteId) && (!annee || d.date.startsWith(annee)));
   const filtre = ETATS.find((e) => e.cle === etat) ?? ETATS[0];
   const visibles = base.filter(filtre.test);
 
@@ -35,6 +37,8 @@ export function ListeDevis({ devis, sites, etatInitial }: { devis: LigneDevis[];
     <div className="space-y-5">
       <BarreFiltres
         sites={sites}
+        region={region}
+        setRegion={setRegion}
         siteId={siteId}
         setSiteId={setSiteId}
         annees={anneesDe(devis.map((d) => d.date))}

@@ -33,10 +33,12 @@ const ETATS = [
 ];
 
 export function ListeDepannages({ demandes, sites, etatInitial }: { demandes: LigneDepannage[]; sites: SiteFiltre[]; etatInitial: string }) {
+  const [region, setRegion] = useState("");
   const [siteId, setSiteId] = useState("");
+  const regionDe = new Map(sites.map((s) => [s.id, s.region]));
   const [annee, setAnnee] = useState("");
   const [etat, setEtat] = useState(ETATS.some((e) => e.cle === etatInitial) ? etatInitial : "");
-  const base = demandes.filter((d) => (!siteId || d.siteId === siteId) && (!annee || d.dateDemande.startsWith(annee)));
+  const base = demandes.filter((d) => (!region || regionDe.get(d.siteId) === region) && (!siteId || d.siteId === siteId) && (!annee || d.dateDemande.startsWith(annee)));
   const filtre = ETATS.find((e) => e.cle === etat) ?? ETATS[0];
   const visibles = base.filter(filtre.test);
 
@@ -44,6 +46,8 @@ export function ListeDepannages({ demandes, sites, etatInitial }: { demandes: Li
     <div className="space-y-5">
       <BarreFiltres
         sites={sites}
+        region={region}
+        setRegion={setRegion}
         siteId={siteId}
         setSiteId={setSiteId}
         annees={anneesDe(demandes.map((d) => d.dateDemande))}

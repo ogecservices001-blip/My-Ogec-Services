@@ -11,7 +11,7 @@ export { contactsDuSite, emailValide, normaliserEmail };
 /// la fiche perd l'accès de lui-même.
 
 export const COOKIE_SESSION = "ogec_contrat";
-export const DUREE_SESSION_JOURS = 30;
+export const DUREE_SESSION_JOURS = 90;
 const DUREE_LIEN_MINUTES = 30;
 const DUREE_INVITATION_JOURS = 7;
 const MAX_LIENS_PAR_HEURE = 5;
@@ -70,7 +70,7 @@ export async function creerLien(admin: Admin, email: string, dureeMinutes = DURE
 
 export const dureeInvitationMinutes = DUREE_INVITATION_JOURS * 24 * 60;
 
-/// Échange un lien reçu par mail contre une session de 30 jours (cookie).
+/// Échange un lien reçu par mail contre une session de 90 jours (cookie).
 export async function consommerLien(admin: Admin, jeton: string): Promise<{ ok: true; email: string } | { ok: false }> {
   const { data: lien } = await admin
     .from("connexions_clients")

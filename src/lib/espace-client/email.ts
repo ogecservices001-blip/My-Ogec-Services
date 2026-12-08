@@ -28,7 +28,7 @@ export async function envoyerLienConnexion(destinataire: string, jeton: string):
       <p>Bonjour,</p>
       <p>Voici votre lien de connexion à <strong>Mon contrat OGEC</strong>.</p>
       ${bouton(lienConnexion(jeton), "Accéder à Mon contrat OGEC")}
-      <p>Ce lien est valable 30 minutes et ne sert qu'une fois. Vous resterez ensuite connecté 30 jours sur cet appareil.</p>
+      <p>Ce lien est valable 30 minutes et ne sert qu'une fois. Vous resterez ensuite connecté 90 jours sur cet appareil.</p>
       <p>Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message.</p>
       <p>Cordialement,<br/>L'équipe OGEC Services</p>
     `,

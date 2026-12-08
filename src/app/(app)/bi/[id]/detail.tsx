@@ -8,7 +8,7 @@ import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail } from "lucide-react";
+import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { StatutBadge } from "@/components/bi/statut-badge";
 import { Poles, Statuts, avecPeriode, sansMontant, labelPole, PHOTO_TYPES, CHAMPS_MATERIEL_EXCLUS_BI, CLASSEMENT_LABELS, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
@@ -858,6 +858,7 @@ function VueCorrection({
   const [email, setEmail] = useState(bon.email);
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [apercuEnCours, setApercuEnCours] = useState(false);
 
   const emailValide = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   // Sur un BI à plusieurs pages, chaque page a son propre type.
@@ -912,7 +913,28 @@ function VueCorrection({
       signaler(manque[0], manque[1]);
       return;
     }
-    const input: CorrectionInput = {
+    const input = construireInput();
+    startTransition(async () => {
+      const res = await validerBI(bon.id, bon, input);
+      if (!res.ok) {
+        setErreur(res.erreur);
+        return;
+      }
+      const avertissementValidation = res.avertissement;
+      if (devisAFacturer && devisTermine) {
+        const fact = await facturerDevisDepuisBI(bon.id, moisDevis);
+        if (!fact.ok) {
+          return onValide(
+            [avertissementValidation, `Le devis n'est pas passé Facturable : ${fact.erreur}`].filter(Boolean).join(" "),
+          );
+        }
+      }
+      onValide(avertissementValidation);
+    });
+  }
+
+  function construireInput(): CorrectionInput {
+    return {
       pole,
       techniciens,
       date_debut: dateDebut,
@@ -937,23 +959,36 @@ function VueCorrection({
         ? { numero: Number(visiteNumero), total: Number(visiteTotal), annee: Number(visiteAnnee), autres: autresSeries.filter((s) => s.total !== Number(visiteTotal)) }
         : null,
     };
-    startTransition(async () => {
-      const res = await validerBI(bon.id, bon, input);
-      if (!res.ok) {
-        setErreur(res.erreur);
-        return;
+  }
+
+  // L'onglet s'ouvre avant l'appel réseau, sinon les navigateurs le bloquent.
+  async function ouvrirApercu() {
+    setErreur(null);
+    setApercuEnCours(true);
+    const onglet = /android/i.test(navigator.userAgent) ? null : window.open("", "_blank");
+    try {
+      const reponse = await fetch(`/bi/${bon.id}/apercu`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(construireInput()),
+      });
+      if (!reponse.ok || !reponse.headers.get("Content-Type")?.includes("application/pdf")) throw new Error("apercu");
+      const url = URL.createObjectURL(await reponse.blob());
+      if (onglet) {
+        onglet.location.href = url;
+      } else {
+        const lien = document.createElement("a");
+        lien.href = url;
+        lien.download = `Apercu-${bon.numero || "BI"}.pdf`;
+        lien.click();
       }
-      const avertissementValidation = res.avertissement;
-      if (devisAFacturer && devisTermine) {
-        const fact = await facturerDevisDepuisBI(bon.id, moisDevis);
-        if (!fact.ok) {
-          return onValide(
-            [avertissementValidation, `Le devis n'est pas passé Facturable : ${fact.erreur}`].filter(Boolean).join(" "),
-          );
-        }
-      }
-      onValide(avertissementValidation);
-    });
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      onglet?.close();
+      setErreur("L'aperçu n'a pas pu être préparé. Réessaie dans un instant.");
+    } finally {
+      setApercuEnCours(false);
+    }
   }
 
   return (
@@ -1265,9 +1300,18 @@ function VueCorrection({
       {erreur && <p className="mt-3 text-sm text-red-600">{erreur}</p>}
 
       <button
+        type="button"
+        onClick={ouvrirApercu}
+        disabled={apercuEnCours || pending}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50 disabled:opacity-60"
+      >
+        <Eye className="h-4 w-4" strokeWidth={2} />
+        {apercuEnCours ? "Préparation de l'aperçu..." : "Aperçu PDF avant validation"}
+      </button>
+      <button
         onClick={valider}
         disabled={pending}
-        className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50"
+        className="mt-2 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50"
       >
         {pending ? "Validation..." : "✓ Valider"}
       </button>

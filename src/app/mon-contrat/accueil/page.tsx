@@ -90,7 +90,7 @@ export default async function AccueilClientPage() {
             href={hrefSites}
             titre={sites.length === 1 ? "Mon site" : "Mes sites"}
             icone={Building2}
-            lignes={[pluriel(sites.length, "site sous contrat", "sites sous contrat"), pluriel(nbEquipements ?? 0, "équipement suivi", "équipements suivis")]}
+            lignes={[pluriel(sites.length, "site", "sites"), pluriel(nbEquipements ?? 0, "équipement suivi", "équipements suivis")]}
           />
         </div>
       )}

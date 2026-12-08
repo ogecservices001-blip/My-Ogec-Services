@@ -18,3 +18,15 @@ export async function accesSite(siteId: string): Promise<{
   if (!site) notFound();
   return { admin, email, site, plusieursSites: sites.length > 1 };
 }
+
+/// Pages « tous sites » de Mon contrat OGEC : client connecté et ses sites.
+export async function accesClient(): Promise<{
+  admin: ReturnType<typeof createAdminClient>;
+  email: string;
+  sites: SiteClient[];
+}> {
+  const admin = createAdminClient();
+  const email = await emailConnecte(admin);
+  if (!email) redirect("/mon-contrat");
+  return { admin, email, sites: await sitesAutorises(admin, email) };
+}

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { Building2, ChevronRight } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConnecte, sitesAutorises } from "@/lib/espace-client/acces";
-import { BoutonDeconnexion } from "./bouton-deconnexion";
+import { EnteteClient } from "../entete-client";
+import { AllerAuSite } from "./aller-au-site";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +17,12 @@ export default async function MesSitesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-slate-900">Vos sites</h1>
-          <p className="text-sm text-slate-500 [overflow-wrap:anywhere]">Connecté avec {email}</p>
+      <EnteteClient titre="Vos sites" sousTitre={`Connecté avec ${email}`} />
+      {sites.length > 1 && (
+        <div className="max-w-md">
+          <AllerAuSite sites={sites.map((s) => ({ id: s.id, nom: s.site || s.nom, detail: [s.nom, s.commune].filter(Boolean).join(" · ") }))} />
         </div>
-        <BoutonDeconnexion />
-      </div>
+      )}
       {sites.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
           Aucun site n&apos;est ouvert pour cette adresse. Contactez-nous à ogec.services@orange.fr.

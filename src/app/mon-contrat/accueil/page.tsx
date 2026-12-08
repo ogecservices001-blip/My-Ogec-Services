@@ -1,0 +1,99 @@
+import Link from "next/link";
+import { Building2, ChevronRight, FileSignature, Wrench, type LucideIcon } from "lucide-react";
+import { accesClient } from "@/lib/espace-client/session-site";
+import { depannagesClient, devisClient } from "@/lib/espace-client/donnees-parc";
+import { jourCourt } from "../sites/[id]/carte";
+import { EnteteClient } from "../entete-client";
+
+export const dynamic = "force-dynamic";
+
+function Tuile({ href, titre, icone: Icone, alerte, lignes }: { href: string; titre: string; icone: LucideIcon; alerte?: string; lignes: string[] }) {
+  return (
+    <Link href={href} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef6ec]">
+          <Icone className="h-5 w-5 text-[#3d7a32]" />
+        </span>
+        <span className="flex-1 text-lg font-bold text-slate-900">{titre}</span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" />
+      </div>
+      {alerte && <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-800">{alerte}</p>}
+      <ul className="space-y-1 text-sm text-slate-600">
+        {lignes.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </Link>
+  );
+}
+
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
+
+export default async function AccueilClientPage() {
+  const { admin, email, sites } = await accesClient();
+  const ids = sites.map((s) => s.id);
+  const [devis, depannages, { count: nbEquipements }] = await Promise.all([
+    Promise.all(ids.map((id) => devisClient(admin, id))).then((l) => l.flat()),
+    Promise.all(ids.map((id) => depannagesClient(admin, id))).then((l) => l.flat()),
+    ids.length
+      ? admin.from("equipements").select("id", { count: "exact", head: true }).in("site_id", ids)
+      : Promise.resolve({ count: 0 }),
+  ]);
+
+  const enAttente = devis.filter((d) => d.attenteAccord).length;
+  const commandes = devis.filter((d) => d.etat === "Commandé — travaux à venir").length;
+  const realises = devis.filter((d) => d.etat === "Travaux réalisés").length;
+
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const annee = aujourdhui.slice(0, 4);
+  const enCours = depannages.filter((d) => d.etat !== "realisee");
+  const prochaine = enCours
+    .filter((d) => d.etat === "planifiee" && d.datePrevue >= aujourdhui)
+    .map((d) => d.datePrevue)
+    .sort()[0];
+  const realiseesAnnee = depannages.filter((d) => d.etat === "realisee" && d.dateDemande.startsWith(annee)).length;
+
+  const hrefSites = sites.length === 1 ? `/mon-contrat/sites/${sites[0].id}` : "/mon-contrat/sites";
+
+  return (
+    <div className="space-y-5">
+      <EnteteClient titre="Bienvenue" sousTitre={`Connecté avec ${email}`} retour={false} />
+      {sites.length === 0 ? (
+        <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+          Aucun site n&apos;est ouvert pour cette adresse. Contactez-nous à ogec.services@orange.fr.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Tuile
+            href="/mon-contrat/devis"
+            titre="Mes devis"
+            icone={FileSignature}
+            alerte={enAttente ? `${pluriel(enAttente, "devis attend", "devis attendent")} votre accord` : undefined}
+            lignes={[
+              enAttente ? "" : "Aucun devis en attente de votre accord",
+              pluriel(commandes, "devis commandé, travaux à venir", "devis commandés, travaux à venir"),
+              pluriel(realises, "devis réalisé", "devis réalisés"),
+            ].filter(Boolean)}
+          />
+          <Tuile
+            href="/mon-contrat/depannages"
+            titre="Mes dépannages"
+            icone={Wrench}
+            alerte={enCours.length ? pluriel(enCours.length, "demande en cours", "demandes en cours") : undefined}
+            lignes={[
+              enCours.length ? "" : "Aucune demande en cours",
+              prochaine ? `Prochaine intervention prévue le ${jourCourt(prochaine)}` : "",
+              pluriel(realiseesAnnee, `intervention réalisée en ${annee}`, `interventions réalisées en ${annee}`),
+            ].filter(Boolean)}
+          />
+          <Tuile
+            href={hrefSites}
+            titre={sites.length === 1 ? "Mon site" : "Mes sites"}
+            icone={Building2}
+            lignes={[pluriel(sites.length, "site sous contrat", "sites sous contrat"), pluriel(nbEquipements ?? 0, "équipement suivi", "équipements suivis")]}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

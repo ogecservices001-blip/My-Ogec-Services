@@ -31,7 +31,7 @@ export async function seConnecter(jeton: string): Promise<{ ok: false; erreur: s
   if (!resultat.ok) {
     return { ok: false, erreur: "Ce lien a expiré ou a déjà servi. Demandez un nouveau lien de connexion." };
   }
-  redirect("/mon-contrat/sites");
+  redirect("/mon-contrat/accueil");
 }
 
 export async function seDeconnecter(): Promise<void> {

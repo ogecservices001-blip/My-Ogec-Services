@@ -7,12 +7,12 @@ import { EnteteClient } from "../entete-client";
 
 export const dynamic = "force-dynamic";
 
-function Tuile({ href, titre, icone: Icone, alerte, lignes }: { href: string; titre: string; icone: LucideIcon; alerte?: string; lignes: string[] }) {
+function Tuile({ href, titre, icone: Icone, couleur, alerte, lignes }: { href: string; titre: string; icone: LucideIcon; couleur: string; alerte?: string; lignes: string[] }) {
   return (
     <Link href={href} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef6ec]">
-          <Icone className="h-5 w-5 text-[#3d7a32]" />
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${couleur}`}>
+          <Icone className="h-6 w-6" />
         </span>
         <span className="flex-1 text-lg font-bold text-slate-900">{titre}</span>
         <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" />
@@ -68,6 +68,7 @@ export default async function AccueilClientPage() {
             href="/mon-contrat/devis"
             titre="Mes devis"
             icone={FileSignature}
+            couleur="bg-blue-600"
             alerte={enAttente ? `${pluriel(enAttente, "devis attend", "devis attendent")} votre accord` : undefined}
             lignes={[
               enAttente ? "" : "Aucun devis en attente de votre accord",
@@ -79,6 +80,7 @@ export default async function AccueilClientPage() {
             href="/mon-contrat/depannages"
             titre="Mes dépannages"
             icone={Wrench}
+            couleur="bg-orange-500"
             alerte={enCours.length ? pluriel(enCours.length, "demande en cours", "demandes en cours") : undefined}
             lignes={[
               enCours.length ? "" : "Aucune demande en cours",
@@ -90,6 +92,7 @@ export default async function AccueilClientPage() {
             href={hrefSites}
             titre={sites.length === 1 ? "Mon site" : "Mes sites"}
             icone={Building2}
+            couleur="bg-[#4f9a41]"
             lignes={[pluriel(sites.length, "site", "sites"), pluriel(nbEquipements ?? 0, "équipement suivi", "équipements suivis")]}
           />
         </div>

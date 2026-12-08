@@ -3,6 +3,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { accesSite } from "@/lib/espace-client/session-site";
 import { BoutonDeconnexion } from "../bouton-deconnexion";
 import { Onglets } from "./onglets";
+import { LienAccueil } from "../../entete-client";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +14,11 @@ export default async function SiteClientLayout({ children, params }: { children:
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap gap-4">
-            <Link href="/mon-contrat/accueil" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
-              <ArrowLeft className="h-4 w-4" /> Accueil
-            </Link>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <LienAccueil />
             {plusieursSites && (
-              <Link href="/mon-contrat/sites" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
-                Vos sites
+              <Link href="/mon-contrat/sites" className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
+                <ArrowLeft className="h-4 w-4" /> Vos sites
               </Link>
             )}
           </div>

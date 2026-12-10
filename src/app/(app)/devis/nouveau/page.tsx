@@ -53,7 +53,7 @@ export default async function NouveauDevisPage({
     equipementId: e.equipementId,
     equipementNom: e.equipementNom,
     localisation: e.localisation,
-    libelle: e.compteRendu,
+    libelle: e.objet || e.compteRendu,
     nature: "",
     lignes: [],
   }));

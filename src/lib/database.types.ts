@@ -284,6 +284,7 @@ export type Database = {
           devis_date_devis: string
           devis_id: string | null
           devis_numero: string
+          devis_objet: string
           devis_reference_client: string
           email: string
           entretien_groupes: string[]
@@ -362,6 +363,7 @@ export type Database = {
           devis_date_devis?: string
           devis_id?: string | null
           devis_numero?: string
+          devis_objet?: string
           devis_reference_client?: string
           email?: string
           entretien_groupes?: string[]
@@ -439,6 +441,7 @@ export type Database = {
           devis_date_devis?: string
           devis_id?: string | null
           devis_numero?: string
+          devis_objet?: string
           devis_reference_client?: string
           email?: string
           entretien_groupes?: string[]

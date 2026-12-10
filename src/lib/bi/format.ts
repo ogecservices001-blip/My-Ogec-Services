@@ -211,6 +211,8 @@ export type InterventionEquipement = {
   compte_rendu: string;
   prestas: Presta[];
   etat_equipement: string[];
+  /// Objet du devis quand l'équipement est signalé « Devis à établir ».
+  devis_objet?: string;
   /// Type de la page sur un BI à plusieurs pages (pôle PN).
   pole?: string;
   modele_champs?: Record<string, string>;
@@ -252,6 +254,7 @@ export function interventionsDuBon(bon: {
   compte_rendu: string;
   prestas: unknown;
   etat_equipement: unknown;
+  devis_objet?: string;
   interventions_supplementaires: unknown;
 }): InterventionEquipement[] {
   const primaire: InterventionEquipement = {
@@ -268,6 +271,7 @@ export function interventionsDuBon(bon: {
     compte_rendu: bon.compte_rendu,
     prestas: (bon.prestas as Presta[] | null) ?? [],
     etat_equipement: (bon.etat_equipement as string[] | null) ?? [],
+    devis_objet: bon.devis_objet ?? "",
   };
   const supplementaires = (bon.interventions_supplementaires as InterventionEquipement[] | null) ?? [];
   return [primaire, ...supplementaires];

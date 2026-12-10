@@ -43,6 +43,7 @@ export type CorrectionInput = {
   email: string;
   prestas: Presta[];
   etat_equipement: string[];
+  devis_objet?: string;
   interventions_supplementaires: InterventionEquipement[];
   equipement_nom: string;
   equipement_numero: string;
@@ -442,6 +443,7 @@ function preparerCorrection(original: Bon, input: CorrectionInput, classement: s
   diff(changes, "Nom de l'équipement", original.equipement_nom, input.equipement_nom);
   diff(changes, "Numéro d'équipement", original.equipement_numero, input.equipement_numero);
   diff(changes, "Mois de facturation", original.mois_facturation, input.mois_facturation);
+  diff(changes, "Objet du devis", original.devis_objet ?? "", input.devis_objet ?? "");
 
   const history = Array.isArray(original.history) ? original.history : [];
   return {
@@ -462,6 +464,7 @@ function preparerCorrection(original: Bon, input: CorrectionInput, classement: s
     email: input.email,
     prestas: input.prestas,
     etat_equipement: input.etat_equipement,
+    devis_objet: input.devis_objet ?? "",
     equipement_nom: input.equipement_nom,
     equipement_numero: input.equipement_numero,
     interventions_supplementaires: input.interventions_supplementaires,

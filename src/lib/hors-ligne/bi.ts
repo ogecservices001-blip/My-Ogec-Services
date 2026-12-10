@@ -23,6 +23,7 @@ export type ExtrasLocaux = {
   nonDesservisIds: string[];
   motifs: Record<string, string>;
   devisAEtablir: boolean | null;
+  devisObjet?: string;
   etatHorsService: boolean | null;
   tempsManuel: boolean;
   deplacementsManuel: boolean;

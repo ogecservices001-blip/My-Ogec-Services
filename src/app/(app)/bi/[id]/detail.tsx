@@ -503,6 +503,11 @@ function VueLectureSeule({
                   ))}
                 </div>
               )}
+              {inter.etat_equipement.includes("devis_a_etablir") && inter.devis_objet && (
+                <p className="mb-1.5 text-sm text-amber-800">
+                  <span className="font-semibold">Objet du devis :</span> {inter.devis_objet}
+                </p>
+              )}
               <p className="text-sm text-slate-700">{inter.compte_rendu || "—"}</p>
               {prestasInter.length > 0 && (
                 <div className="mt-2 space-y-0.5">
@@ -965,8 +970,13 @@ function VueCorrection({
       note_interne: noteInterne,
       email,
       prestas: (interventions[0]?.prestas ?? []).filter((p) => p.designation.trim()),
+      devis_objet: (interventions[0]?.etat_equipement ?? []).includes("devis_a_etablir") ? (interventions[0]?.devis_objet ?? "").trim() : "",
       etat_equipement: interventions[0]?.etat_equipement ?? [],
-      interventions_supplementaires: interventions.slice(1).map((inter) => ({ ...inter, prestas: inter.prestas.filter((p) => p.designation.trim()) })),
+      interventions_supplementaires: interventions.slice(1).map((inter) => ({
+        ...inter,
+        prestas: inter.prestas.filter((p) => p.designation.trim()),
+        devis_objet: inter.etat_equipement.includes("devis_a_etablir") ? (inter.devis_objet ?? "").trim() : "",
+      })),
       equipement_nom: poleDe(0) === Poles.installationNeuve ? equipementNom.trim() : bon.equipement_nom,
       equipement_numero: poleDe(0) === Poles.installationNeuve ? equipementNumero.trim() : bon.equipement_numero,
       mois_facturation: classementFinal === "facturer" ? moisActuel.trim() : "",
@@ -1101,7 +1111,7 @@ function VueCorrection({
           }
           return (
             <div key={i} className="rounded-xl border border-slate-200 p-3">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+              <p className="mb-2 text-sm font-bold uppercase tracking-wide text-blue-700">
                 {label ? `Équipement : ${label}` : interventions.length > 1 ? `Intervention ${i + 1}` : "Compte rendu"}
               </p>
               {i > 0 && poleDe(i) === Poles.installationNeuve && (
@@ -1126,7 +1136,9 @@ function VueCorrection({
               {poleDe(i) === Poles.depannage ? (
                 <EtatsEquipementModifiables
                   etats={inter.etat_equipement}
+                  objet={inter.devis_objet ?? ""}
                   onChange={(etat_equipement) => majIntervention({ etat_equipement })}
+                  onObjetChange={(devis_objet) => majIntervention({ devis_objet })}
                 />
               ) : (
                 inter.etat_equipement.length > 0 && (
@@ -1374,33 +1386,60 @@ function VueCorrection({
   );
 }
 
-function EtatsEquipementModifiables({ etats, onChange }: { etats: string[]; onChange: (etats: string[]) => void }) {
+function EtatsEquipementModifiables({
+  etats,
+  objet,
+  onChange,
+  onObjetChange,
+}: {
+  etats: string[];
+  objet: string;
+  onChange: (etats: string[]) => void;
+  onObjetChange: (objet: string) => void;
+}) {
   const devis = etats.includes("devis_a_etablir");
   const etat = etats.includes("hors_service") ? "hors_service" : etats.includes("operationnel") ? "operationnel" : "";
   const autres = etats.filter((e) => !["devis_a_etablir", "hors_service", "operationnel"].includes(e));
   const composer = (d: boolean, e: string) => [...(d ? ["devis_a_etablir"] : []), ...(e ? [e] : []), ...autres];
-  const puce = (actif: boolean, couleur: string) =>
-    `rounded-full border px-3 py-1 text-xs font-bold transition ${actif ? couleur : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"}`;
+  const puce = (actif: boolean, plein: string, clair: string) =>
+    `rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition ${actif ? plein : clair}`;
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-1.5">
-      <button type="button" onClick={() => onChange(composer(!devis, etat))} className={puce(devis, "border-amber-300 bg-amber-100 text-amber-800")}>
-        {devis ? "✓ " : ""}Devis à établir
-      </button>
-      <span className="mx-1 h-4 w-px bg-slate-200" />
-      <button
-        type="button"
-        onClick={() => onChange(composer(devis, etat === "hors_service" ? "" : "hors_service"))}
-        className={puce(etat === "hors_service", "border-red-300 bg-red-100 text-red-700")}
-      >
-        Hors service
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange(composer(devis, etat === "operationnel" ? "" : "operationnel"))}
-        className={puce(etat === "operationnel", "border-green-300 bg-green-100 text-green-700")}
-      >
-        En service
-      </button>
+    <div className="mb-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onChange(composer(!devis, etat))}
+          className={puce(devis, "border-amber-500 bg-amber-500 text-white", "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100")}
+        >
+          {devis ? "✓ " : ""}Devis à établir
+        </button>
+        <span className="mx-1 h-4 w-px bg-slate-200" />
+        <button
+          type="button"
+          onClick={() => onChange(composer(devis, etat === "hors_service" ? "" : "hors_service"))}
+          className={puce(etat === "hors_service", "border-red-600 bg-red-600 text-white", "border-red-300 bg-red-50 text-red-700 hover:bg-red-100")}
+        >
+          {etat === "hors_service" ? "✓ " : ""}Hors service
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange(composer(devis, etat === "operationnel" ? "" : "operationnel"))}
+          className={puce(etat === "operationnel", "border-green-600 bg-green-600 text-white", "border-green-300 bg-green-50 text-green-700 hover:bg-green-100")}
+        >
+          {etat === "operationnel" ? "✓ " : ""}En service
+        </button>
+      </div>
+      {devis && (
+        <div className="mt-2">
+          <label className="mb-1 block text-xs font-semibold text-amber-800">Objet du devis</label>
+          <input
+            value={objet}
+            onChange={(ev) => onObjetChange(ev.target.value)}
+            placeholder="Ex : remplacement flow-switch"
+            className="w-full rounded-lg border border-amber-300 bg-amber-50/50 px-3 py-2 text-sm outline-none focus:border-amber-500"
+          />
+        </div>
+      )}
     </div>
   );
 }

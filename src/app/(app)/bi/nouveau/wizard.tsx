@@ -263,6 +263,22 @@ export function indiceDevisDans(texte: string): string | null {
   return null;
 }
 
+/// Proposition d'objet du devis : la ligne du compte rendu qui parle de
+/// remplacement, sans le « prévoir » du début.
+function objetDevisPropose(texte: string): string {
+  const lignes = texte.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const propre = (t: string) => t.replace(/[\s,;.:]+$/, "").trim();
+  for (const l of lignes) {
+    const m = l.match(/pr[ée]voir\s+(.+)/i);
+    if (m && propre(m[1])) return propre(m[1]);
+  }
+  for (const mot of [/[àa] remplacer/i, /[àa] changer/i, /hors service/i, /\bHS\b/i, /devis/i, /remplace/i]) {
+    const l = lignes.find((x) => mot.test(x) && propre(x).length > 3);
+    if (l) return propre(l);
+  }
+  return "";
+}
+
 function etatsDepuisReponses(devisAEtablir: boolean | null, horsService: boolean | null): string[] {
   const etats: string[] = [];
   if (devisAEtablir) etats.push("devis_a_etablir");
@@ -695,6 +711,8 @@ export function BiWizard({
   const [etatHorsService, setEtatHorsService] = useState<boolean | null>(local?.etatHorsService ?? null);
   const [popupDevis, setPopupDevis] = useState(false);
   const [relanceDevis, setRelanceDevis] = useState<string | null>(null);
+  const [devisObjet, setDevisObjet] = useState(local?.devisObjet ?? "");
+  const [popupObjet, setPopupObjet] = useState(false);
   const [popupFluide, setPopupFluide] = useState(false);
   const [popupEtat, setPopupEtat] = useState(false);
   const [apresQuestions, setApresQuestions] = useState<"suivant" | "autre">("suivant");
@@ -805,6 +823,7 @@ export function BiWizard({
         compte_rendu: compteRendu.trim(),
         prestas: fourniture.filter((p) => p.designation.trim()),
         etat_equipement: etatEquipementAEnregistrer(etats),
+        devis_objet: etats.includes("devis_a_etablir") ? devisObjet.trim() : "",
         ...(pole === Poles.remplacementIdentique ? { materiel_champs_en_tete: materielChamps } : {}),
         ...(avecNouvelEquipement(pole)
           ? { materiel_champs_en_tete: materielChamps, materiel_type_equipement_id: typeActif?.id ?? null }
@@ -825,6 +844,7 @@ export function BiWizard({
     setCompteRendu("");
     setFourniture([{ designation: "", quantite: "" }]);
     setDevisAEtablir(null);
+    setDevisObjet("");
     setEtatHorsService(null);
     setEtape(1);
   }
@@ -1199,6 +1219,7 @@ export function BiWizard({
       checklist_values: checklistValues,
       prestas: avecFournitureMateriel(pole) ? fourniture.filter((p) => p.designation.trim()) : [],
       etat_equipement: pole === Poles.depannage ? etatEquipementAEnregistrer(etatEquipement) : [],
+      devis_objet: pole === Poles.depannage && devisAEtablir ? devisObjet.trim() : "",
       interventions_supplementaires: interventionsSupplementaires,
       photos: photosServeur(photosFinales.filter((p) => !p.enCours)),
       sig_tech: sigTechRef.current?.getDataUrl() ?? "",
@@ -1315,7 +1336,20 @@ export function BiWizard({
       setRelanceDevis(indice);
       return;
     }
-    setDevisAEtablir(reponse);
+    if (reponse) {
+      if (!devisObjet.trim()) setDevisObjet(objetDevisPropose(compteRendu));
+      setPopupObjet(true);
+      return;
+    }
+    setDevisObjet("");
+    setDevisAEtablir(false);
+    setPopupEtat(true);
+  }
+
+  function validerObjetDevis() {
+    if (!devisObjet.trim()) return;
+    setPopupObjet(false);
+    setDevisAEtablir(true);
     setPopupEtat(true);
   }
 
@@ -1540,6 +1574,7 @@ export function BiWizard({
         nonDesservisIds: [...nonDesservisIds],
         motifs: motifsNonDesservi,
         devisAEtablir,
+        devisObjet,
         etatHorsService,
         tempsManuel,
         deplacementsManuel,
@@ -2663,6 +2698,32 @@ export function BiWizard({
             { label: "Non, pas de devis", onClick: () => repondreDevis(false, true) },
           ]}
         />
+      )}
+
+      {popupObjet && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <h2 className="mb-1 text-base font-bold text-slate-900">Objet du devis ?</h2>
+            <p className="mb-3 text-xs text-slate-500">Ce qu&apos;il faut chiffrer. Corrige si besoin.</p>
+            <input
+              autoFocus
+              value={devisObjet}
+              onChange={(e) => setDevisObjet(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") validerObjetDevis();
+              }}
+              placeholder="Ex : remplacement flow-switch"
+              className="mb-3 w-full rounded-lg border border-amber-300 bg-amber-50/50 px-3 py-2.5 text-sm outline-none focus:border-amber-500"
+            />
+            <button
+              onClick={validerObjetDevis}
+              disabled={!devisObjet.trim()}
+              className={`w-full rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-50 ${ACCENT}`}
+            >
+              Valider
+            </button>
+          </div>
+        </div>
       )}
 
       {popupEtat && (

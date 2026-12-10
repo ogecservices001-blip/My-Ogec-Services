@@ -20,6 +20,7 @@ export default async function DevisAEtablirPage() {
           site: l.site,
           equipement: l.equipementNom,
           compteRendu: l.compteRendu,
+          objet: l.objet,
           biNumero: l.biNumero,
           lien: lienCreerDevis(l),
         }))}

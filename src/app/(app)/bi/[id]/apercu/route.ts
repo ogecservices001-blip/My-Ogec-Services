@@ -38,6 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     email: input.email,
     prestas: input.prestas,
     etat_equipement: input.etat_equipement,
+    devis_objet: input.devis_objet ?? "",
     interventions_supplementaires: input.interventions_supplementaires,
     equipement_nom: input.equipement_nom,
     equipement_numero: input.equipement_numero,

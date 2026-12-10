@@ -11,6 +11,7 @@ export type DevisAEtablirLigne = {
   site: string;
   equipement: string;
   compteRendu: string;
+  objet: string;
   biNumero: string;
   lien: string;
 };
@@ -23,14 +24,16 @@ export function DevisAEtablirListe({ lignes }: { lignes: DevisAEtablirLigne[] })
       <Tableur
         colonnes={[
           { titre: "Client — Site", largeur: "24%" },
-          { titre: "Équipement", largeur: "20%" },
-          { titre: "Compte rendu", largeur: "30%" },
+          { titre: "Équipement", largeur: "16%" },
+          { titre: "Objet du devis", largeur: "18%" },
+          { titre: "Compte rendu", largeur: "22%" },
           { titre: "N° BI", largeur: "12%" },
           { titre: "", largeur: "6%" },
         ]}
         lignes={filtrees.map((l) => [
           [l.client, l.site].filter(Boolean).join(" — "),
           l.equipement,
+          <span key="objet" className="font-semibold text-amber-800">{l.objet || "—"}</span>,
           l.compteRendu,
           l.biNumero,
           <Link

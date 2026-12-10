@@ -217,6 +217,7 @@ export type InterventionSupplementaireInput = {
   compte_rendu: string;
   prestas: PrestaInput[];
   etat_equipement: string[];
+  devis_objet?: string;
   materiel_champs_en_tete?: Record<string, string>;
   materiel_type_equipement_id?: string | null;
   pole?: string;
@@ -279,6 +280,7 @@ export type BiInput = {
 
   prestas: PrestaInput[];
   etat_equipement: string[];
+  devis_objet?: string;
   interventions_supplementaires: InterventionSupplementaireInput[];
   photos: PhotoInput[];
 
@@ -531,6 +533,7 @@ export async function enregistrerBI(
     checklist_values: input.checklist_values,
     prestas: input.prestas,
     etat_equipement: input.etat_equipement,
+    devis_objet: input.devis_objet ?? "",
     interventions_supplementaires: input.interventions_supplementaires,
     photos: input.photos,
     sig_tech: input.sig_tech,

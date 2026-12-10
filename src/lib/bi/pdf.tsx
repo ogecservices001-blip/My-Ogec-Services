@@ -48,7 +48,8 @@ export type BonPdf = Pick<
   | "signataire"
   | "date_signature"
 > &
-  Partial<Pick<Bon, "visite_numero" | "visite_total" | "visite_annee" | "autres_series">>;
+  Partial<Pick<Bon, "visite_numero" | "visite_total" | "visite_annee" | "autres_series">> &
+  Partial<Pick<Bon, "devis_objet">>;
 
 const BLEU = "#1375D0";
 const ENCRE = "#14202E";
@@ -118,11 +119,11 @@ const styles = StyleSheet.create({
 /// "Non"), pas seulement quand il y a du négatif à signaler : l'absence
 /// de mention sur le PDF ne doit jamais pouvoir se lire comme
 /// "personne n'a vérifié".
-function EtatDepannage({ etats }: { etats: string[] }) {
+function EtatDepannage({ etats, objet }: { etats: string[]; objet?: string }) {
   return (
     <>
       <Kv k="État après intervention" v={etats.includes("hors_service") ? "Hors service" : "En service"} />
-      <Kv k="Devis à établir" v={etats.includes("devis_a_etablir") ? "Oui" : "Non"} />
+      <Kv k="Devis à établir" v={etats.includes("devis_a_etablir") ? (objet?.trim() ? `Oui – ${objet.trim()}` : "Oui") : "Non"} />
     </>
   );
 }
@@ -295,7 +296,7 @@ function BiDocument({
           <>
             {descriptionEquipement(bon.pole) && <Text style={{ fontSize: 9.5, marginBottom: 1 }}>{descriptionEquipement(bon.pole)}</Text>}
             <Kv k="Équipement" v={equipementLabel(bon)} />
-            {bon.pole === Poles.depannage && <EtatDepannage etats={(bon.etat_equipement as string[] | null) ?? []} />}
+            {bon.pole === Poles.depannage && <EtatDepannage etats={(bon.etat_equipement as string[] | null) ?? []} objet={bon.devis_objet} />}
           </>
         )}
         {bon.entretien_groupes.length > 0 && <Kv k="Groupes entretenus" v={bon.entretien_groupes.join(", ")} />}
@@ -342,7 +343,7 @@ function BiDocument({
                     label ? `ÉQUIPEMENT : ${label.toUpperCase()}` : `INTERVENTION ${i + 1}`
                   }`}
                 />
-                {bon.pole === Poles.depannage && <EtatDepannage etats={inter.etat_equipement} />}
+                {bon.pole === Poles.depannage && <EtatDepannage etats={inter.etat_equipement} objet={inter.devis_objet} />}
                 <Text style={{ fontSize: 9.5, marginBottom: prestasInter.length > 0 ? 4 : 0 }}>
                   {inter.compte_rendu || "—"}
                 </Text>

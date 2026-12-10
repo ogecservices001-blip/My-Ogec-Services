@@ -19,8 +19,11 @@ export default async function EquipementClientPage({ params }: { params: Promise
 
   return (
     <div className="space-y-4">
-      <Link href={`/mon-contrat/sites/${site.id}/equipements`} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
-        <ArrowLeft className="h-4 w-4" /> Tous les équipements
+      <Link
+        href={`/mon-contrat/sites/${site.id}/equipements?groupe=${encodeURIComponent(equipement.groupe || "Autres équipements")}`}
+        className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800"
+      >
+        <ArrowLeft className="h-4 w-4" /> {equipement.groupe || "Autres équipements"}
       </Link>
       <div className="rounded-2xl bg-white p-5 shadow-sm">
         <p className="text-xl font-bold text-slate-900">{equipement.nom}</p>

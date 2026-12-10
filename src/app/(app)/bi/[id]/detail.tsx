@@ -8,10 +8,10 @@ import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye, Save } from "lucide-react";
+import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye, Save, Plus } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { StatutBadge } from "@/components/bi/statut-badge";
-import { Poles, Statuts, avecPeriode, sansMontant, labelPole, PHOTO_TYPES, CHAMPS_MATERIEL_EXCLUS_BI, CLASSEMENT_LABELS, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
+import { Poles, Statuts, avecFournitureMateriel, avecPeriode, sansMontant, labelPole, PHOTO_TYPES, CHAMPS_MATERIEL_EXCLUS_BI, CLASSEMENT_LABELS, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
 import {
   equipementLabel,
   eur,
@@ -964,9 +964,9 @@ function VueCorrection({
       obs_tech: obsTech,
       note_interne: noteInterne,
       email,
-      prestas: interventions[0]?.prestas ?? [],
+      prestas: (interventions[0]?.prestas ?? []).filter((p) => p.designation.trim()),
       etat_equipement: interventions[0]?.etat_equipement ?? [],
-      interventions_supplementaires: interventions.slice(1),
+      interventions_supplementaires: interventions.slice(1).map((inter) => ({ ...inter, prestas: inter.prestas.filter((p) => p.designation.trim()) })),
       equipement_nom: poleDe(0) === Poles.installationNeuve ? equipementNom.trim() : bon.equipement_nom,
       equipement_numero: poleDe(0) === Poles.installationNeuve ? equipementNumero.trim() : bon.equipement_numero,
       mois_facturation: classementFinal === "facturer" ? moisActuel.trim() : "",
@@ -1138,7 +1138,7 @@ function VueCorrection({
                 rows={4}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-600"
               />
-              {inter.prestas.length > 0 && (
+              {(inter.prestas.length > 0 || avecFournitureMateriel(poleDe(i))) && (
                 <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
                   <div className="bg-slate-50 px-3 py-2">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fourniture de matériel</p>
@@ -1150,6 +1150,7 @@ function VueCorrection({
                         <div className="min-w-0 flex-1">
                           <input
                             value={p.designation}
+                            placeholder="Désignation"
                             onChange={(e) =>
                               majIntervention({
                                 prestas: inter.prestas.map((ligne, k) => (k === j ? { ...ligne, designation: e.target.value } : ligne)),
@@ -1190,8 +1191,26 @@ function VueCorrection({
                         <span className="w-20 shrink-0 text-right text-sm font-semibold text-slate-700">
                           {montantLigne(p) !== null ? eur(montantLigne(p)!) : "—"}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => majIntervention({ prestas: inter.prestas.filter((_, k) => k !== j) })}
+                          title="Retirer cet article"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
+                        >
+                          <X className="h-4 w-4" strokeWidth={2} />
+                        </button>
                       </div>
                     ))}
+                  </div>
+                  <div className="border-t border-slate-100 px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => majIntervention({ prestas: [...inter.prestas, { designation: "", quantite: "1", pu: "" }] })}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-violet-700 hover:text-violet-900"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2} />
+                      Ajouter un article
+                    </button>
                   </div>
                   {totalHT(inter.prestas) > 0 && (
                     <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3 py-2">

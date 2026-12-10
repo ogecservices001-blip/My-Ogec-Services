@@ -123,16 +123,21 @@ function EtatDepannage({ etats, objet }: { etats: string[]; objet?: string }) {
   return (
     <>
       <Kv k="État après intervention" v={etats.includes("hors_service") ? "Hors service" : "En service"} />
-      <Kv k="Devis à établir" v={etats.includes("devis_a_etablir") ? (objet?.trim() ? `Oui – ${objet.trim()}` : "Oui") : "Non"} />
+      <Kv
+        k="Devis à établir"
+        v={etats.includes("devis_a_etablir") ? (objet?.trim() ? `Oui – ${objet.trim()}` : "Oui") : "Non"}
+        accent={etats.includes("devis_a_etablir")}
+      />
     </>
   );
 }
 
-function Kv({ k, v }: { k: string; v: string }) {
+function Kv({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
+  const mise = accent ? { color: BLEU, fontFamily: "Helvetica-Bold" } : {};
   return (
     <View style={styles.kvRow}>
-      <Text style={styles.kvKey}>{k} :</Text>
-      <Text style={styles.kvVal}>{v}</Text>
+      <Text style={[styles.kvKey, mise]}>{k} :</Text>
+      <Text style={[styles.kvVal, mise]}>{v}</Text>
     </View>
   );
 }

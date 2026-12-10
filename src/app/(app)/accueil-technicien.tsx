@@ -30,7 +30,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
     chargerMesCreneaux(jour, jour),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, client_nom, client_site, equipement_nom, message, date_intervention_prevue, bon_intervention_id")
+      .select("id, numero, client_nom, client_site, site_id, equipement_nom, message, date_intervention_prevue, bon_intervention_id")
       .eq("intervenant_id", profile.id)
       .eq("statut", "nouvelle"),
     supabase
@@ -45,6 +45,16 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
   const { data: biLies } = idsBi.length
     ? await supabase.from("bons_intervention").select("id, statut").in("id", idsBi)
     : { data: [] as { id: string; statut: string }[] };
+  const idsSites = [...new Set((demandes ?? []).map((d) => d.site_id).filter((x): x is string => Boolean(x)))];
+  const { data: sitesDemandes } = idsSites.length
+    ? await supabase.from("sites").select("id, adresse, complement_adresse, code_postal, commune").in("id", idsSites)
+    : { data: [] as { id: string; adresse: string; complement_adresse: string; code_postal: string; commune: string }[] };
+  const adresseParSite = new Map(
+    (sitesDemandes ?? []).map((s) => [
+      s.id,
+      [s.adresse, s.complement_adresse, [s.code_postal, s.commune].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+    ]),
+  );
   const biTransmis = new Set((biLies ?? []).filter((b) => b.statut !== "brouillon").map((b) => b.id));
   const brouillonParDepannage = new Map(
     (brouillons ?? []).filter((b) => b.depannage_id).map((b) => [b.depannage_id as string, b.id]),
@@ -101,7 +111,10 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
                   <p className="mt-1.5 text-sm font-semibold text-slate-900">
                     {[d.client_nom, d.client_site].filter(Boolean).join(" — ")}
                   </p>
-                  {d.equipement_nom && <p className="text-xs text-slate-600">{d.equipement_nom}</p>}
+                  {d.site_id && adresseParSite.get(d.site_id) && (
+                    <p className="text-xs text-slate-500">{adresseParSite.get(d.site_id)}</p>
+                  )}
+                  {d.equipement_nom && <p className="mt-1 text-base font-bold uppercase text-blue-700">{d.equipement_nom}</p>}
                   {d.message && <p className="mt-1 line-clamp-3 text-sm text-slate-700">{d.message}</p>}
                   <Link
                     href={brouillon ? `/bi/nouveau?brouillonId=${brouillon}` : `/bi/nouveau?depannageId=${d.id}`}

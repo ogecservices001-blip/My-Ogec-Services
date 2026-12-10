@@ -718,7 +718,7 @@ export function BiWizard({
   const [apresQuestions, setApresQuestions] = useState<"suivant" | "autre">("suivant");
   const etatEquipement = etatsDepuisReponses(devisAEtablir, etatHorsService);
   function etatEquipementAEnregistrer(etats: string[]): string[] {
-    return etats.includes("operationnel") ? [] : etats;
+    return etats.filter((e) => e !== "operationnel");
   }
 
   // Pôle Dépannage uniquement : un technicien touche souvent plusieurs

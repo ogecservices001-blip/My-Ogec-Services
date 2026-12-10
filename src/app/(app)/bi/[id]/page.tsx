@@ -9,6 +9,14 @@ import { compterFrequences } from "@/lib/planning/series-visite";
 import { bonSansPrix } from "@/lib/bi/sans-prix";
 import { chargerInfosFacturationDevis } from "@/lib/devis/facturation";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
+import { CHAMPS_CONTACTS, contactsDuSite } from "@/lib/espace-client/contacts";
+
+const QUALITES_CONTACTS: Record<string, string> = {
+  interlocuteur_site: "qualite_interlocuteur_site",
+  interlocuteur_site_2: "qualite_interlocuteur_site_2",
+  interlocuteur_site_3: "qualite_interlocuteur_site_3",
+  interlocuteur_site_4: "qualite_interlocuteur_site_4",
+};
 
 export default async function BiDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,7 +41,7 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
       ? supabase
           .from("sites")
           .select(
-            "n_affaire, taux_horaire_regie, forfait_deplacement",
+            "n_affaire, taux_horaire_regie, forfait_deplacement, interlocuteur_site, courriel_interlocuteur_site, qualite_interlocuteur_site, interlocuteur_site_2, courriel_interlocuteur_site_2, qualite_interlocuteur_site_2, interlocuteur_site_3, courriel_interlocuteur_site_3, qualite_interlocuteur_site_3, interlocuteur_site_4, courriel_interlocuteur_site_4, qualite_interlocuteur_site_4, responsable_contrat, courriel_responsable, interlocuteur_facturation, courriel_interlocuteur_facturation",
           )
           .eq("id", bon.site_id)
           .single()
@@ -107,7 +115,16 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
       isAdmin={profile?.role === "admin"}
       tauxSite={profile?.role === "admin" ? tauxDuBi(bon, site, await chargerTarifRegieDefaut(supabase)) : null}
       numeroAffaireSite={site?.n_affaire ?? ""}
+      contactsSite={profile?.role === "admin" && site ? contactsAvecQualite(site as unknown as Record<string, unknown>) : []}
       numerosEquipementSite={(equipementsSite ?? []).map((e) => e.numero_equipement).filter(Boolean)}
     />
   );
+}
+
+function contactsAvecQualite(site: Record<string, unknown>) {
+  return contactsDuSite(site).map((c) => {
+    const champ = CHAMPS_CONTACTS.find((x) => x.role === c.role);
+    const qualite = champ && QUALITES_CONTACTS[champ.nom] ? String(site[QUALITES_CONTACTS[champ.nom]] ?? "").trim() : "";
+    return { ...c, role: qualite || c.role };
+  });
 }

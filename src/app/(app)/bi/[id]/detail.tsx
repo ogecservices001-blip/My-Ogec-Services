@@ -2,6 +2,7 @@
 
 import { ListeRecherche } from "@/components/liste-recherche";
 import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
+import type { ContactSite } from "@/lib/espace-client/contacts";
 import { dateFrVersIso, formaterDate } from "@/lib/format";
 
 import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
@@ -68,6 +69,7 @@ export function BiDetail({
   isAdmin,
   tauxSite,
   numeroAffaireSite,
+  contactsSite = [],
   numerosEquipementSite,
   infosVisite,
   relevesRattaches,
@@ -85,6 +87,7 @@ export function BiDetail({
   isAdmin: boolean;
   tauxSite: TauxSiteComplet;
   numeroAffaireSite: string;
+  contactsSite?: ContactSite[];
   numerosEquipementSite: string[];
 }) {
   const router = useRouter();
@@ -165,6 +168,7 @@ export function BiDetail({
             techniciensDisponibles={techniciensDisponibles}
             tauxSite={tauxSite}
             numeroAffaireSite={numeroAffaireSite}
+            contactsSite={contactsSite}
             numerosEquipementSite={numerosEquipementSite}
             infosVisite={infosVisite}
             facturationDevis={facturationDevis}
@@ -810,6 +814,7 @@ function VueCorrection({
   techniciensDisponibles,
   tauxSite,
   numeroAffaireSite,
+  contactsSite = [],
   numerosEquipementSite,
   infosVisite,
   facturationDevis,
@@ -819,6 +824,7 @@ function VueCorrection({
   techniciensDisponibles: string[];
   tauxSite: TauxSiteComplet;
   numeroAffaireSite: string;
+  contactsSite?: ContactSite[];
   numerosEquipementSite: string[];
   infosVisite: InfosVisite | null;
   facturationDevis: InfosFacturationDevis | null;
@@ -1343,6 +1349,25 @@ function VueCorrection({
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Email du client</label>
+          {contactsSite.length > 0 && (
+            <select
+              value={contactsSite.some((c) => c.email === email.trim().toLowerCase()) ? email.trim().toLowerCase() : "autre"}
+              onChange={(e) => {
+                if (e.target.value === "autre") {
+                  setEmail("");
+                  document.getElementById("bi-email")?.focus();
+                } else setEmail(e.target.value);
+              }}
+              className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-violet-600"
+            >
+              {contactsSite.map((c) => (
+                <option key={c.email} value={c.email}>
+                  {[c.nom, c.role, c.email].filter(Boolean).join(" – ")}
+                </option>
+              ))}
+              <option value="autre">Autre adresse…</option>
+            </select>
+          )}
           <input
             id="bi-email"
             type="email"

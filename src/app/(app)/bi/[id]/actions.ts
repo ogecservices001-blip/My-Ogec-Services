@@ -427,26 +427,8 @@ export async function relancerSuitesValidation(id: string): Promise<ActionResult
   return { ok: true, avertissement };
 }
 
-export async function validerBI(id: string, original: Bon, input: CorrectionInput): Promise<ActionResult & { avertissement?: string }> {
-  const profile = await requireAdmin();
-  if (input.mois_facturation && !FORMAT_MOIS_ANNEE.test(input.mois_facturation)) {
-    return { ok: false, erreur: "Mois de facturation : format attendu MM-AAAA (ex : 10-2026)." };
-  }
-  const tarifs = normaliserTarifs(input.taux_horaire_facture ?? "", input.forfait_deplacement_facture ?? "");
-  if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
-  const supabase = await createClient();
-
+function preparerCorrection(original: Bon, input: CorrectionInput, classement: string | null | undefined, tarifs: { taux: string; forfait: string }, auteur: string) {
   const visite = input.pole === Poles.entretienSousContrat ? input.visite : null;
-  if (input.pole === Poles.entretienSousContrat) {
-    const erreurVisite = controlerVisite(visite);
-    if (erreurVisite) return { ok: false, erreur: erreurVisite };
-  }
-
-  const { data: classementEnBase } = await supabase.from("bons_intervention").select("classement").eq("id", id).single();
-  if (classementEnBase?.classement === "facturer" && !input.mois_facturation) {
-    return { ok: false, erreur: "Le mois de facturation est obligatoire pour un BI à facturer." };
-  }
-
   const changes: { champ: string; avant: string; apres: string }[] = [];
   diff(changes, "Pôle", original.pole, input.pole);
   diff(changes, "Techniciens", original.techniciens.join(", "), input.techniciens.join(", "));
@@ -462,39 +444,88 @@ export async function validerBI(id: string, original: Bon, input: CorrectionInpu
   diff(changes, "Mois de facturation", original.mois_facturation, input.mois_facturation);
 
   const history = Array.isArray(original.history) ? original.history : [];
-  const nouvelHistory =
-    changes.length > 0 ? [...history, { user: profile.name, date: now(), changes }] : history;
+  return {
+    pole: input.pole,
+    visite_numero: visite?.numero ?? null,
+    visite_total: visite?.total ?? null,
+    visite_annee: visite?.annee ?? null,
+    autres_series: visite?.autres ?? [],
+    techniciens: input.techniciens,
+    date_debut: input.date_debut,
+    date_fin: input.date_fin,
+    date_intervention: input.date_intervention,
+    temps_passe: input.temps_passe,
+    nombre_deplacements: input.nombre_deplacements,
+    compte_rendu: input.compte_rendu,
+    obs_tech: input.obs_tech,
+    note_interne: input.note_interne,
+    email: input.email,
+    prestas: input.prestas,
+    etat_equipement: input.etat_equipement,
+    equipement_nom: input.equipement_nom,
+    equipement_numero: input.equipement_numero,
+    interventions_supplementaires: input.interventions_supplementaires,
+    mois_facturation: classement === "facturer" ? input.mois_facturation : "",
+    ...(classement === "facturer" && input.taux_horaire_facture !== undefined
+      ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
+      : {}),
+    history: changes.length > 0 ? [...history, { user: auteur, date: now(), changes }] : history,
+  };
+}
+
+/// « Enregistrer sans valider » : les corrections du bureau sont gardées,
+/// le BI reste à vérifier, sans PDF, GMAO ni envoi.
+export async function enregistrerCorrectionBI(id: string, original: Bon, input: CorrectionInput): Promise<ActionResult> {
+  const profile = await requireAdmin();
+  if (input.mois_facturation && !FORMAT_MOIS_ANNEE.test(input.mois_facturation)) {
+    return { ok: false, erreur: "Mois de facturation : format attendu MM-AAAA (ex : 10-2026)." };
+  }
+  const tarifs = normaliserTarifs(input.taux_horaire_facture ?? "", input.forfait_deplacement_facture ?? "");
+  if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
+  const supabase = await createClient();
+  const { data: enBase } = await supabase.from("bons_intervention").select("statut, classement").eq("id", id).single();
+  if (!enBase) return { ok: false, erreur: "BI introuvable." };
+  if (enBase.statut !== Statuts.aVerifier) return { ok: false, erreur: "Ce BI n'est plus à vérifier : recharge la page." };
+
+  const champs = preparerCorrection(original, input, enBase.classement, tarifs, profile.name);
+  if (input.pole === Poles.entretienSousContrat && controlerVisite(input.visite)) {
+    delete (champs as Partial<typeof champs>).visite_numero;
+    delete (champs as Partial<typeof champs>).visite_total;
+    delete (champs as Partial<typeof champs>).visite_annee;
+    delete (champs as Partial<typeof champs>).autres_series;
+  }
+  const { error } = await supabase
+    .from("bons_intervention")
+    .update(champs)
+    .eq("id", id)
+    .eq("statut", Statuts.aVerifier);
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath(`/bi/${id}`);
+  return { ok: true };
+}
+
+export async function validerBI(id: string, original: Bon, input: CorrectionInput): Promise<ActionResult & { avertissement?: string }> {
+  const profile = await requireAdmin();
+  if (input.mois_facturation && !FORMAT_MOIS_ANNEE.test(input.mois_facturation)) {
+    return { ok: false, erreur: "Mois de facturation : format attendu MM-AAAA (ex : 10-2026)." };
+  }
+  const tarifs = normaliserTarifs(input.taux_horaire_facture ?? "", input.forfait_deplacement_facture ?? "");
+  if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
+  const supabase = await createClient();
+
+  if (input.pole === Poles.entretienSousContrat) {
+    const erreurVisite = controlerVisite(input.visite);
+    if (erreurVisite) return { ok: false, erreur: erreurVisite };
+  }
+
+  const { data: classementEnBase } = await supabase.from("bons_intervention").select("classement").eq("id", id).single();
+  if (classementEnBase?.classement === "facturer" && !input.mois_facturation) {
+    return { ok: false, erreur: "Le mois de facturation est obligatoire pour un BI à facturer." };
+  }
 
   const { data: corrige, error } = await supabase
     .from("bons_intervention")
-    .update({
-      pole: input.pole,
-      statut: Statuts.valide,
-      visite_numero: visite?.numero ?? null,
-      visite_total: visite?.total ?? null,
-      visite_annee: visite?.annee ?? null,
-      autres_series: visite?.autres ?? [],
-      techniciens: input.techniciens,
-      date_debut: input.date_debut,
-      date_fin: input.date_fin,
-      date_intervention: input.date_intervention,
-      temps_passe: input.temps_passe,
-      nombre_deplacements: input.nombre_deplacements,
-      compte_rendu: input.compte_rendu,
-      obs_tech: input.obs_tech,
-      note_interne: input.note_interne,
-      email: input.email,
-      prestas: input.prestas,
-      etat_equipement: input.etat_equipement,
-      equipement_nom: input.equipement_nom,
-      equipement_numero: input.equipement_numero,
-      interventions_supplementaires: input.interventions_supplementaires,
-      mois_facturation: classementEnBase?.classement === "facturer" ? input.mois_facturation : "",
-      ...(classementEnBase?.classement === "facturer" && input.taux_horaire_facture !== undefined
-        ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
-        : {}),
-      history: nouvelHistory,
-    })
+    .update({ ...preparerCorrection(original, input, classementEnBase?.classement, tarifs, profile.name), statut: Statuts.valide })
     .eq("id", id)
     .select("*")
     .single();

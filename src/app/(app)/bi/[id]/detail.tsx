@@ -8,7 +8,7 @@ import { useChampManquant, type CibleChamp } from "@/components/champ-manquant";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye } from "lucide-react";
+import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye, Save } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { StatutBadge } from "@/components/bi/statut-badge";
 import { Poles, Statuts, avecPeriode, sansMontant, labelPole, PHOTO_TYPES, CHAMPS_MATERIEL_EXCLUS_BI, CLASSEMENT_LABELS, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
@@ -24,7 +24,7 @@ import {
   type InterventionEquipement,
   type Presta,
 } from "@/lib/bi/format";
-import { relancerSuitesValidation, validerBI, urlPhotoSignee, urlArchiveSignee, envoyerBiParEmail, classerBI, type CorrectionInput, rattacherRelevesEnAttente, envoyerRapportParEmail, facturerDevisDepuisBI } from "./actions";
+import { relancerSuitesValidation, validerBI, enregistrerCorrectionBI, urlPhotoSignee, urlArchiveSignee, envoyerBiParEmail, classerBI, type CorrectionInput, rattacherRelevesEnAttente, envoyerRapportParEmail, facturerDevisDepuisBI } from "./actions";
 import { LienDocument } from "@/components/visionneuse";
 import { BlocFacturationDevis } from "./facturation-devis";
 import { PhotosValidation } from "./photos-validation";
@@ -859,6 +859,9 @@ function VueCorrection({
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [apercuEnCours, setApercuEnCours] = useState(false);
+  const [enregistrement, startEnregistrement] = useTransition();
+  const [enregistreA, setEnregistreA] = useState<string | null>(null);
+  const router = useRouter();
 
   const emailValide = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   // Sur un BI à plusieurs pages, chaque page a son propre type.
@@ -930,6 +933,21 @@ function VueCorrection({
         }
       }
       onValide(avertissementValidation);
+    });
+  }
+
+  function enregistrer() {
+    setErreur(null);
+    setEnregistreA(null);
+    const input = construireInput();
+    startEnregistrement(async () => {
+      const res = await enregistrerCorrectionBI(bon.id, bon, input);
+      if (!res.ok) {
+        setErreur(res.erreur);
+        return;
+      }
+      setEnregistreA(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+      router.refresh();
     });
   }
 
@@ -1309,8 +1327,18 @@ function VueCorrection({
         {apercuEnCours ? "Préparation de l'aperçu..." : "Aperçu PDF avant validation"}
       </button>
       <button
+        type="button"
+        onClick={enregistrer}
+        disabled={enregistrement || pending}
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+      >
+        <Save className="h-4 w-4" strokeWidth={2} />
+        {enregistrement ? "Enregistrement..." : "Enregistrer sans valider"}
+      </button>
+      {enregistreA && <p className="mt-1 text-center text-xs font-medium text-brand-green-dark">Modifications enregistrées à {enregistreA}. Le BI reste à vérifier.</p>}
+      <button
         onClick={valider}
-        disabled={pending}
+        disabled={pending || enregistrement}
         className="mt-2 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50"
       >
         {pending ? "Validation..." : "✓ Valider"}

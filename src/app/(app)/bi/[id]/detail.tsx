@@ -1123,14 +1123,21 @@ function VueCorrection({
                   )}
                 </div>
               )}
-              {inter.etat_equipement.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1">
-                  {inter.etat_equipement.map((e) => (
-                    <span key={e} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
-                      {ETATS_EQUIPEMENT[e] ?? e}
-                    </span>
-                  ))}
-                </div>
+              {poleDe(i) === Poles.depannage ? (
+                <EtatsEquipementModifiables
+                  etats={inter.etat_equipement}
+                  onChange={(etat_equipement) => majIntervention({ etat_equipement })}
+                />
+              ) : (
+                inter.etat_equipement.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {inter.etat_equipement.map((e) => (
+                      <span key={e} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                        {ETATS_EQUIPEMENT[e] ?? e}
+                      </span>
+                    ))}
+                  </div>
+                )
               )}
               <textarea
                 value={inter.compte_rendu}
@@ -1364,6 +1371,37 @@ function VueCorrection({
       </button>
       {fenetre}
     </Section>
+  );
+}
+
+function EtatsEquipementModifiables({ etats, onChange }: { etats: string[]; onChange: (etats: string[]) => void }) {
+  const devis = etats.includes("devis_a_etablir");
+  const etat = etats.includes("hors_service") ? "hors_service" : etats.includes("operationnel") ? "operationnel" : "";
+  const autres = etats.filter((e) => !["devis_a_etablir", "hors_service", "operationnel"].includes(e));
+  const composer = (d: boolean, e: string) => [...(d ? ["devis_a_etablir"] : []), ...(e ? [e] : []), ...autres];
+  const puce = (actif: boolean, couleur: string) =>
+    `rounded-full border px-3 py-1 text-xs font-bold transition ${actif ? couleur : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"}`;
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-1.5">
+      <button type="button" onClick={() => onChange(composer(!devis, etat))} className={puce(devis, "border-amber-300 bg-amber-100 text-amber-800")}>
+        {devis ? "✓ " : ""}Devis à établir
+      </button>
+      <span className="mx-1 h-4 w-px bg-slate-200" />
+      <button
+        type="button"
+        onClick={() => onChange(composer(devis, etat === "hors_service" ? "" : "hors_service"))}
+        className={puce(etat === "hors_service", "border-red-300 bg-red-100 text-red-700")}
+      >
+        Hors service
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(composer(devis, etat === "operationnel" ? "" : "operationnel"))}
+        className={puce(etat === "operationnel", "border-green-300 bg-green-100 text-green-700")}
+      >
+        En service
+      </button>
+    </div>
   );
 }
 

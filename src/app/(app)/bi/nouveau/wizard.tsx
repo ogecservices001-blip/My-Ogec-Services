@@ -253,6 +253,16 @@ function pagesDuDevis(d: { nature: string; paves: unknown }): PaveDevis[] | null
   return null;
 }
 
+/// Mot du compte rendu qui laisse penser qu'un devis est à faire
+/// (« prévoir remplacement… »), avec les deux mots qui suivent.
+export function indiceDevisDans(texte: string): string | null {
+  for (const mot of [/pr[ée]voir/, /[àa] remplacer/, /remplacer/, /remplacement/, /devis/, /[àa] changer/, /hors service/, /\bHS\b/]) {
+    const m = texte.match(new RegExp(mot.source + String.raw`([ \t]+[^\s,.;:!?]+){0,2}`, "i"));
+    if (m) return m[0].trim();
+  }
+  return null;
+}
+
 function etatsDepuisReponses(devisAEtablir: boolean | null, horsService: boolean | null): string[] {
   const etats: string[] = [];
   if (devisAEtablir) etats.push("devis_a_etablir");
@@ -684,6 +694,7 @@ export function BiWizard({
   const [devisAEtablir, setDevisAEtablir] = useState<boolean | null>(local?.devisAEtablir ?? null);
   const [etatHorsService, setEtatHorsService] = useState<boolean | null>(local?.etatHorsService ?? null);
   const [popupDevis, setPopupDevis] = useState(false);
+  const [relanceDevis, setRelanceDevis] = useState<string | null>(null);
   const [popupFluide, setPopupFluide] = useState(false);
   const [popupEtat, setPopupEtat] = useState(false);
   const [apresQuestions, setApresQuestions] = useState<"suivant" | "autre">("suivant");
@@ -1296,9 +1307,15 @@ export function BiWizard({
     setEtape(etape + 1);
   }
 
-  function repondreDevis(reponse: boolean) {
-    setDevisAEtablir(reponse);
+  function repondreDevis(reponse: boolean, confirme = false) {
     setPopupDevis(false);
+    setRelanceDevis(null);
+    const indice = !reponse && !confirme ? indiceDevisDans(compteRendu) : null;
+    if (indice) {
+      setRelanceDevis(indice);
+      return;
+    }
+    setDevisAEtablir(reponse);
     setPopupEtat(true);
   }
 
@@ -2634,6 +2651,16 @@ export function BiWizard({
           choix={[
             { label: "Oui", onClick: () => repondreDevis(true) },
             { label: "Non", onClick: () => repondreDevis(false) },
+          ]}
+        />
+      )}
+
+      {relanceDevis && (
+        <PopupChoix
+          titre={`Tu as écrit « ${relanceDevis} ». Un devis est-il à établir ?`}
+          choix={[
+            { label: "Oui, devis à faire", onClick: () => repondreDevis(true) },
+            { label: "Non, pas de devis", onClick: () => repondreDevis(false, true) },
           ]}
         />
       )}

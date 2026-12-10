@@ -81,7 +81,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   }));
 }
 
-export type TechnicienOption = { id: string; name: string };
+export type TechnicienOption = { id: string; name: string; qualite?: string };
 
 /// Techniciens à qui on peut assigner du travail — "technicien" (compte
 /// actif) ET "en_attente" (fiché mais sans compte de connexion encore,
@@ -93,7 +93,7 @@ export async function chargerTechniciens(): Promise<TechnicienOption[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, name")
+    .select("id, name, qualite")
     .in("role", ["technicien", "en_attente"])
     .order("name");
   return data ?? [];

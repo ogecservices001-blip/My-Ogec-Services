@@ -4,7 +4,9 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chargerCreneauxSemaine, chargerTechniciens, chargerPostesHorsClient } from "./actions";
 import { chargerDevisARealiser } from "@/app/(app)/bi/nouveau/actions";
+import { cookies } from "next/headers";
 import { GrilleSemaine } from "./grille-semaine";
+import { COOKIE_FILTRE, filtreValide } from "@/lib/planning/filtre-equipe";
 import { ajouterJours, lundiDeLaSemaine } from "@/lib/planning/dates";
 import { biDesInterventions, cleIntervention, creneauxDesInterventions } from "@/lib/planning/intervention";
 import { chargerDepannagesPlanning } from "@/lib/planning/depannages";
@@ -102,6 +104,8 @@ export default async function PlanificationPage({
         creneaux={creneauxAvecBi}
         creneauOuvertId={creneau}
         depannages={depannages}
+        avecFiltres
+        filtreInitial={filtreValide((await cookies()).get(COOKIE_FILTRE)?.value)}
         devisAPlanifier={(devisARealiser ?? []).find((d) => d.id === devis) ?? null}
         devisDemandeIntrouvable={Boolean(devis) && !(devisARealiser ?? []).some((d) => d.id === devis)}
         prefixeLien={

@@ -13,9 +13,32 @@ import { FenetreDeplacement, type Deplacement } from "./deplacement-creneau";
 import { ajouterJours, formaterJourCourt, lundiDeLaSemaine } from "@/lib/planning/dates";
 import type { PosteHorsClientOption } from "./actions";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
+import { memoriserFiltre, type Filtre } from "@/lib/planning/filtre-equipe";
 
 type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean };
-type TechnicienOption = { id: string; name: string };
+type TechnicienOption = { id: string; name: string; qualite?: string };
+
+const FILTRES: { cle: Filtre; libelle: string; actif: string; inactif: string }[] = [
+  { cle: "tous", libelle: "Tous", actif: "bg-slate-700 text-white", inactif: "bg-slate-100 text-slate-700 hover:bg-slate-200" },
+  { cle: "entretien", libelle: "Entretien", actif: "bg-green-600 text-white", inactif: "bg-green-50 text-green-700 hover:bg-green-100" },
+  { cle: "travaux", libelle: "Travaux", actif: "bg-orange-500 text-white", inactif: "bg-orange-50 text-orange-700 hover:bg-orange-100" },
+  { cle: "depannage", libelle: "Dépannage", actif: "bg-red-600 text-white", inactif: "bg-red-50 text-red-700 hover:bg-red-100" },
+];
+
+
+
+function equipeDe(qualite: string | undefined): Filtre | null {
+  const q = (qualite ?? "").toLowerCase();
+  if (q.includes("assistant")) return "entretien";
+  if (q.includes("monteur")) return "travaux";
+  if (q.includes("technicien")) return "depannage";
+  return null;
+}
+
+function typeDuCreneau(c: { poste_hors_client_id: string | null; devis_id: string | null }): "absence" | "travaux" | "entretien" {
+  if (c.poste_hors_client_id) return "absence";
+  return c.devis_id ? "travaux" : "entretien";
+}
 type CreneauComplet = CreneauAModifier;
 
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
@@ -52,6 +75,8 @@ export function GrilleSemaine({
   devisDemandeIntrouvable = false,
   depannages = [],
   visiteAPlanifier = null,
+  avecFiltres = false,
+  filtreInitial = "tous",
 }: {
   lundiSemaine: string;
   sites: SiteOption[];
@@ -67,8 +92,15 @@ export function GrilleSemaine({
   devisDemandeIntrouvable?: boolean;
   depannages?: DepannagePlanning[];
   visiteAPlanifier?: { siteId: string; numero: number; total: number; annee: number } | null;
+  avecFiltres?: boolean;
+  filtreInitial?: Filtre;
 }) {
   const router = useRouter();
+  const [filtre, setFiltre] = useState<Filtre>(avecFiltres ? filtreInitial : "tous");
+  function choisirFiltre(f: Filtre) {
+    setFiltre(f);
+    memoriserFiltre(f);
+  }
   const [formulaire, setFormulaire] = useState<{ date: string; technicienId?: string; creneau?: CreneauComplet } | null>(null);
   const [jourMobile, setJourMobile] = useState(() => {
     const ouvert = creneaux.find((c) => c.id === creneauOuvertId)?.date;
@@ -149,9 +181,28 @@ export function GrilleSemaine({
     router.push(`${prefixeLien}${lundiDeLaSemaine(dateChoisie)}`);
   }
 
+  const creneauVisible = (c: CreneauComplet) => {
+    if (filtre === "tous") return true;
+    const type = typeDuCreneau(c);
+    return type === "absence" || type === filtre;
+  };
+  const depannagesVisibles = filtre === "tous" || filtre === "depannage" ? depannages : [];
+
   function creneauxDuJourEtTechnicien(date: string, technicienId: string): CreneauComplet[] {
-    return creneaux.filter((c) => c.date === date && c.techniciens?.some((t) => t.id === technicienId));
+    return creneaux.filter((c) => c.date === date && c.techniciens?.some((t) => t.id === technicienId) && creneauVisible(c));
   }
+
+  const techniciensVisibles =
+    filtre === "tous"
+      ? techniciens
+      : techniciens.filter(
+          (t) =>
+            equipeDe(t.qualite) === filtre ||
+            (filtre === "depannage"
+              ? depannages.some((d) => d.technicienIds.includes(t.id))
+              : creneaux.some((c) => typeDuCreneau(c) === filtre && c.techniciens?.some((x) => x.id === t.id))),
+        );
+  const couleurDe = (t: TechnicienOption) => COULEURS[techniciens.indexOf(t) % COULEURS.length];
 
   return (
     <div>
@@ -234,6 +285,24 @@ export function GrilleSemaine({
         </Link>
       </div>
 
+      {avecFiltres && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {FILTRES.map((f) => (
+            <button
+              key={f.cle}
+              onClick={() => choisirFiltre(f.cle)}
+              className={`rounded-xl px-4 py-2 text-sm font-bold shadow-sm transition ${filtre === f.cle ? f.actif : f.inactif}`}
+            >
+              {filtre === f.cle ? "✓ " : ""}
+              {f.libelle}
+            </button>
+          ))}
+        </div>
+      )}
+      {techniciensVisibles.length === 0 && (
+        <p className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">Personne dans ce planning cette semaine.</p>
+      )}
+
       <div className="space-y-3 md:hidden">
         <div className="grid grid-cols-5 gap-1 rounded-xl bg-white p-1 shadow-sm">
           {joursSemaine.map((jour) => {
@@ -253,10 +322,10 @@ export function GrilleSemaine({
           })}
         </div>
         {joursFeries.includes(jourMobile) && <p className="text-center text-sm font-semibold text-red-600">Jour férié</p>}
-        {techniciens.map((t, i) => {
-          const couleur = COULEURS[i % COULEURS.length];
+        {techniciensVisibles.map((t) => {
+          const couleur = couleurDe(t);
           const creneauxJour = creneauxDuJourEtTechnicien(jourMobile, t.id);
-          const depannagesJour = depannages.filter((d) => d.date === jourMobile && d.technicienIds.includes(t.id));
+          const depannagesJour = depannagesVisibles.filter((d) => d.date === jourMobile && d.technicienIds.includes(t.id));
           const heures = creneauxJour.reduce((total, c) => total + c.heures_prevues, 0);
           const vide = creneauxJour.length === 0 && depannagesJour.length === 0;
           return (
@@ -292,10 +361,10 @@ export function GrilleSemaine({
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <div className="grid min-w-[1000px] gap-1.5" style={{ gridTemplateColumns: `100px repeat(${techniciens.length}, minmax(70px, 1fr))` }}>
+        <div className="grid min-w-[1000px] gap-1.5" style={{ gridTemplateColumns: `100px repeat(${techniciensVisibles.length}, minmax(70px, 1fr))` }}>
           <div />
-          {techniciens.map((t, i) => {
-            const couleur = COULEURS[i % COULEURS.length];
+          {techniciensVisibles.map((t) => {
+            const couleur = couleurDe(t);
             const [nom, ...reste] = t.name.split(" ");
             const prenom = reste.join(" ");
             return (
@@ -315,8 +384,8 @@ export function GrilleSemaine({
                   <span className="font-normal text-slate-400">{formaterJourCourt(jour.date)}</span>
                   {ferie && <span className="text-[10px]">Férié</span>}
                 </div>
-                {techniciens.map((t, i) => {
-                  const couleur = COULEURS[i % COULEURS.length];
+                {techniciensVisibles.map((t) => {
+                  const couleur = couleurDe(t);
                   const creneauxCellule = creneauxDuJourEtTechnicien(jour.date, t.id);
                   const cle = `${jour.date}|${t.id}`;
                   return (
@@ -361,7 +430,7 @@ export function GrilleSemaine({
                           }
                         />
                       ))}
-                      {depannages
+                      {depannagesVisibles
                         .filter((d) => d.date === jour.date && d.technicienIds.includes(t.id))
                         .map((d) => (
                           <DepannageCarte key={d.cle} depannage={d} lienBi={!lectureSeule} />

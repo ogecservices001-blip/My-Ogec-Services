@@ -44,7 +44,25 @@ function lienWhatsapp(portable: string, texte: string): string | null {
 }
 
 type TechniciensParId = Record<string, { name: string; portable: string }>;
-type ContactsParSite = Record<string, { nom: string; tel: string }>;
+type ContactsParSite = Record<string, { nom: string; tel: string; adresse?: string }>;
+
+function CelluleSite({ d, adresse }: { d: Tables<"demandes_depannage">; adresse?: string }) {
+  return (
+    <div>
+      <p>{[d.client_nom, d.client_site].filter(Boolean).join(" — ")}</p>
+      {adresse && <p className="text-xs text-slate-500">{adresse}</p>}
+    </div>
+  );
+}
+
+function CelluleEquipement({ d }: { d: Tables<"demandes_depannage"> }) {
+  return (
+    <div>
+      {d.equipement_nom && <p className="font-bold uppercase text-blue-700">{d.equipement_nom}</p>}
+      {d.lieu_panne && <p className="text-xs text-slate-500">{d.lieu_panne}</p>}
+    </div>
+  );
+}
 
 const COLONNES_EN_COURS: ColonneTableur[] = [
   { titre: "Statut" },
@@ -152,15 +170,19 @@ export function DepannagesListe({
                 {d.numero}
               </span>
             ),
-            [d.client_nom, d.client_site].filter(Boolean).join(" — "),
-            d.equipement_nom,
+            <CelluleSite key="site" d={d} adresse={d.site_id ? contactsParSite[d.site_id]?.adresse : undefined} />,
+            <CelluleEquipement key="equipement" d={d} />,
             d.message,
             formaterDateHeure(d.date_creation),
             d.date_traitement ? formaterDateHeure(d.date_traitement) : "",
             d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",
             formaterDelaiEntre(d.date_creation, d.date_traitement),
           ])}
-          valeurs={filtrees.map((d) => [d.numero])}
+          valeurs={filtrees.map((d) => [
+            d.numero,
+            [d.client_nom, d.client_site].filter(Boolean).join(" — "),
+            [d.equipement_nom, d.lieu_panne].filter(Boolean).join(" — "),
+          ])}
           vide="Aucun dépannage traité"
         />
       ) : (
@@ -186,8 +208,8 @@ export function DepannagesListe({
                 {d.numero}
               </span>
             ),
-              [d.client_nom, d.client_site].filter(Boolean).join(" — "),
-              [d.equipement_nom, d.lieu_panne].filter(Boolean).join(" — "),
+              <CelluleSite key="site" d={d} adresse={contact?.adresse} />,
+              <CelluleEquipement key="equipement" d={d} />,
               d.message,
               devis.length > 0 ? devis.map((dv) => `${dv.numero} (${LABEL_STATUT_DEVIS[dv.statut]})`).join(", ") : "",
               formaterDateHeure(d.date_creation),

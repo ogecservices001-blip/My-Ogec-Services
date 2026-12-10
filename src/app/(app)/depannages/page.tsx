@@ -26,13 +26,14 @@ export default async function DepannagesPage() {
   const siteIds = [...new Set((data ?? []).map((d) => d.site_id).filter((id): id is string => Boolean(id)))];
   const { data: sites } = await supabase
     .from("sites")
-    .select("id, interlocuteur_site, tel_fixe_interlocuteur_site, portable_interlocuteur_site")
+    .select("id, interlocuteur_site, tel_fixe_interlocuteur_site, portable_interlocuteur_site, adresse, complement_adresse, code_postal, commune")
     .in("id", siteIds);
-  const contactsParSite: Record<string, { nom: string; tel: string }> = {};
+  const contactsParSite: Record<string, { nom: string; tel: string; adresse: string }> = {};
   for (const s of sites ?? []) {
     contactsParSite[s.id] = {
       nom: s.interlocuteur_site,
       tel: s.portable_interlocuteur_site || s.tel_fixe_interlocuteur_site,
+      adresse: [s.adresse, s.complement_adresse, [s.code_postal, s.commune].filter(Boolean).join(" ")].filter(Boolean).join(", "),
     };
   }
 

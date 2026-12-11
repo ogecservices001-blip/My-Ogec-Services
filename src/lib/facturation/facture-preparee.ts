@@ -91,10 +91,15 @@ function aujourdhuiIso(): string {
 
 function adresseFacturation(s: SiteFacture): string[] {
   const facturation = [s.adresse_facturation, s.code_postal_facturation, s.commune_facturation].some((v) => v.trim());
+  const complement = s.complement_adresse_facturation.split(" – ").map((l) => l.trim()).filter(Boolean);
   const lignes = facturation
-    ? [s.complement_adresse_facturation, s.adresse_facturation, [s.code_postal_facturation, s.commune_facturation].filter((v) => v.trim()).join(" ")]
-    : [s.complement_adresse, s.adresse, [s.code_postal, s.commune].filter((v) => v.trim()).join(" ")];
-  const remplies = [s.nom, ...lignes].map((l) => l.trim()).filter(Boolean);
+    ? [
+        ...(complement.length > 0 ? complement : [s.nom]),
+        s.adresse_facturation,
+        [s.code_postal_facturation, s.commune_facturation].filter((v) => v.trim()).join(" "),
+      ]
+    : [s.nom, s.complement_adresse, s.adresse, [s.code_postal, s.commune].filter((v) => v.trim()).join(" ")];
+  const remplies = lignes.map((l) => l.trim()).filter(Boolean);
   return [...remplies, "", "", "", "", ""].slice(0, 5);
 }
 

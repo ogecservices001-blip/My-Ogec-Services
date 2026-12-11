@@ -1498,6 +1498,34 @@ export type Database = {
           },
         ]
       }
+      factures_preparees: {
+        Row: {
+          cle: string
+          contenu: NonNullable<Json>
+          id: string
+          modifie_par: string
+          objets: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cle: string
+          contenu?: NonNullable<Json>
+          id?: string
+          modifie_par?: string
+          objets?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          cle?: string
+          contenu?: NonNullable<Json>
+          id?: string
+          modifie_par?: string
+          objets?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       equipements: {
         Row: {
           a_valider: boolean

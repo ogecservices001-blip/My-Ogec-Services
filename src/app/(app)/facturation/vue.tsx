@@ -26,7 +26,9 @@ export function VueFacturation({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { signaler, fenetre } = useChampManquant();
-  const [enSaisie, setEnSaisie] = useState<LigneCa | null>(null);
+  const [enSaisie, setEnSaisie] = useState<LigneCa[] | null>(null);
+  const [coches, setCoches] = useState<string[]>([]);
+  const cle = (l: LigneCa) => `${l.type}:${l.id}`;
   const [numero, setNumero] = useState("");
   const [date, setDate] = useState(aujourdhui);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -45,7 +47,21 @@ export function VueFacturation({
   const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client, site: l.site }), `facturation-${mode}`);
   const total = lignes.reduce((t, l) => t + l.montant, 0);
 
-  function ouvrir(l: LigneCa) {
+  const selection = toutes.filter((l) => coches.includes(cle(l)));
+  const totalSelection = selection.reduce((t, l) => t + l.montant, 0);
+
+  function cocher(l: LigneCa) {
+    const c = cle(l);
+    if (coches.includes(c)) return setCoches(coches.filter((x) => x !== c));
+    if (selection.length > 0 && selection[0].client !== l.client) {
+      return signaler("Une facture groupée = un seul client", null, {
+        detail: `Tu as déjà coché des BI de « ${selection[0].client} ». ${l.numero} est chez « ${l.client} ».`,
+      });
+    }
+    setCoches([...coches, c]);
+  }
+
+  function ouvrir(l: LigneCa[]) {
     setEnSaisie(l);
     setNumero("");
     setDate(aujourdhui);
@@ -58,9 +74,10 @@ export function VueFacturation({
     if (!date) return signaler("Saisis la date de la facture", "facture-date");
     const l = enSaisie;
     startTransition(async () => {
-      const r = await marquerFacture(l.type, l.id, numero, date);
+      const r = await marquerFacture(l.map((x) => ({ type: x.type, id: x.id })), numero, date);
       if (!r.ok) return setErreur(r.erreur);
       setEnSaisie(null);
+      setCoches([]);
       router.refresh();
     });
   }
@@ -75,12 +92,13 @@ export function VueFacturation({
   }
 
   const colonnes: ColonneTableur[] = [
+    ...(mode === "a-facturer" ? [{ titre: "", largeur: "3%" }] : []),
     { titre: "Type", largeur: "9%" },
     { titre: "Mois facturation", largeur: "9%" },
     { titre: "N°", largeur: "13%" },
     { titre: "Client", largeur: "14%" },
     { titre: "Site", largeur: "13%" },
-    { titre: "Libellé", largeur: mode === "factures" ? "16%" : "26%", retourLigne: true },
+    { titre: "Libellé", largeur: mode === "factures" ? "16%" : "20%", retourLigne: true },
     { titre: "Montant HT", largeur: "9%", droite: true },
     ...(mode === "factures"
       ? [
@@ -88,7 +106,7 @@ export function VueFacturation({
           { titre: "Date facture", largeur: "8%" },
         ]
       : []),
-    { titre: "", largeur: "7%" },
+    { titre: "", largeur: mode === "a-facturer" ? "13%" : "7%" },
   ];
 
   return (
@@ -108,10 +126,50 @@ export function VueFacturation({
         </p>
       </div>
       {bloc}
+      {mode === "a-facturer" && selection.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-green/40 bg-brand-green/10 px-4 py-2.5">
+          <p className="text-sm text-slate-800">
+            <span className="font-bold">
+              {selection.length} BI coché{selection.length > 1 ? "s" : ""}
+            </span>{" "}
+            · {selection[0].client} · {eur(totalSelection)} HT
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => setCoches([])} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              Tout décocher
+            </button>
+            <Link
+              href={`/facturation/preparer?objets=${encodeURIComponent(selection.map(cle).join(","))}`}
+              className="rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+            >
+              {selection.length > 1 ? `Préparer la facture groupée (${selection.length} BI)` : "Préparer la facture"}
+            </Link>
+            <button onClick={() => ouvrir(selection)} className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600">
+              Facturé ({selection.length})
+            </button>
+          </div>
+        </div>
+      )}
       {erreur && !enSaisie && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <Tableur
         colonnes={colonnes}
         lignes={lignes.map((l) => [
+          ...(mode === "a-facturer"
+            ? [
+                l.type === "bi" ? (
+                  <input
+                    key="coche"
+                    type="checkbox"
+                    checked={coches.includes(cle(l))}
+                    onChange={() => cocher(l)}
+                    title="Cocher pour une facture groupée"
+                    className="h-4 w-4 cursor-pointer accent-brand-green"
+                  />
+                ) : (
+                  <span key="coche" />
+                ),
+              ]
+            : []),
           <span
             key="type"
             className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
@@ -128,13 +186,20 @@ export function VueFacturation({
           eur(l.montant),
           ...(mode === "factures" ? [l.factureNumero, formaterDate(l.factureLe)] : []),
           mode === "a-facturer" ? (
-            <button
-              key="action"
-              onClick={() => ouvrir(l)}
-              className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600"
-            >
-              Facturé
-            </button>
+            <div key="action" className="flex flex-nowrap items-center justify-end gap-1.5">
+              <Link
+                href={`/facturation/preparer?objets=${encodeURIComponent(cle(l))}`}
+                className="whitespace-nowrap rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+              >
+                Préparer
+              </Link>
+              <button
+                onClick={() => ouvrir([l])}
+                className="whitespace-nowrap rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600"
+              >
+                Facturé
+              </button>
+            </div>
           ) : (
             <button
               key="action"
@@ -147,6 +212,7 @@ export function VueFacturation({
           ),
         ])}
         valeurs={lignes.map((l) => [
+          ...(mode === "a-facturer" ? [undefined] : []),
           libelleType(l),
           l.mois,
           l.numero,
@@ -165,7 +231,10 @@ export function VueFacturation({
           <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <p className="text-lg font-bold text-slate-900">Facture faite</p>
             <p className="mb-4 text-sm text-slate-500">
-              {libelleType(enSaisie)} {enSaisie.numero} · {[enSaisie.client, enSaisie.site].filter(Boolean).join(" — ")} · {eur(enSaisie.montant)} HT
+              {enSaisie.length > 1
+                ? `${enSaisie.length} BI (${enSaisie.map((x) => x.numero).join(", ")}) · ${enSaisie[0].client}`
+                : `${libelleType(enSaisie[0])} ${enSaisie[0].numero} · ${[enSaisie[0].client, enSaisie[0].site].filter(Boolean).join(" — ")}`}{" "}
+              · {eur(enSaisie.reduce((t, x) => t + x.montant, 0))} HT
             </p>
             <label className="mb-1 block text-xs font-medium text-slate-600">N° de facture</label>
             <input

@@ -29,6 +29,14 @@ export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
   );
 
   ws.getCell("I57").style = { ...ws.getCell("I57").style, fill: ws.getCell("L27").fill };
+
+  // Modes de paiement : liste déroulante gardée, mais écrite dans la validation
+  // et non plus dans la colonne A visible.
+  for (const adresse of ["C53", "C119"]) {
+    const cell = ws.getCell(adresse);
+    if (cell.dataValidation?.type === "list") cell.dataValidation = { ...cell.dataValidation, formulae: ['"Chèque,Crédit,Autre"'] };
+  }
+  for (const adresse of ["A2", "A3", "A4", "A65", "A66", "A67", "A68"]) ws.getCell(adresse).value = null;
   const policeLigne = { ...ws.getCell("C28").font };
   const policeCellule = (adresse: string, font: Partial<ExcelJS.Font>) => {
     const cell = ws.getCell(adresse);

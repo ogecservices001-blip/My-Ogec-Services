@@ -37,6 +37,21 @@ export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
     if (cell.dataValidation?.type === "list") cell.dataValidation = { ...cell.dataValidation, formulae: ['"Chèque,Crédit,Autre"'] };
   }
   for (const adresse of ["A2", "A3", "A4", "A65", "A66", "A67", "A68"]) ws.getCell(adresse).value = null;
+  ws.getColumn("A").hidden = true;
+
+  // Deux pages imprimées : la facture, puis la clause de réserve de propriété.
+  ws.pageSetup.printArea = "B2:L112";
+  ws.getRow(62).addPageBreak();
+  for (let ligne = 63; ligne <= 85; ligne++) {
+    const cellule = ws.getCell(`B${ligne}`);
+    if (!cellule.fill) cellule.fill = { type: "pattern", pattern: "none" };
+    ws.getRow(ligne).hidden = true;
+  }
+  for (const colonne of ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]) {
+    const cellule = ws.getCell(`${colonne}62`);
+    cellule.border = { ...cellule.border, bottom: { style: "hair" } };
+  }
+  ws.pageSetup.verticalCentered = false;
   const policeLigne = { ...ws.getCell("C28").font };
   const policeCellule = (adresse: string, font: Partial<ExcelJS.Font>) => {
     const cell = ws.getCell(adresse);

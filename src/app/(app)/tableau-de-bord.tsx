@@ -9,9 +9,7 @@ import {
   Cog,
   Euro,
   FileClock,
-  FileSignature,
   Percent,
-  Receipt,
   TriangleAlert,
   Wrench,
   type LucideIcon,
@@ -27,6 +25,7 @@ import { calculerEcheance, MOIS_PREAVIS, type SiteContrat } from "@/lib/repertoi
 import { chargerSuiviDesenfumage } from "@/lib/gmao/desenfumage";
 import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
+import { chargerDevisAEtablir, lienCreerDevis } from "@/lib/bi/devis-a-etablir";
 
 const JOURS_BROUILLON_OUBLIE = 3;
 const MAX_LIGNES = 5;
@@ -94,7 +93,12 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       .order("updated_at", { ascending: true }),
   ]);
 
-  const [suiviDesenfumage, parcCerfa] = await Promise.all([chargerSuiviDesenfumage(supabase, jour), chargerParcCerfa()]);
+  const [suiviDesenfumage, parcCerfa, devisAEtablir, { count: nbDepannagesEnCours }] = await Promise.all([
+    chargerSuiviDesenfumage(supabase, jour),
+    chargerParcCerfa(),
+    chargerDevisAEtablir(),
+    supabase.from("demandes_depannage").select("id", { count: "exact", head: true }).neq("statut", "traitee"),
+  ]);
   const cerfa = classerParc(parcCerfa);
   const controles = {
     desenfumageRetard: suiviDesenfumage.filter((d) => d.etat === "retard").length,
@@ -214,6 +218,13 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
     .filter((d) => !d.mois_facturation && (devisRealises.has(d.id) || Boolean(d.bi_reference_historique)))
     .reduce((t, d) => t + (d.montant ?? 0), 0);
 
+  const lignesAEtablir: Ligne[] = devisAEtablir.map((a) => ({
+    id: a.biNumero,
+    href: lienCreerDevis(a),
+    titre: `${a.biNumero} — ${clientSite(a.clientNom, a.site)}`,
+    detail: [a.equipementNom, a.objet].filter(Boolean).join(" · "),
+  }));
+
   // ---------- Équipements à valider ----------
   const lignesEquipements: Ligne[] = (equipements ?? []).map((e) => {
     const s = siteParId.get(e.site_id);
@@ -280,6 +291,8 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   const rien =
     lignesIncidents.length +
     lignesEcheances.length +
+    lignesAEtablir.length +
+    (nbDepannagesEnCours ?? 0) +
     lignesBi.length + nonAffectes.length + nonFaits.length + aRelancer.length + aFacturer.length + lignesEquipements.length + lignesRdv.length + lignesBrouillons.length ===
     0;
 
@@ -301,68 +314,81 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {lignesIncidents.length > 0 && (
+      {lignesIncidents.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Tuile icone={TriangleAlert} couleur="red" titre="Erreurs à traiter" lignes={lignesIncidents} lienTout="/erreurs" vide="" />
-        )}
-        <Tuile icone={ClipboardCheck} couleur="violet" titre="BI à vérifier" lignes={lignesBi} lienTout="/bi" vide="Aucun BI à vérifier." />
-        <Tuile
-          icone={Wrench}
-          couleur="red"
-          titre="Dépannages non affectés"
-          lignes={nonAffectes}
-          lienTout="/depannages"
-          vide="Tous les dépannages ont un technicien."
-        />
-        <Tuile
-          icone={Wrench}
-          couleur="orange"
-          titre="Dépannages non effectués"
-          sousTitre="Date prévue passée, sans BI"
-          lignes={nonFaits}
-          lienTout="/depannages"
-          vide="Aucun dépannage en retard."
-        />
-        <Tuile
-          icone={CalendarClock}
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Carte icone={Wrench} couleur="text-red-600" titre="Dépannages">
+          <Bloc
+            couleur="slate"
+            titre="En cours"
+            sousTitre="Demandes pas encore traitées"
+            nombre={nbDepannagesEnCours ?? 0}
+            lienTout="/depannages"
+            vide="Aucun dépannage en cours."
+          />
+          <Bloc
+            couleur="red"
+            titre="Non affectés"
+            lignes={nonAffectes}
+            lienTout="/depannages"
+            vide="Tous les dépannages ont un technicien."
+          />
+          <Bloc
+            couleur="orange"
+            titre="Non effectués"
+            sousTitre="Date prévue passée, sans BI"
+            lignes={nonFaits}
+            lienTout="/depannages"
+            vide="Aucun dépannage en retard."
+          />
+        </Carte>
+
+        <Carte icone={FileClock} couleur="text-amber-600" titre="Devis">
+          <Bloc
+            couleur="violet"
+            titre="À établir"
+            sousTitre="Signalés « Devis à établir » dans un BI dépannage"
+            lignes={lignesAEtablir}
+            lienTout="/devis/a-etablir"
+            vide="Aucun devis à établir."
+          />
+          <Bloc
+            couleur="amber"
+            titre="À relancer"
+            sousTitre="Rappels arrivés à échéance"
+            lignes={aRelancer}
+            lienTout="/devis"
+            vide="Aucun devis à relancer."
+          />
+          <Bloc
+            couleur="green"
+            titre="À facturer"
+            sousTitre={
+              totalAFacturer > 0
+                ? `Réalisés, pas encore facturables · ${totalAFacturer.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € HT`
+                : "Réalisés, pas encore facturables"
+            }
+            lignes={aFacturer}
+            lienTout="/devis"
+            vide="Aucun devis réalisé en attente de facturation."
+          />
+          <BlocTransformation taux={taux} />
+        </Carte>
+      </div>
+
+      <Carte icone={CalendarClock} couleur="text-teal-600" titre="Entretien / Planning" colonnes>
+        <Bloc
           couleur="purple"
           titre="Créneaux non validés par le client"
           lignes={lignesRdv}
           lienTout="/planning/point-rdv-client"
           vide="Aucun créneau en attente du client."
         />
-        <Tuile
-          icone={FileClock}
-          couleur="amber"
-          titre="Devis à relancer"
-          sousTitre="Rappels arrivés à échéance"
-          lignes={aRelancer}
-          lienTout="/devis"
-          vide="Aucun devis à relancer."
-        />
-        <Tuile
-          icone={Receipt}
-          couleur="green"
-          titre="Devis à facturer"
-          sousTitre={
-            totalAFacturer > 0
-              ? `Réalisés, pas encore facturables · ${totalAFacturer.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € HT`
-              : "Réalisés, pas encore facturables"
-          }
-          lignes={aFacturer}
-          lienTout="/devis"
-          vide="Aucun devis réalisé en attente de facturation."
-        />
-        <Tuile
-          icone={Cog}
-          couleur="teal"
-          titre="Équipements à valider"
-          lignes={lignesEquipements}
-          lienTout="/gmao/clients"
-          vide="Aucun équipement à valider."
-        />
-        <Tuile
-          icone={FileSignature}
+        <Bloc
           couleur="amber"
           titre="Contrats à échéance"
           sousTitre={`Dans les ${MOIS_PREAVIS} mois`}
@@ -371,12 +397,13 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           vide="Aucune échéance dans les 3 mois."
           maxLignes={2}
         />
-        <Suspense fallback={<TuileVisitesChargement />}>
-          <TuileVisites jour={jour} />
+        <Suspense fallback={<BlocVisitesChargement />}>
+          <BlocVisites jour={jour} />
         </Suspense>
-        <TuileControles {...controles} />
-        <TuileTransformation taux={taux} />
-        <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
+      </Carte>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tuile icone={ClipboardCheck} couleur="violet" titre="BI à vérifier" lignes={lignesBi} lienTout="/bi" vide="Aucun BI à vérifier." />
         <Tuile
           icone={ClipboardList}
           couleur="slate"
@@ -385,6 +412,19 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           lignes={lignesBrouillons}
           vide="Aucun BI oublié."
         />
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Tuile
+          icone={Cog}
+          couleur="teal"
+          titre="Équipements à valider"
+          lignes={lignesEquipements}
+          lienTout="/gmao/clients"
+          vide="Aucun équipement à valider."
+        />
+        <TuileControles {...controles} />
+        <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
       </div>
     </div>
   );
@@ -464,18 +504,114 @@ function Tuile({
   );
 }
 
-function TuileTransformation({ taux }: { taux: ReturnType<typeof transformation> }) {
+/// Grande tuile qui regroupe plusieurs blocs (Dépannages, Devis, Entretien).
+function Carte({
+  icone: Icone,
+  couleur,
+  titre,
+  colonnes = false,
+  children,
+}: {
+  icone: LucideIcon;
+  couleur: string;
+  titre: string;
+  colonnes?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <p className="mb-2 flex items-center gap-2 text-base font-bold text-slate-900">
+        <Icone className={`h-5 w-5 shrink-0 ${couleur}`} strokeWidth={2.25} />
+        {titre}
+      </p>
+      <div
+        className={
+          colonnes
+            ? "grid divide-y divide-slate-100 lg:grid-cols-3 lg:gap-6 lg:divide-y-0 [&>*]:py-3 lg:[&>*]:py-0"
+            : "divide-y divide-slate-100 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0"
+        }
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/// Un bloc d'une Carte : titre + compteur, quelques lignes cliquables, lien
+/// vers la liste complète. Sans `lignes`, seul le compteur `nombre` s'affiche.
+function Bloc({
+  couleur,
+  titre,
+  sousTitre,
+  lignes,
+  nombre,
+  lienTout,
+  vide,
+  maxLignes = 3,
+}: {
+  couleur: keyof typeof COULEURS;
+  titre: string;
+  sousTitre?: string;
+  lignes?: Ligne[];
+  nombre?: number;
+  lienTout: string;
+  vide: string;
+  maxLignes?: number;
+}) {
+  const c = COULEURS[couleur];
+  const n = lignes ? lignes.length : (nombre ?? 0);
+  return (
+    <div className="flex flex-col">
+      <Link href={lienTout} className="flex items-start justify-between gap-3 rounded-lg hover:bg-slate-50">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-slate-800">{titre}</p>
+          {sousTitre && <p className="mt-0.5 text-xs text-slate-500">{sousTitre}</p>}
+        </div>
+        <span
+          className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-2 text-base font-bold ${
+            n ? `${c.pastille} text-white` : "bg-slate-100 text-slate-400"
+          }`}
+        >
+          {n}
+        </span>
+      </Link>
+
+      {n === 0 ? (
+        <p className="pt-1 text-sm text-slate-400">{vide}</p>
+      ) : (
+        lignes && (
+          <div className="divide-y divide-slate-100">
+            {lignes.slice(0, maxLignes).map((l) => (
+              <Link key={l.id} href={l.href} className="block py-1.5 hover:bg-slate-50">
+                <p className="truncate text-sm font-semibold text-slate-800">{l.titre}</p>
+                <p className={`truncate text-xs ${l.alerte ? "text-red-600" : "text-slate-500"}`}>{l.detail}</p>
+              </Link>
+            ))}
+          </div>
+        )
+      )}
+
+      {n > 0 && (
+        <Link href={lienTout} className="mt-auto pt-1 text-sm font-semibold text-brand-green-dark hover:underline">
+          {lignes && n > maxLignes ? `Voir les ${n}` : "Ouvrir la liste"}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function BlocTransformation({ taux }: { taux: ReturnType<typeof transformation> }) {
+  return (
+    <div className="flex flex-col">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <p className="flex items-center gap-2 text-sm font-bold text-slate-800">
             <Percent className="h-4 w-4 text-brand-green" strokeWidth={2.25} />
             Taux de transformation {taux.annee}
           </p>
           <p className="mt-0.5 text-xs text-slate-500">Devis émis cette année et commandés</p>
         </div>
-        <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-brand-green px-2 text-lg font-bold text-white">
+        <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-brand-green px-2 text-base font-bold text-white">
           {taux.tauxNombre === null ? "—" : `${taux.tauxNombre} %`}
         </span>
       </div>
@@ -494,7 +630,7 @@ function TuileTransformation({ taux }: { taux: ReturnType<typeof transformation>
       <Link href="/devis" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
         Détail dans Suivi Devis
       </Link>
-    </section>
+    </div>
   );
 }
 
@@ -565,16 +701,12 @@ function TuileControles(c: {
   );
 }
 
-function TuileVisitesChargement() {
-  return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm text-slate-400 shadow-sm">
-      Visites d&apos;entretien à placer : calcul en cours…
-    </section>
-  );
+function BlocVisitesChargement() {
+  return <div className="text-sm text-slate-400">Visites d&apos;entretien à placer : calcul en cours…</div>;
 }
 
 /// Même année que l'écran « Visites à planifier » : l'an prochain dès décembre.
-async function TuileVisites({ jour }: { jour: string }) {
+async function BlocVisites({ jour }: { jour: string }) {
   const anneeCourante = Number(jour.slice(0, 4));
   const mois = Number(jour.slice(5, 7));
   const annee = mois === 12 ? anneeCourante + 1 : anneeCourante;
@@ -582,23 +714,20 @@ async function TuileVisites({ jour }: { jour: string }) {
   const urgentes = visites.filter((v) => v.etat === "retard" || v.etat === "ce_mois").length;
   const heures = visites.reduce((t, v) => t + Math.max(0, v.heures - v.heuresProgrammees), 0);
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-      <div className="mb-1 flex items-start justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <CalendarClock className="h-4 w-4 text-teal-600" strokeWidth={2.25} />
-          Visites d&apos;entretien à placer {annee}
-        </p>
-        <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 px-2 text-lg font-bold text-white">
+    <div className="flex flex-col">
+      <Link href="/planning/visites-a-planifier" className="flex items-start justify-between gap-3 rounded-lg hover:bg-slate-50">
+        <p className="text-sm font-bold text-slate-800">Visites d&apos;entretien à placer {annee}</p>
+        <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 px-2 text-base font-bold text-white">
           {visites.length}
         </span>
-      </div>
+      </Link>
       <p className="text-xs text-slate-500">
         {heures.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} h à poser
         {urgentes > 0 && <span className="font-semibold text-red-600"> · {urgentes} en retard ou à placer maintenant</span>}
       </p>
-      <Link href="/planning/visites-a-planifier" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
+      <Link href="/planning/visites-a-planifier" className="mt-auto pt-1 text-sm font-semibold text-brand-green-dark hover:underline">
         Ouvrir la liste
       </Link>
-    </section>
+    </div>
   );
 }

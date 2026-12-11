@@ -122,7 +122,11 @@ const styles = StyleSheet.create({
 function EtatDepannage({ etats, objet }: { etats: string[]; objet?: string }) {
   return (
     <>
-      <Kv k="État après intervention" v={etats.includes("hors_service") ? "Hors service" : "En service"} />
+      <Kv
+        k="État après intervention"
+        v={etats.includes("hors_service") ? "Hors service" : "En service"}
+        couleur={etats.includes("hors_service") ? "#DC2626" : undefined}
+      />
       <Kv
         k="Devis à établir"
         v={etats.includes("devis_a_etablir") ? (objet?.trim() ? `Oui – ${objet.trim()}` : "Oui") : "Non"}
@@ -132,8 +136,8 @@ function EtatDepannage({ etats, objet }: { etats: string[]; objet?: string }) {
   );
 }
 
-function Kv({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
-  const mise = accent ? { color: BLEU, fontFamily: "Helvetica-Bold" } : {};
+function Kv({ k, v, accent, couleur }: { k: string; v: string; accent?: boolean; couleur?: string }) {
+  const mise = couleur ? { color: couleur, fontFamily: "Helvetica-Bold" } : accent ? { color: BLEU, fontFamily: "Helvetica-Bold" } : {};
   return (
     <View style={styles.kvRow}>
       <Text style={[styles.kvKey, mise]}>{k} :</Text>

@@ -29,6 +29,7 @@ import { relancerSuitesValidation, validerBI, enregistrerCorrectionBI, urlPhotoS
 import { LienDocument } from "@/components/visionneuse";
 import { BlocFacturationDevis } from "./facturation-devis";
 import { PhotosValidation } from "./photos-validation";
+import { EquipementBureau, type EquipementBi } from "./equipement-bureau";
 import type { PhotoBureau } from "./actions";
 import type { InfosFacturationDevis } from "@/lib/devis/facturation";
 import type { ChampEnTete, ChecklistItem } from "@/lib/gmao/types";
@@ -71,11 +72,13 @@ export function BiDetail({
   numeroAffaireSite,
   contactsSite = [],
   numerosEquipementSite,
+  equipementsBi = [],
   infosVisite,
   relevesRattaches,
   facturationDevis,
   incidents,
 }: {
+  equipementsBi?: EquipementBi[];
   incidents: { id: string; source: string; titre: string; detail: string; created_at: string }[];
   bon: Bon;
   facturationDevis: InfosFacturationDevis | null;
@@ -170,6 +173,8 @@ export function BiDetail({
             numeroAffaireSite={numeroAffaireSite}
             contactsSite={contactsSite}
             numerosEquipementSite={numerosEquipementSite}
+            equipementsBi={equipementsBi}
+            typesEquipement={typesEquipement}
             infosVisite={infosVisite}
             facturationDevis={facturationDevis}
             onValide={(message) => {
@@ -816,10 +821,14 @@ function VueCorrection({
   numeroAffaireSite,
   contactsSite = [],
   numerosEquipementSite,
+  equipementsBi,
+  typesEquipement,
   infosVisite,
   facturationDevis,
   onValide,
 }: {
+  equipementsBi: EquipementBi[];
+  typesEquipement: TypeEquipementResume[];
   bon: Bon;
   techniciensDisponibles: string[];
   tauxSite: TauxSiteComplet;
@@ -1120,6 +1129,19 @@ function VueCorrection({
               <p className="mb-2 text-sm font-bold uppercase tracking-wide text-blue-700">
                 {label ? `Équipement : ${label}` : interventions.length > 1 ? `Intervention ${i + 1}` : "Compte rendu"}
               </p>
+              {(() => {
+                const eq = equipementsBi.find((e) => e.id === inter.equipement_id);
+                if (!eq) return null;
+                const famille = typesEquipement.find((t) => t.id === eq.type_equipement_id);
+                return (
+                  <EquipementBureau
+                    equipement={eq}
+                    familleId={eq.type_equipement_id}
+                    champsFamille={(famille?.champs_en_tete_supplementaires as ChampEnTete[] | undefined) ?? []}
+                    photos={(bon.photos as unknown as PhotoBureau[] | null) ?? []}
+                  />
+                );
+              })()}
               {i > 0 && poleDe(i) === Poles.installationNeuve && (
                 <div className="mb-3 space-y-2">
                   <Champ

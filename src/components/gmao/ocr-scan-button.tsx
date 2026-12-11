@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Camera, ImageIcon, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, ClipboardList, ImageIcon, Loader2, X } from "lucide-react";
+import { usePhotosOcr } from "@/components/gmao/photos-ocr";
 
 /// Bouton "scanner" à poser à côté d'un champ texte (référence, n° de
 /// série...) — prend une photo de l'étiquette/plaque signalétique et
@@ -17,6 +18,8 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [lignes, setLignes] = useState<string[] | null>(null);
+  const photosOcr = usePhotosOcr();
+  const [choixPhotoBi, setChoixPhotoBi] = useState(false);
 
   /// Réduit la photo avant envoi — plus rapide à transférer, et Cloud
   /// Vision n'a pas besoin de la pleine résolution pour lire du texte.
@@ -36,6 +39,32 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
     });
   }
 
+  function proposer(lignesTrouvees: string[]) {
+    if (lignesTrouvees.length === 0) {
+      setErreur("Aucun texte reconnu sur la photo.");
+    } else if (lignesTrouvees.length === 1) {
+      onRecognized(lignesTrouvees[0]);
+    } else {
+      setLignes(lignesTrouvees);
+    }
+  }
+
+  async function traiterPhotoBi(chemin: string) {
+    if (!photosOcr) return;
+    setChoixPhotoBi(false);
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const r = await photosOcr.lire(chemin);
+      if (r.ok) proposer(r.lignes);
+      else setErreur(r.erreur);
+    } catch {
+      setErreur("Échec de la lecture.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   async function traiter(fichier: File) {
     setEnCours(true);
     setErreur(null);
@@ -46,14 +75,7 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
       const res = await fetch("/gmao/ocr", { method: "POST", body: donnees });
       if (!res.ok) throw new Error();
       const data: { lignes?: string[]; erreur?: string } = await res.json();
-      const lignesTrouvees = data.lignes ?? [];
-      if (lignesTrouvees.length === 0) {
-        setErreur("Aucun texte reconnu sur la photo.");
-      } else if (lignesTrouvees.length === 1) {
-        onRecognized(lignesTrouvees[0]);
-      } else {
-        setLignes(lignesTrouvees);
-      }
+      proposer(data.lignes ?? []);
     } catch {
       setErreur("Échec de la lecture.");
     } finally {
@@ -83,7 +105,10 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
       ))}
       <button
         type="button"
-        onClick={() => setChoix((v) => !v)}
+        onClick={() => {
+          setErreur(null);
+          setChoix((v) => !v);
+        }}
         disabled={enCours}
         title="Scanner (OCR)"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
@@ -99,6 +124,19 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
         <>
           <div className="fixed inset-0 z-30" onClick={() => setChoix(false)} />
           <div className="absolute right-0 top-full z-40 mt-1 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            {photosOcr && photosOcr.photos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setChoix(false);
+                  setChoixPhotoBi(true);
+                }}
+                className="flex w-full items-center gap-2 border-b border-slate-100 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                <ClipboardList className="h-4 w-4" strokeWidth={2} />
+                Photo du BI
+              </button>
+            )}
             {[
               { libelle: "Prendre une photo", Icone: Camera, ref: inputRef },
               { libelle: "Choisir dans la galerie", Icone: ImageIcon, ref: galerieRef },
@@ -124,6 +162,40 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
         <p className="absolute right-0 top-full z-10 mt-1 w-48 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700 shadow-md">
           {erreur}
         </p>
+      )}
+
+      {choixPhotoBi && photosOcr && (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 sm:items-center"
+          onClick={() => setChoixPhotoBi(false)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-bold text-slate-900">Choisir la photo à lire</p>
+              <button
+                type="button"
+                onClick={() => setChoixPhotoBi(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photosOcr.photos.map((p) => (
+                <VignettePhotoBi
+                  key={p.chemin}
+                  chemin={p.chemin}
+                  libelle={p.libelle}
+                  urlDe={photosOcr.urlDe}
+                  onChoisir={() => traiterPhotoBi(p.chemin)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       )}
 
       {lignes && (
@@ -156,5 +228,45 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
         </div>
       )}
     </span>
+  );
+}
+
+function VignettePhotoBi({
+  chemin,
+  libelle,
+  urlDe,
+  onChoisir,
+}: {
+  chemin: string;
+  libelle: string;
+  urlDe: (chemin: string) => Promise<string | null>;
+  onChoisir: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let actif = true;
+    urlDe(chemin).then((u) => {
+      if (actif) setUrl(u);
+    });
+    return () => {
+      actif = false;
+    };
+  }, [chemin, urlDe]);
+  return (
+    <button
+      type="button"
+      onClick={onChoisir}
+      className="overflow-hidden rounded-xl border border-slate-200 text-left hover:border-blue-500 hover:ring-2 hover:ring-blue-200"
+    >
+      <div className="flex aspect-[4/3] items-center justify-center bg-slate-100">
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt={libelle} className="h-full w-full object-cover" />
+        ) : (
+          <Loader2 className="h-5 w-5 animate-spin text-slate-400" strokeWidth={2} />
+        )}
+      </div>
+      <p className="truncate px-2 py-1.5 text-xs font-medium text-slate-700">{libelle}</p>
+    </button>
   );
 }

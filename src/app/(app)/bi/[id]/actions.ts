@@ -28,6 +28,7 @@ import {
 import type { ActionResult } from "@/lib/action-result";
 import { blocageFacturationDevis } from "@/lib/devis/facturation";
 import type { Tables } from "@/lib/types";
+import { lireTexteImage } from "@/lib/gmao/ocr-vision";
 
 export type CorrectionInput = {
   pole: string;
@@ -552,6 +553,14 @@ export async function urlPhotoSignee(chemin: string): Promise<string | null> {
   const supabase = await createClient();
   const { data } = await supabase.storage.from("bi-photos").createSignedUrl(chemin, 3600);
   return data?.signedUrl ?? null;
+}
+
+export async function lirePhotoBi(chemin: string): Promise<{ ok: true; lignes: string[] } | { ok: false; erreur: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from("bi-photos").download(chemin);
+  if (error || !data) return { ok: false, erreur: "Photo introuvable." };
+  return lireTexteImage(Buffer.from(await data.arrayBuffer()));
 }
 
 export async function urlArchiveSignee(chemin: string): Promise<string | null> {

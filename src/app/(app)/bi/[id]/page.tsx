@@ -10,6 +10,8 @@ import { bonSansPrix } from "@/lib/bi/sans-prix";
 import { chargerInfosFacturationDevis } from "@/lib/devis/facturation";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import { CHAMPS_CONTACTS, contactsDuSite } from "@/lib/espace-client/contacts";
+import { interventionsDuBon } from "@/lib/bi/format";
+import type { EquipementBi } from "./equipement-bureau";
 
 const QUALITES_CONTACTS: Record<string, string> = {
   interlocuteur_site: "qualite_interlocuteur_site",
@@ -91,6 +93,18 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
     );
   }
 
+  const idsEquipementsBi =
+    profile?.role === "admin" && bon.statut === Statuts.aVerifier
+      ? [...new Set(interventionsDuBon(bon as Tables<"bons_intervention">).map((i) => i.equipement_id).filter((x): x is string => Boolean(x)))]
+      : [];
+  const { data: equipementsBi } =
+    idsEquipementsBi.length > 0
+      ? await supabase
+          .from("equipements")
+          .select("id, site_id, nom, localisation, type_equipement_id, champs_en_tete")
+          .in("id", idsEquipementsBi)
+      : { data: [] };
+
   const facturationDevis = profile?.role === "admin" ? await chargerInfosFacturationDevis(supabase, bon) : null;
   const { data: incidents } =
     profile?.role === "admin"
@@ -116,6 +130,7 @@ export default async function BiDetailPage({ params }: { params: Promise<{ id: s
       tauxSite={profile?.role === "admin" ? tauxDuBi(bon, site, await chargerTarifRegieDefaut(supabase)) : null}
       numeroAffaireSite={site?.n_affaire ?? ""}
       contactsSite={profile?.role === "admin" && site ? contactsAvecQualite(site as unknown as Record<string, unknown>) : []}
+      equipementsBi={(equipementsBi ?? []) as unknown as EquipementBi[]}
       numerosEquipementSite={(equipementsSite ?? []).map((e) => e.numero_equipement).filter(Boolean)}
     />
   );

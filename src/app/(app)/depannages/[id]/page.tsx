@@ -66,7 +66,11 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
       : Promise.resolve({ data: null }),
     chargerDevisEnCoursParEquipement(),
   ]);
-  const devisEnCours = demande.equipement_id ? (devisEnCoursParEquipement[demande.equipement_id] ?? []) : [];
+  const idsEquipements = [demande.equipement_id, ...(demande.equipements_supplementaires ?? [])].filter((x): x is string => Boolean(x));
+  const devisEnCours = idsEquipements
+    .flatMap((idEq) => devisEnCoursParEquipement[idEq] ?? [])
+    .filter((d, i, tous) => tous.findIndex((x) => x.numero === d.numero) === i);
+  const libelleEquipement = idsEquipements.length > 1 ? "Équipements" : "Équipement";
 
   // Le nom du demandeur n'est jamais saisi tel quel (juste son email) —
   // on le retrouve en rapprochant l'email avec les contacts connus du
@@ -105,9 +109,9 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
     ["Demandé par", demandeurLabel],
     ...((): [string, string][] => {
       const corrige = bon && bon.statut !== "brouillon" ? [...equipementsDuBi(bon).values()].filter(Boolean).join(", ") : "";
-      if (!corrige || corrige === demande.equipement_nom) return [["Équipement", corrige || demande.equipement_nom]];
+      if (!corrige || corrige === demande.equipement_nom) return [[libelleEquipement, corrige || demande.equipement_nom]];
       return [
-        ["Équipement annoncé", demande.equipement_nom || "Non précisé"],
+        [`${libelleEquipement} annoncé${idsEquipements.length > 1 ? "s" : ""}`, demande.equipement_nom || "Non précisé"],
         ["Équipement d'intervention", corrige],
       ];
     })(),

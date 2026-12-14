@@ -64,6 +64,26 @@ async function adressesDuFormulaire(formData: FormData) {
   return assemblerAdresses(principal, copies);
 }
 
+/// Équipement principal + suivants, tous du site choisi ; le nom affiché
+/// les cite tous, dans l'ordre.
+async function equipementsDuFormulaire(supabase: Awaited<ReturnType<typeof createClient>>, formData: FormData, siteId: string) {
+  const ids = [
+    String(formData.get("equipement_id") ?? "").trim(),
+    ...String(formData.get("equipements_supplementaires") ?? "").split(","),
+  ]
+    .map((x) => x.trim())
+    .filter((x, i, tous) => x && tous.indexOf(x) === i);
+  if (ids.length === 0) return { equipementId: null, supplementaires: [] as string[], nom: "" };
+  const { data } = await supabase.from("equipements").select("id, nom").eq("site_id", siteId).in("id", ids);
+  const nomParId = new Map((data ?? []).map((e) => [e.id, e.nom]));
+  const valides = ids.filter((id) => nomParId.has(id));
+  return {
+    equipementId: valides[0] ?? null,
+    supplementaires: valides.slice(1),
+    nom: valides.map((id) => nomParId.get(id)).join(", "),
+  };
+}
+
 export async function creerDepannage(
   _prevState: ActionResult | null,
   formData: FormData,
@@ -72,7 +92,6 @@ export async function creerDepannage(
 
   const siteId = String(formData.get("site_id") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
-  const equipementId = String(formData.get("equipement_id") ?? "").trim();
   const intervenantId = String(formData.get("intervenant_id") ?? "").trim();
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
@@ -96,11 +115,7 @@ export async function creerDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  let equipementNom = "";
-  if (equipementId) {
-    const { data: eq } = await supabase.from("equipements").select("nom").eq("id", equipementId).single();
-    equipementNom = eq?.nom ?? "";
-  }
+  const { equipementId, supplementaires, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
 
   let intervenantTexte = "";
   if (intervenantId) {
@@ -115,7 +130,8 @@ export async function creerDepannage(
     .insert({
       numero,
       site_id: siteId,
-      equipement_id: equipementId || null,
+      equipement_id: equipementId,
+      equipements_supplementaires: supplementaires,
       client_nom: site.nom,
       client_site: site.site,
       equipement_nom: equipementNom,
@@ -154,6 +170,7 @@ export async function creerDepannage(
         dateDemande: formaterDateJour(new Date()),
         motif: message,
         lieuPanne,
+        equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,
         dateInterventionPrevue: dateInterventionPrevue ? formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)) : "",
@@ -200,7 +217,6 @@ export async function modifierDepannage(
 
   const siteId = String(formData.get("site_id") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
-  const equipementId = String(formData.get("equipement_id") ?? "").trim();
   const intervenantId = String(formData.get("intervenant_id") ?? "").trim();
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
@@ -231,11 +247,7 @@ export async function modifierDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  let equipementNom = "";
-  if (equipementId) {
-    const { data: eq } = await supabase.from("equipements").select("nom").eq("id", equipementId).single();
-    equipementNom = eq?.nom ?? "";
-  }
+  const { equipementId, supplementaires, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
 
   let intervenantTexte = "";
   if (intervenantId) {
@@ -247,7 +259,8 @@ export async function modifierDepannage(
     .from("demandes_depannage")
     .update({
       site_id: siteId,
-      equipement_id: equipementId || null,
+      equipement_id: equipementId,
+      equipements_supplementaires: supplementaires,
       client_nom: site.nom,
       client_site: site.site,
       equipement_nom: equipementNom,
@@ -310,6 +323,7 @@ ${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus 
         dateDemande: formaterDateJour(new Date()),
         motif: message,
         lieuPanne,
+        equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,
         dateInterventionPrevue: dateInterventionPrevue ? formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)) : "",

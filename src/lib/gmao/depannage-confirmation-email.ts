@@ -21,6 +21,7 @@ export async function envoyerConfirmationDepannage(params: {
   dateDemande: string;
   motif: string;
   lieuPanne: string;
+  equipements?: string;
   numeroDemandeClient: string;
   intervenant: string;
   dateInterventionPrevue: string;
@@ -55,6 +56,7 @@ export async function envoyerConfirmationDepannage(params: {
       ${ligne("Date Demande", params.dateDemande, "font-weight:bold;")}
       ${ligne("Motif de l'appel", params.motif)}
       ${ligne("Lieu de la panne", params.lieuPanne, "color:#06c;font-weight:bold;")}
+      ${ligne(params.equipements?.includes(", ") ? "Équipements concernés" : "Équipement concerné", params.equipements ?? "")}
       ${ligne("N° Demande Client", params.numeroDemandeClient)}
       ${ligne("Intervenant", params.intervenant)}
       ${ligne("Date intervention prévue", params.dateInterventionPrevue, "font-weight:bold;")}

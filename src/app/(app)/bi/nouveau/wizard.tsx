@@ -753,6 +753,16 @@ export function BiWizard({
           !interventionsSupplementaires.some((i) => i.equipement_id === id),
       );
   const resteAFaire = pole !== Poles.depannage && equipementsRestants.length > 0;
+  const depannageCourant = pole === Poles.depannage ? (depannagesEnCours.find((d) => d.id === depannageId) ?? null) : null;
+  const restantsDepannage = depannageCourant
+    ? [depannageCourant.equipement_id, ...(depannageCourant.equipements_supplementaires ?? [])].filter(
+        (id): id is string =>
+          Boolean(id) &&
+          id !== equipementId &&
+          equipementsSite.some((e) => e.id === id) &&
+          !interventionsSupplementaires.some((i) => i.equipement_id === id),
+      )
+    : [];
   const plusieursEquipements =
     pole === Poles.depannage ||
     avecNouvelEquipement(pole) ||
@@ -839,7 +849,7 @@ export function BiWizard({
       setInstallationLocalisation("");
       setInstallationGroupe("");
     }
-    setEquipementId(pole === Poles.depannage ? "" : (equipementsRestants[0] ?? ""));
+    setEquipementId(pole === Poles.depannage ? (restantsDepannage[0] ?? "") : (equipementsRestants[0] ?? ""));
     setEquipementLibre("");
     setCompteRendu("");
     setFourniture([{ designation: "", quantite: "" }]);
@@ -2101,6 +2111,13 @@ export function BiWizard({
             <p className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm text-violet-800">
               Page suivante : {labelPole(pageSuivante.nature)}
               {pageSuivante.equipementNom ? ` — ${pageSuivante.equipementNom}` : ""}.
+            </p>
+          )}
+          {restantsDepannage.length > 0 && (
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+              Ce dépannage concerne aussi :{" "}
+              {restantsDepannage.map((id) => equipementsSite.find((e) => e.id === id)?.nom ?? "un équipement").join(", ")}.
+              Termine cet équipement, puis clique sur &quot;Autre équipement&quot; pour passer au suivant.
             </p>
           )}
           {pole !== Poles.depannage && equipementsRestants.length > 0 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Timer } from "lucide-react";
+import { Plus, Timer, X } from "lucide-react";
 import { ListeRecherche } from "@/components/liste-recherche";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
@@ -31,6 +31,7 @@ export type DepannageInitial = {
   clientNom: string;
   siteId: string;
   equipementId: string;
+  equipementsSupplementaires: string[];
   message: string;
   lieuPanne: string;
   numeroDemandeClient: string;
@@ -123,6 +124,7 @@ export function NouveauDepannageForm({
   // liste d'équipements et se remplit au choix d'un équipement, comme
   // sur Nouveau devis. Le Groupe n'est qu'un filtre, jamais enregistré.
   const [equipementId, setEquipementId] = useState(initial?.equipementId ?? "");
+  const [supplementaires, setSupplementaires] = useState<string[]>(initial?.equipementsSupplementaires ?? []);
   const [lieuPanne, setLieuPanne] = useState(initial?.lieuPanne ?? "");
   const [groupeFiltre, setGroupeFiltre] = useState("");
   const dernierLieuAutoRempli = useRef("");
@@ -143,7 +145,15 @@ export function NouveauDepannageForm({
         (!lieuPanne.trim() || eq.localisation.toLowerCase().includes(lieuPanne.trim().toLowerCase()))),
   );
 
+  const autresProposables = equipementsDuGroupe.filter((eq) => eq.id !== equipementId && !supplementaires.includes(eq.id));
+
+  function ajouterSupplementaire(id: string) {
+    if (!id || id === equipementId) return;
+    setSupplementaires((liste) => (liste.includes(id) ? liste : [...liste, id]));
+  }
+
   function changerEquipement(id: string) {
+    setSupplementaires((liste) => liste.filter((x) => x !== id));
     setEquipementId(id);
     const localisation = equipements.find((eq) => eq.id === id)?.localisation ?? "";
     if (localisation) setLieuPanne(localisation);
@@ -193,6 +203,7 @@ export function NouveauDepannageForm({
     if (id !== siteId) setCopies([]);
     setSiteId(id);
     setEquipementId("");
+    setSupplementaires([]);
     setGroupeFiltre("");
     setLieuPanne("");
     dernierLieuAutoRempli.current = "";
@@ -323,6 +334,53 @@ export function NouveauDepannageForm({
               />
             </div>
           </div>
+
+          {(equipementId || supplementaires.length > 0) && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+              <input type="hidden" name="equipements_supplementaires" value={supplementaires.join(",")} />
+              <p className="mb-2 text-xs font-medium text-slate-600">Autres équipements concernés</p>
+              {supplementaires.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-2">
+                  {supplementaires.map((id) => {
+                    const eq = equipements.find((e) => e.id === id);
+                    return (
+                      <span key={id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm text-slate-800 ring-1 ring-slate-200">
+                        {eq?.nom ?? "Équipement"}
+                        {eq?.localisation && <span className="text-xs text-slate-400">{eq.localisation}</span>}
+                        <button
+                          type="button"
+                          onClick={() => setSupplementaires((liste) => liste.filter((x) => x !== id))}
+                          aria-label={`Retirer ${eq?.nom ?? "l'équipement"}`}
+                          className="rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Plus className="h-4 w-4 shrink-0 text-brand-green" strokeWidth={2.5} />
+                <div className="min-w-0 flex-1">
+                  <ListeRecherche
+                    key={supplementaires.join(",")}
+                    id="depannage-equipement-supplementaire"
+                    valeur=""
+                    onChange={ajouterSupplementaire}
+                    disabled={chargementEquipements || autresProposables.length === 0}
+                    placeholder={autresProposables.length === 0 ? "Aucun autre équipement dans ce groupe" : "Ajouter un équipement"}
+                    vide="Aucun équipement trouvé"
+                    options={autresProposables.map((eq) => ({
+                      valeur: eq.id,
+                      label: eq.nom,
+                      detail: [eq.numero_equipement, eq.localisation].filter(Boolean).join(" — ") || undefined,
+                    }))}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">

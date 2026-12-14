@@ -72,6 +72,7 @@ export async function envoyerConfirmation(
       dateDemande: formaterDateHeure(demande.date_creation),
       motif: demande.message,
       lieuPanne: demande.lieu_panne,
+      equipements: demande.equipement_nom,
       numeroDemandeClient: demande.numero_demande_client,
       intervenant: intervenantTexte,
       dateInterventionPrevue: demande.date_intervention_prevue ? formaterDateJour(demande.date_intervention_prevue) : "",

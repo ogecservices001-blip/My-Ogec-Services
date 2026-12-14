@@ -34,11 +34,17 @@ function isoDepuisFr(d: string): string {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 }
 
+function equipementsDeLaDemande(d: { equipement_id: string | null; equipements_supplementaires: string[] | null; equipement_nom: string }): Map<string, string> {
+  const ids = [d.equipement_id, ...(d.equipements_supplementaires ?? [])].filter((x): x is string => Boolean(x));
+  const noms = d.equipement_nom.split(", ");
+  return new Map(ids.map((id, i) => [id, noms.length === ids.length ? noms[i] : d.equipement_nom]));
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function chargerDepannagesEquipements(supabase: SupabaseClient<any>, siteId?: string): Promise<DepannageEquipement[]> {
   let reqDemandes = supabase
     .from("demandes_depannage")
-    .select("id, numero, equipement_id, site_id, equipement_nom, client_nom, client_site, date_creation, bon_intervention_id");
+    .select("id, numero, equipement_id, equipements_supplementaires, site_id, equipement_nom, client_nom, client_site, date_creation, bon_intervention_id");
   let reqBons = supabase
     .from("bons_intervention")
     .select("id, numero, equipement_id, equipement_nom, site_id, client_nom, site, date_intervention, date_debut, created_at, interventions_supplementaires")
@@ -63,7 +69,7 @@ export async function chargerDepannagesEquipements(supabase: SupabaseClient<any>
   const resultat: DepannageEquipement[] = [];
   for (const d of demandes ?? []) {
     const duBi = d.bon_intervention_id ? biParId.get(d.bon_intervention_id) : undefined;
-    const equipements = duBi && duBi.size > 0 ? duBi : new Map(d.equipement_id ? [[d.equipement_id as string, d.equipement_nom as string]] : []);
+    const equipements = duBi && duBi.size > 0 ? duBi : equipementsDeLaDemande(d);
     for (const [equipementId, nom] of equipements) {
       resultat.push({
         cle: `dem-${d.id}-${equipementId}`,

@@ -191,8 +191,10 @@ export function DepannagesListe({
           lignes={filtrees.map((d) => {
             const intervenant = d.intervenant_id ? techniciensParId[d.intervenant_id] : undefined;
             const contact = d.site_id ? contactsParSite[d.site_id] : undefined;
-            const devis = d.equipement_id ? (devisEnCours[d.equipement_id] ?? []) : [];
-            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `Équipement : ${d.equipement_nom}\n` : ""}${d.lieu_panne ? `Lieu : ${d.lieu_panne}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${d.message}`;
+            const devis = [d.equipement_id, ...(d.equipements_supplementaires ?? [])]
+              .flatMap((idEq) => (idEq ? (devisEnCours[idEq] ?? []) : []))
+              .filter((dv, i, tous) => tous.findIndex((x) => x.numero === dv.numero) === i);
+            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `${d.equipement_nom.includes(", ") ? "Équipements" : "Équipement"} : ${d.equipement_nom}\n` : ""}${d.lieu_panne ? `Lieu : ${d.lieu_panne}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${d.message}`;
             const whatsapp = isAdmin && intervenant?.portable ? lienWhatsapp(intervenant.portable, messageWhatsapp) : null;
             const libelleStatut = intervenant ? "En cours" : "Nouveau";
             return [

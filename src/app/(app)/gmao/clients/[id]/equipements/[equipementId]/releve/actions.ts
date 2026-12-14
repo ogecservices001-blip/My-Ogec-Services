@@ -155,7 +155,7 @@ export async function chargerFicheReleve(equipementId: string): Promise<FicheRel
     supabase
       .from("demandes_depannage")
       .select("id, numero, message")
-      .eq("equipement_id", equipementId)
+      .or(`equipement_id.eq.${equipementId},equipements_supplementaires.cs.{${equipementId}}`)
       .neq("statut", "traitee")
       .order("date_creation", { ascending: false }),
     supabase

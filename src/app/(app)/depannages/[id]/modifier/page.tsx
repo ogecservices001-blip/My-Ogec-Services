@@ -33,6 +33,7 @@ export default async function ModifierDepannagePage({ params }: { params: Promis
           clientNom: demande.client_nom,
           siteId: demande.site_id ?? "",
           equipementId: demande.equipement_id ?? "",
+          equipementsSupplementaires: demande.equipements_supplementaires ?? [],
           message: demande.message,
           lieuPanne: demande.lieu_panne,
           numeroDemandeClient: demande.numero_demande_client,

@@ -9,6 +9,16 @@ import { formaterDate } from "@/lib/format";
 import { labelNatureDevis } from "@/lib/devis/constants";
 import { chargerDevisAEtablir, lienCreerDevis } from "@/lib/bi/devis-a-etablir";
 import type { Site } from "@/lib/types";
+import {
+  devisPlanifies,
+  etatCommandeFournisseur,
+  etatPlanification,
+  LABEL_COMMANDE_FOURNISSEUR,
+  LABEL_PLANIFICATION,
+  type EtatCommandeFournisseur,
+  type EtatPlanification,
+} from "@/lib/devis/suivi-execution";
+import { PastilleCommandeFournisseur, PastillePlanification } from "@/components/devis/pastilles-execution";
 
 const COLONNES: ColonneTableur[] = [
   { titre: "Statut" },
@@ -19,6 +29,8 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Libellé" },
   { titre: "Montant", droite: true, largeur: "110px" },
   { titre: "Date commande client" },
+  { titre: "Planification" },
+  { titre: "Cde fournisseur" },
   { titre: "Mois facturation" },
 ];
 
@@ -55,7 +67,7 @@ export default async function DevisGroupeClientPage({
       ? supabase
           .from("devis")
           .select(
-            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, site_id",
+            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, site_id",
           )
           .in("site_id", siteIds)
       : Promise.resolve({ data: [] }),
@@ -65,6 +77,7 @@ export default async function DevisGroupeClientPage({
     chargerDevisAEtablir(siteIds),
   ]);
 
+  const planifies = await devisPlanifies(supabase);
   const devisRealises = new Set(
     (bons ?? []).filter((b) => b.devis_id && STATUTS_REALISE_BI.has(b.statut)).map((b) => b.devis_id as string),
   );
@@ -78,6 +91,8 @@ export default async function DevisGroupeClientPage({
     libelle: string;
     montant: number | null;
     dateCommande: string;
+    planification: EtatPlanification | null;
+    commandeFournisseur: EtatCommandeFournisseur | null;
     moisFacturation: string;
     href: string;
   };
@@ -97,6 +112,8 @@ export default async function DevisGroupeClientPage({
       libelle: d.libelle,
       montant: d.montant,
       dateCommande: formaterDate(d.date_commande_client),
+      planification: etatPlanification(d, planifies.has(d.id)),
+      commandeFournisseur: etatCommandeFournisseur(d),
       moisFacturation: d.mois_facturation,
       href: `/devis/${d.id}/statut`,
     });
@@ -111,6 +128,8 @@ export default async function DevisGroupeClientPage({
       libelle: a.equipementNom,
       montant: null,
       dateCommande: "",
+      planification: null,
+      commandeFournisseur: null,
       moisFacturation: "",
       href: lienCreerDevis(a),
     });
@@ -140,9 +159,11 @@ export default async function DevisGroupeClientPage({
           l.libelle,
           ...(isAdmin ? [l.montant !== null ? eur(l.montant) : ""] : []),
           l.dateCommande,
+          <PastillePlanification key="planif" etat={l.planification} />,
+          <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} />,
           ...(isAdmin ? [l.moisFacturation] : []),
         ])}
-        valeurs={lignes.map((l) => [l.statut, l.site, l.dateDevis, l.nature, l.numero, l.libelle, ...(isAdmin ? [null] : []), l.dateCommande, ...(isAdmin ? [l.moisFacturation] : [])])}
+        valeurs={lignes.map((l) => [l.statut, l.site, l.dateDevis, l.nature, l.numero, l.libelle, ...(isAdmin ? [null] : []), l.dateCommande, l.planification ? LABEL_PLANIFICATION[l.planification] : "", l.commandeFournisseur ? LABEL_COMMANDE_FOURNISSEUR[l.commandeFournisseur] : "", ...(isAdmin ? [l.moisFacturation] : [])])}
         vide="Aucun devis pour ce client"
       />
     </div>

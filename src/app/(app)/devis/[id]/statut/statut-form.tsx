@@ -13,11 +13,14 @@ import { pavesDuDevis } from "@/lib/devis/paves";
 import {
   changerStatutDevis,
   lierEquipementsPaves,
+  majSuiviFournitures,
   marquerDevisEnvoye,
   modifierMoisFacturation,
   type StatutDevisInput,
 } from "../../actions";
 import { calculerStatutDevis, LABEL_STATUT_DEVIS } from "../../statut";
+import { etatCommandeFournisseur, etatPlanification } from "@/lib/devis/suivi-execution";
+import { PastilleCommandeFournisseur, PastillePlanification } from "@/components/devis/pastilles-execution";
 import { eur } from "../../registre-liste";
 import { formaterDate, dateFrVersIso } from "@/lib/format";
 import { StatutBadge } from "@/components/bi/statut-badge";
@@ -152,6 +155,21 @@ export function StatutDevisForm({
     })
   ];
 
+  const etatPlanif = etatPlanification(devis, nbCreneaux > 0);
+  const etatFournitures = etatCommandeFournisseur(devis);
+
+  function majFournitures(valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean }) {
+    setErreur(null);
+    startTransition(async () => {
+      const res = await majSuiviFournitures(devis.id, valeurs);
+      if (!res.ok) {
+        setErreur(res.erreur);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   const equipementsLies = equipementsEnregistres
     .map((id) => equipements.find((e) => e.id === id))
     .filter((e) => e !== undefined);
@@ -174,7 +192,6 @@ export function StatutDevisForm({
     ["Débours matériel prévu", devis.debours_materiel_prevu !== null ? eur(devis.debours_materiel_prevu) : ""],
     ["Date commande client", devis.date_commande_client],
     ["Référence client", devis.reference_client],
-    ["Statut commande fournisseur", devis.statut_commande_fournisseur],
     ["Date mise à disposition fourniture", devis.date_mise_a_disposition_fourniture],
     ["Mois de facturation", devis.mois_facturation],
     ["Email responsable contrat", emailClient],
@@ -289,6 +306,40 @@ export function StatutDevisForm({
             </>
           )}
         </p>
+        {etatPlanif && etatFournitures && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">
+              Planification : <PastillePlanification etat={etatPlanif} />
+            </span>
+            <span className="flex items-center gap-1.5">
+              Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} />
+            </span>
+            {isAdmin && (
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={devis.fourniture_stock_comptoir}
+                  disabled={pending}
+                  onChange={(e) => majFournitures({ fourniture_stock_comptoir: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-brand-green"
+                />
+                Fournitures sur stock / achetées au comptoir
+              </label>
+            )}
+            {isAdmin && !devis.fourniture_stock_comptoir && (devis.debours_materiel_prevu ?? 0) > 0 && (
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={devis.commande_fournisseur_terminee}
+                  disabled={pending}
+                  onChange={(e) => majFournitures({ commande_fournisseur_terminee: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-brand-green"
+                />
+                Toutes les fournitures sont commandées
+              </label>
+            )}
+          </div>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a

@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { Tableur } from "@/components/tableur";
 import { calculerStatutDevis, LABEL_STATUT_DEVIS, TEINTE_STATUT_DEVIS } from "./statut";
+import { PastilleCommandeFournisseur, PastillePlanification } from "@/components/devis/pastilles-execution";
+import {
+  LABEL_COMMANDE_FOURNISSEUR,
+  LABEL_PLANIFICATION,
+  type EtatCommandeFournisseur,
+  type EtatPlanification,
+} from "@/lib/devis/suivi-execution";
 
 export type DevisRegistreLigne = {
   id: string;
@@ -19,6 +26,8 @@ export type DevisRegistreLigne = {
   annule: boolean;
   perdu: boolean;
   envoye: boolean;
+  planification: EtatPlanification | null;
+  commandeFournisseur: EtatCommandeFournisseur | null;
   motifPerte: string;
 };
 
@@ -55,15 +64,17 @@ export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistr
   return (
     <Tableur
       colonnes={[
-        { titre: "Référence devis", largeur: "12%" },
-        { titre: "Client", largeur: "16%" },
-        { titre: "Site", largeur: "14%" },
-        { titre: "Rédacteur", largeur: "10%" },
-        { titre: "Date devis", largeur: "9%" },
-        { titre: "Pôle", largeur: "6%" },
-        { titre: "Libellé", largeur: "19%" },
-        ...(isAdmin ? [{ titre: "Montant", largeur: "10%", droite: true }] : []),
-        { titre: "Statut", largeur: "10%" },
+        { titre: "Réf. devis", largeur: "8%" },
+        { titre: "Client", largeur: "13%" },
+        { titre: "Site", largeur: "12%" },
+        { titre: "Réd.", largeur: "4%" },
+        { titre: "Date devis", largeur: "7%" },
+        { titre: "Pôle", largeur: "4%" },
+        { titre: "Libellé", largeur: isAdmin ? "21%" : "29%", retourLigne: true },
+        ...(isAdmin ? [{ titre: "Montant", largeur: "8%", droite: true }] : []),
+        { titre: "Statut", largeur: "7%" },
+        { titre: "Planification", largeur: "8%" },
+        { titre: "Cde fournisseur", largeur: "8%" },
       ]}
       lignes={lignes.map((d) => [
         d.numero ? (
@@ -95,12 +106,16 @@ export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistr
             {LABEL_STATUT(d)}
           </span>
         ),
+        <PastillePlanification key="planification" etat={d.planification} />,
+        <PastilleCommandeFournisseur key="commande-fournisseur" etat={d.commandeFournisseur} />,
       ])}
-      pied={isAdmin ? ["Total", "", "", "", "", "", "", eur(totalMontant), ""] : undefined}
+      pied={isAdmin ? ["Total", "", "", "", "", "", "", eur(totalMontant), "", "", ""] : undefined}
       valeurs={lignes.map((d) => {
         // Statut affiché en pastille : son libellé sert de valeur de filtre.
         const v: (string | undefined)[] = [d.numero || "(sans référence)", d.clientNom, d.clientSite];
         v[isAdmin ? 8 : 7] = LABEL_STATUT(d);
+        v[isAdmin ? 9 : 8] = d.planification ? LABEL_PLANIFICATION[d.planification] : "";
+        v[isAdmin ? 10 : 9] = d.commandeFournisseur ? LABEL_COMMANDE_FOURNISSEUR[d.commandeFournisseur] : "";
         return v;
       })}
       vide="Aucun devis pour l'instant"

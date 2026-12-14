@@ -42,7 +42,7 @@ export type NouvelleCommandeInput = {
 
 /// Crée une commande fournisseur, numéro attribué à l'enregistrement
 /// (même principe que les devis : retry si collision de chrono).
-export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Promise<ActionResult & { id?: string }> {
+export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Promise<ActionResult & { id?: string; numero?: string }> {
   const profil = await requireAdmin();
   if (!input.fournisseurId) return { ok: false, erreur: "Choisis un fournisseur." };
   const lignesValides = input.lignes.filter((l) => l.designation.trim());
@@ -128,7 +128,7 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
     if (!error && data) {
       revalidatePath("/commandes-fournisseur");
       if (input.devisId) revalidatePath(`/devis/${input.devisId}/statut`);
-      return { ok: true, id: data.id };
+      return { ok: true, id: data.id, numero };
     }
     if (error && error.code !== ERREUR_DOUBLON) return { ok: false, erreur: error.message };
   }

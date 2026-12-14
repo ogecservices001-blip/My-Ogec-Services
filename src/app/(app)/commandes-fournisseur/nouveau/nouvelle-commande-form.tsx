@@ -15,6 +15,7 @@ import {
 } from "@/lib/commandes-fournisseur/constants";
 import { ligneVide, montantLigne, calculerTotaux, totalHT, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { creerCommandeFournisseur, analyserDevisFournisseur } from "../actions";
+import { majSuiviFournitures } from "@/app/(app)/devis/actions";
 import { completerFicheFournisseurDepuisDevis } from "@/app/(app)/repertoire/fournisseurs/actions";
 
 const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -78,6 +79,7 @@ export function NouvelleCommandeForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [commandeCreee, setCommandeCreee] = useState<{ id: string; numero: string } | null>(null);
 
   const [fournisseurId, setFournisseurId] = useState("");
   const fournisseur = fournisseurs.find((f) => f.id === fournisseurId);
@@ -281,7 +283,25 @@ export function NouvelleCommandeForm({
         setErreur(res.erreur);
         return;
       }
+      if (devis && res.id) {
+        setCommandeCreee({ id: res.id, numero: res.numero ?? "" });
+        return;
+      }
       router.push(`/commandes-fournisseur/${res.id}`);
+    });
+  }
+
+  function terminerApresCreation(terminee: boolean) {
+    if (!commandeCreee || !devis) return;
+    const { id } = commandeCreee;
+    startTransition(async () => {
+      const res = await majSuiviFournitures(devis.id, { commande_fournisseur_terminee: terminee });
+      if (!res.ok) {
+        setCommandeCreee(null);
+        setErreur(res.erreur);
+        return;
+      }
+      router.push(`/commandes-fournisseur/${id}`);
     });
   }
 
@@ -579,6 +599,31 @@ export function NouvelleCommandeForm({
             pointerVers(ref, cle);
           }}
         />
+      )}
+
+      {commandeCreee && devis && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <h2 className="mb-1 text-base font-bold text-slate-900">Commande {commandeCreee.numero} créée</h2>
+            <p className="mb-4 text-sm text-slate-700">Autre fourniture à commander pour cette affaire ?</p>
+            <div className="flex justify-end gap-2">
+              <button
+                disabled={pending}
+                onClick={() => terminerApresCreation(false)}
+                className="rounded-xl border border-orange-300 bg-orange-50 px-5 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 disabled:opacity-50"
+              >
+                Oui
+              </button>
+              <button
+                disabled={pending}
+                onClick={() => terminerApresCreation(true)}
+                className="rounded-xl bg-brand-green px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-green-dark disabled:opacity-50"
+              >
+                Non
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

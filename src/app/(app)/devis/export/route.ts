@@ -6,6 +6,7 @@ import { labelNatureDevis } from "@/lib/devis/constants";
 import { finaliserFeuille, nomFichierAvecDate } from "@/lib/excel-export";
 import { numeroAffaireDuSite } from "@/lib/devis/numerotation";
 import { STATUTS_BI_REALISE, calculerStatutDevis, LABEL_STATUT_DEVIS } from "../statut";
+import { devisPlanifies, etatCommandeFournisseur, etatPlanification, LABEL_COMMANDE_FOURNISSEUR, LABEL_PLANIFICATION } from "@/lib/devis/suivi-execution";
 
 const COLONNES = [
   "Référence devis",
@@ -30,6 +31,8 @@ const COLONNES = [
   "Débours matériel prévu",
   "Heures prévues",
   "Statut",
+  "Planification",
+  "Commande fournisseur",
 ];
 
 export async function GET(request: Request) {
@@ -64,6 +67,8 @@ export async function GET(request: Request) {
     (bons ?? []).filter((b) => b.devis_id && STATUTS_BI_REALISE.has(b.statut)).map((b) => b.devis_id as string),
   );
 
+  const planifies = await devisPlanifies(supabase);
+
   const workbook = new ExcelJS.Workbook();
   const feuille = workbook.addWorksheet("Devis");
   feuille.addRow(COLONNES);
@@ -84,6 +89,8 @@ export async function GET(request: Request) {
       perdu: Boolean(d.perdu_le),
       envoye: Boolean(d.envoyee_le),
     });
+    const planif = etatPlanification(d, planifies.has(d.id));
+    const fournitures = etatCommandeFournisseur(d);
     const affaire = site ? numeroAffaireDuSite(site.n_affaire) : null;
     feuille.addRow([
       d.numero,
@@ -110,6 +117,8 @@ export async function GET(request: Request) {
       d.debours_materiel_prevu,
       d.heures_prevues,
       LABEL_STATUT_DEVIS[statut],
+      planif ? LABEL_PLANIFICATION[planif] : "",
+      fournitures ? LABEL_COMMANDE_FOURNISSEUR[fournitures] : "",
     ]);
   }
 

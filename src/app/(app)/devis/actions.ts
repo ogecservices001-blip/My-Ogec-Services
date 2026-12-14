@@ -593,3 +593,16 @@ export async function marquerDevisPerdu(id: string, motif: string): Promise<Acti
   revalidatePath("/");
   return { ok: true };
 }
+
+export async function majSuiviFournitures(
+  id: string,
+  valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean },
+): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("devis").update(valeurs).eq("id", id);
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath("/devis");
+  revalidatePath(`/devis/${id}/statut`);
+  return { ok: true };
+}

@@ -1303,6 +1303,8 @@ export type Database = {
       }
       devis: {
         Row: {
+          fourniture_stock_comptoir: boolean
+          commande_fournisseur_terminee: boolean
           annule: boolean
           bi_reference_historique: string
           commande_client: NonNullable<Json>
@@ -1353,6 +1355,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          fourniture_stock_comptoir?: boolean
+          commande_fournisseur_terminee?: boolean
           annule?: boolean
           bi_reference_historique?: string
           commande_client?: NonNullable<Json>
@@ -1402,6 +1406,8 @@ export type Database = {
           validite_mois?: number
         }
         Update: {
+          fourniture_stock_comptoir?: boolean
+          commande_fournisseur_terminee?: boolean
           annule?: boolean
           bi_reference_historique?: string
           commande_client?: NonNullable<Json>

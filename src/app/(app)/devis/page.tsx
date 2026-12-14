@@ -5,6 +5,8 @@ import type { Site } from "@/lib/types";
 import { ChronoDevis } from "./chrono-devis";
 import type { DevisRegistreLigne } from "./registre-liste";
 import { STATUTS_BI_REALISE } from "./statut";
+import { devisPlanifies, etatCommandeFournisseur, etatPlanification } from "@/lib/devis/suivi-execution";
+import { initialesDe } from "@/lib/devis/numerotation";
 
 /// Tous les devis, tous clients confondus (sous ET hors contrat).
 export default async function DevisChronoPage() {
@@ -18,6 +20,7 @@ export default async function DevisChronoPage() {
     supabase.from("bons_intervention").select("devis_id, statut"),
   ]);
 
+  const planifies = await devisPlanifies(supabase);
   const siteParId = new Map(((sites ?? []) as Site[]).map((s) => [s.id, s]));
   const devisRealises = new Set(
     (bons ?? []).filter((b) => b.devis_id && STATUTS_BI_REALISE.has(b.statut)).map((b) => b.devis_id as string),
@@ -36,7 +39,7 @@ export default async function DevisChronoPage() {
         numero: d.numero,
         clientNom: site?.nom ?? "",
         clientSite: site?.site ?? "",
-        redacteur: d.redacteur,
+        redacteur: initialesDe(d.redacteur),
         libelle: d.libelle,
         nature: d.nature,
         montant: d.montant,
@@ -51,6 +54,8 @@ export default async function DevisChronoPage() {
         annule: d.annule,
         perdu: Boolean(d.perdu_le),
         envoye: Boolean(d.envoyee_le),
+        planification: etatPlanification(d, planifies.has(d.id)),
+        commandeFournisseur: etatCommandeFournisseur(d),
         motifPerte: d.motif_perte,
       };
     });

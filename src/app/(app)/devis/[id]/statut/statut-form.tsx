@@ -288,8 +288,8 @@ export function StatutDevisForm({
         <p className="mt-0.5 text-sm font-semibold text-slate-700">
           {[site?.nom, site?.site].filter(Boolean).join(" — ")}
         </p>
-        {devis.libelle && <p className="text-sm text-slate-500">{devis.libelle}</p>}
-        <p className="mt-2 text-xs text-slate-400">
+        {devis.libelle && <p className="text-sm font-medium text-blue-900">{devis.libelle}</p>}
+        <p className="mt-2 text-xs font-medium text-blue-900">
           Statut actuel : {statutActuel}
           {devis.envoyee_le && dateEnvoi === null && (
             <>
@@ -298,7 +298,7 @@ export function StatutDevisForm({
                 <button
                   type="button"
                   onClick={() => setDateEnvoi(dateFrVersIso(devis.envoyee_le))}
-                  className="ml-2 font-semibold text-slate-500 underline hover:text-slate-800"
+                  className="ml-2 font-semibold text-blue-900 underline hover:text-blue-700"
                 >
                   modifier la date
                 </button>
@@ -307,7 +307,7 @@ export function StatutDevisForm({
           )}
         </p>
         {etatPlanif && etatFournitures && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-blue-900">
             <span className="flex items-center gap-1.5">
               Planification : <PastillePlanification etat={etatPlanif} />
             </span>

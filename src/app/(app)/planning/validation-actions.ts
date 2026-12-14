@@ -289,6 +289,24 @@ export async function replanifierDemande(demandeId: string): Promise<ActionResul
   return { ok: true };
 }
 
+export async function validationRecueHorsLien(demandeId: string): Promise<ActionResult> {
+  const profile = await requireAdmin();
+  const supabase = await createClient();
+  const { data: d } = await supabase.from("demandes_validation_client").select("statut").eq("id", demandeId).single();
+  if (!d || d.statut !== "attente") return { ok: false, erreur: "Cette demande n'attend plus de réponse du client." };
+  const maintenant = new Date().toISOString();
+  const { error } = await supabase
+    .from("demandes_validation_client")
+    .update({ statut: "valide", reponse_le: maintenant, traite_le: maintenant })
+    .eq("id", demandeId)
+    .eq("statut", "attente");
+  if (error) return { ok: false, erreur: error.message };
+  await ajouterHistorique(supabase, demandeId, { evenement: "valide_hors_lien", par: profile.name, le: maintenant });
+  revalidatePath("/planning");
+  revalidatePath("/planning/point-rdv-client");
+  return { ok: true };
+}
+
 /// Relance envoyée à la main par le bureau. Elle compte comme une relance :
 /// le calendrier des relances automatiques repart de sa date.
 export async function relancerMaintenant(demandeId: string): Promise<ActionResult> {

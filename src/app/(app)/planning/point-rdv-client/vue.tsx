@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CalendarClock, ChevronDown, History } from "lucide-react";
 import { ChoixClientSite } from "@/components/choix-client-site";
-import { accepterDateClient, relancerMaintenant, replanifierDemande, type ConflitDate } from "../validation-actions";
+import { accepterDateClient, relancerMaintenant, replanifierDemande, validationRecueHorsLien, type ConflitDate } from "../validation-actions";
 import { DemandeValidation } from "../demande-validation";
 import { libelleDatesProposees, libelleJours, type DateProposee, type JourDemande } from "@/lib/planning/periode";
 import { lundiDeLaSemaine } from "@/lib/planning/dates";
@@ -149,6 +149,7 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
   const [conflits, setConflits] = useState<ConflitDate[]>([]);
   const [historiqueOuvert, setHistoriqueOuvert] = useState(false);
   const [confirmerRelance, setConfirmerRelance] = useState(false);
+  const [confirmerValidation, setConfirmerValidation] = useState(false);
   const [envoiOuvert, setEnvoiOuvert] = useState(false);
   const dernierMail = [...d.historique].reverse().find((h) => MAILS_CLIENT.includes(h.evenement));
   const lienPlanning = `/planning?semaine=${lundiDeLaSemaine(d.jours[0]?.date)}&creneau=${d.premierCreneauId}`;
@@ -164,6 +165,7 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
         return;
       }
       setConfirmerRelance(false);
+      setConfirmerValidation(false);
       apres?.();
       router.refresh();
     });
@@ -245,9 +247,23 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
               Envoyer la nouvelle date
             </button>
           )}
+          {d.etat === "attente" && !d.archivee && !confirmerValidation && (
+            <button
+              onClick={() => {
+                setConfirmerRelance(false);
+                setConfirmerValidation(true);
+              }}
+              className="rounded-md bg-brand-green px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-green-dark"
+            >
+              Validation reçue
+            </button>
+          )}
           {d.etat === "attente" && !d.archivee && !d.expiree && !confirmerRelance && (
             <button
-              onClick={() => setConfirmerRelance(true)}
+              onClick={() => {
+                setConfirmerValidation(false);
+                setConfirmerRelance(true);
+              }}
               className="rounded-md border border-orange-300 px-2.5 py-1 text-xs font-semibold text-orange-700 hover:bg-orange-50"
             >
               Relancer maintenant
@@ -276,6 +292,28 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
               {jourFr(c.date)} : {c.technicien} {c.motif}
             </p>
           ))}
+        </div>
+      )}
+
+      {confirmerValidation && (
+        <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+          <p className="font-semibold">Le client a confirmé les dates par mail ou par téléphone ?</p>
+          <p>
+            La demande passe en « Validé » pour {libelleJours(d.jours).join(", ")}, les relances automatiques s&apos;arrêtent. Aucun mail
+            n&apos;est envoyé au client.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              onClick={() => agir(() => validationRecueHorsLien(d.id))}
+              disabled={pending}
+              className="rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+            >
+              {pending ? "..." : "Oui, validation reçue"}
+            </button>
+            <button onClick={() => setConfirmerValidation(false)} className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-600 shadow-sm">
+              Annuler
+            </button>
+          </div>
         </div>
       )}
 

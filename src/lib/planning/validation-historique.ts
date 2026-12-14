@@ -13,6 +13,7 @@ export type EvenementDemande =
   | "reponse_valide"
   | "reponse_autre_date"
   | "accepte_bureau"
+  | "valide_hors_lien"
   | "replanifie"
   | "date_modifiee"
   | "remplacee";
@@ -28,6 +29,7 @@ export const LIBELLE_EVENEMENT: Record<EvenementDemande, string> = {
   reponse_valide: "Le client a confirmé les dates",
   reponse_autre_date: "Le client propose d'autres dates",
   accepte_bureau: "Dates du client acceptées par le bureau (confirmation envoyée)",
+  valide_hors_lien: "Validation reçue hors lien (mail ou téléphone)",
   replanifie: "Le bureau replanifie lui-même",
   date_modifiee: "Date modifiée par le bureau : accord annulé",
   remplacee: "Remplacée par une nouvelle demande",

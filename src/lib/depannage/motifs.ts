@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 type DemandeMotifs = {
   message: string;
   equipement_nom: string;
@@ -38,4 +40,36 @@ export function motifComplet(d: DemandeMotifs, separateur = "\n"): string {
 export function motifDeLEquipement(d: DemandeMotifs, equipementId: string): string {
   const i = (d.equipements_supplementaires ?? []).indexOf(equipementId);
   return i >= 0 ? (d.motifs_supplementaires?.[i] ?? "").trim() || d.message : d.message;
+}
+
+/// Lieu à afficher : celui saisi pour le premier équipement, puis la
+/// localisation GMAO de chaque équipement supplémentaire.
+export function lieuComplet(
+  d: DemandeMotifs & { lieu_panne: string },
+  localisationParId: Map<string, string>,
+  separateur = "\n",
+): string {
+  const supplementaires = d.equipements_supplementaires ?? [];
+  if (supplementaires.length === 0) return d.lieu_panne;
+  const noms = equipementsEtMotifs(d).map((e) => e.nom);
+  const decalage = d.equipement_id ? 1 : 0;
+  const lignes = [
+    ...(d.equipement_id ? [[noms[0], d.lieu_panne || localisationParId.get(d.equipement_id) || ""]] : []),
+    ...supplementaires.map((id, i) => [noms[i + decalage], localisationParId.get(id) ?? ""]),
+  ]
+    .filter(([, lieu]) => lieu)
+    .map(([nom, lieu]) => (nom ? `${nom} : ${lieu}` : lieu));
+  return lignes.join(separateur);
+}
+
+/// Localisations GMAO des équipements de la demande.
+export async function localisationsDe(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any>,
+  d: { equipement_id?: string | null; equipements_supplementaires?: string[] | null },
+): Promise<Map<string, string>> {
+  const ids = [d.equipement_id, ...(d.equipements_supplementaires ?? [])].filter((x): x is string => Boolean(x));
+  if (ids.length <= 1) return new Map();
+  const { data } = await supabase.from("equipements").select("id, localisation").in("id", ids);
+  return new Map(((data ?? []) as { id: string; localisation: string | null }[]).map((e) => [e.id, e.localisation ?? ""]));
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { motifComplet } from "@/lib/depannage/motifs";
+import { lieuComplet, localisationsDe, motifComplet } from "@/lib/depannage/motifs";
 import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { adressesDemande } from "@/lib/depannage/adresses";
 import Link from "next/link";
@@ -116,7 +116,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
         ["Équipement d'intervention", corrige],
       ];
     })(),
-    ["Lieu de la panne", demande.lieu_panne],
+    ["Lieu de la panne", lieuComplet(demande, await localisationsDe(supabase, demande))],
     ["Motif", motifComplet(demande)],
     ["Créé le", formaterDateHeure(demande.date_creation)],
     ["Traité le", demande.date_traitement ? formaterDateHeure(demande.date_traitement) : ""],

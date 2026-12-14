@@ -10,7 +10,7 @@ import { prochainChrono } from "@/lib/gmao/chrono";
 import { adressesDemande, assemblerAdresses } from "@/lib/depannage/adresses";
 import { envoyerConfirmationDepannage } from "@/lib/gmao/depannage-confirmation-email";
 import { telInternational } from "@/lib/format";
-import { motifComplet } from "@/lib/depannage/motifs";
+import { lieuComplet, motifComplet } from "@/lib/depannage/motifs";
 import type { ActionResult } from "@/lib/action-result";
 
 function deuxChiffres(n: number): string {
@@ -74,7 +74,7 @@ async function equipementsDuFormulaire(supabase: Awaited<ReturnType<typeof creat
   ]
     .map((x) => x.trim())
     .filter((x, i, tous) => x && tous.indexOf(x) === i);
-  if (ids.length === 0) return { equipementId: null, supplementaires: [] as string[], motifs: [] as string[], nom: "" };
+  if (ids.length === 0) return { equipementId: null, supplementaires: [] as string[], motifs: [] as string[], nom: "", localisations: new Map<string, string>() };
   const supplementairesSaisis = String(formData.get("equipements_supplementaires") ?? "").split(",").map((x) => x.trim());
   let motifsSaisis: unknown = [];
   try {
@@ -85,7 +85,7 @@ async function equipementsDuFormulaire(supabase: Awaited<ReturnType<typeof creat
   const motifParId = new Map(
     supplementairesSaisis.map((id, i) => [id, Array.isArray(motifsSaisis) ? String(motifsSaisis[i] ?? "").trim() : ""]),
   );
-  const { data } = await supabase.from("equipements").select("id, nom").eq("site_id", siteId).in("id", ids);
+  const { data } = await supabase.from("equipements").select("id, nom, localisation").eq("site_id", siteId).in("id", ids);
   const nomParId = new Map((data ?? []).map((e) => [e.id, e.nom]));
   const valides = ids.filter((id) => nomParId.has(id));
   return {
@@ -93,6 +93,7 @@ async function equipementsDuFormulaire(supabase: Awaited<ReturnType<typeof creat
     supplementaires: valides.slice(1),
     motifs: valides.slice(1).map((id) => motifParId.get(id) ?? ""),
     nom: valides.map((id) => nomParId.get(id)).join(", "),
+    localisations: new Map((data ?? []).map((e) => [e.id, e.localisation ?? ""])),
   };
 }
 
@@ -127,7 +128,7 @@ export async function creerDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  const { equipementId, supplementaires, motifs, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const { equipementId, supplementaires, motifs, nom: equipementNom, localisations } = await equipementsDuFormulaire(supabase, formData, siteId);
   const motifTexte = motifComplet({
     message,
     equipement_nom: equipementNom,
@@ -189,7 +190,10 @@ export async function creerDepannage(
         clientSite: site.site,
         dateDemande: formaterDateJour(new Date()),
         motif: motifTexte,
-        lieuPanne,
+        lieuPanne: lieuComplet(
+          { message, equipement_nom: equipementNom, equipement_id: equipementId, equipements_supplementaires: supplementaires, motifs_supplementaires: motifs, lieu_panne: lieuPanne },
+          localisations,
+        ),
         equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,
@@ -267,7 +271,7 @@ export async function modifierDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  const { equipementId, supplementaires, motifs, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const { equipementId, supplementaires, motifs, nom: equipementNom, localisations } = await equipementsDuFormulaire(supabase, formData, siteId);
   const motifTexte = motifComplet({
     message,
     equipement_nom: equipementNom,
@@ -350,7 +354,10 @@ ${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus 
         clientSite: site.site,
         dateDemande: formaterDateJour(new Date()),
         motif: motifTexte,
-        lieuPanne,
+        lieuPanne: lieuComplet(
+          { message, equipement_nom: equipementNom, equipement_id: equipementId, equipements_supplementaires: supplementaires, motifs_supplementaires: motifs, lieu_panne: lieuPanne },
+          localisations,
+        ),
         equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,

@@ -55,7 +55,7 @@ export async function envoyerConfirmationDepannage(params: {
       ${ligne("Sites", params.clientSite)}
       ${ligne("Date Demande", params.dateDemande, "font-weight:bold;")}
       ${ligne("Motif de l'appel", params.motif.replaceAll("\n", "<br/>"))}
-      ${ligne("Lieu de la panne", params.lieuPanne, "color:#06c;font-weight:bold;")}
+      ${ligne("Lieu de la panne", params.lieuPanne.replaceAll(String.fromCharCode(10), "<br/>"), "color:#06c;font-weight:bold;")}
       ${ligne(params.equipements?.includes(", ") ? "Équipements concernés" : "Équipement concerné", params.equipements ?? "")}
       ${ligne("N° Demande Client", params.numeroDemandeClient)}
       ${ligne("Intervenant", params.intervenant)}

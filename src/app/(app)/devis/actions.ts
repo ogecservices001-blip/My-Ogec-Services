@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
+import type { Tables } from "@/lib/types";
 import { NATURES_DEVIS_SELECTIONNABLES, delaiAppro } from "@/lib/devis/constants";
 import {
   formaterNumeroDevis,
@@ -306,6 +307,41 @@ export async function reviserDevis(id: string, input: RevisionDevisInput): Promi
   revalidatePath(`/devis/${id}/statut`);
   revalidatePath("/prestations");
   return { ok: true, numero };
+}
+
+export async function apercuDevis(input: NouveauDevisInput & { revision?: boolean }): Promise<ActionResult & { pdf?: string }> {
+  const profil = await requireAdmin();
+  if (!input.siteId) return { ok: false, erreur: "Choisis un site." };
+  const supabase = await createClient();
+  const { data: existant } = input.brouillonId
+    ? await supabase.from("devis").select("*").eq("id", input.brouillonId).single()
+    : { data: null };
+  const { data: site } = await supabase.from("sites").select("nom, site").eq("id", input.siteId).single();
+  if (!site) return { ok: false, erreur: "Site introuvable." };
+
+  const champsPaves = aplatirPaves(nettoyerPaves(input.paves));
+  const remise = input.remise ?? remiseVide();
+  const coutRevient = await coutAvecTauxHoraire(supabase, input.coutRevient, existant?.cout_revient ?? null);
+  const numero =
+    input.revision && existant?.numero
+      ? `${numeroRevise(existant.numero, champsPaves.nature, indiceSuivant(existant.indice_revision))} (aperçu)`
+      : "(aperçu)";
+
+  const devis = {
+    ...(existant ?? {}),
+    ...champsPaves,
+    ...colonnesRemise(remise),
+    numero,
+    site_id: input.siteId,
+    cout_revient: coutRevient,
+    delai_approvisionnement: delaiAppro(input.delaiApprovisionnement),
+    date_devis: new Date().toLocaleDateString("fr-FR"),
+    redacteur: existant?.redacteur || profil.name,
+    validite_mois: existant?.validite_mois ?? 1,
+  } as unknown as Tables<"devis">;
+
+  const pdfBytes = await genererPdfDevis({ devis, site });
+  return { ok: true, pdf: Buffer.from(pdfBytes).toString("base64") };
 }
 
 /// Une ligne de devis telle que lue par l'import Excel.

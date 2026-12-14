@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BookmarkPlus, ListTree, Lock, Plus, Trash2, X } from "lucide-react";
-import { creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
+import { apercuDevis, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
 import {
   ligneDevisVide,
   coutRevientDefaut,
@@ -121,6 +121,7 @@ export function NouveauDevisForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [enregistrementBrouillon, startEnregistrementBrouillon] = useTransition();
+  const [apercuEnCours, startApercu] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [brouillonId, setBrouillonId] = useState(brouillon?.id ?? null);
   const [brouillonConfirme, setBrouillonConfirme] = useState(false);
@@ -343,6 +344,36 @@ export function NouveauDevisForm({
       }
       setBrouillonId(res.id ?? null);
       setBrouillonConfirme(true);
+    });
+  }
+
+  function ouvrirApercu() {
+    setErreur(null);
+    const manque = manqueSite();
+    if (manque) {
+      signaler(manque[0], manque[1], { detail: "Le site suffit pour afficher l'aperçu." });
+      return;
+    }
+    const onglet = window.open("", "_blank");
+    startApercu(async () => {
+      const res = await apercuDevis({
+        siteId,
+        paves: pavesAEnregistrer(),
+        coutRevient,
+        remise,
+        delaiApprovisionnement: delai,
+        brouillonId: brouillonId ?? undefined,
+        revision: Boolean(revision),
+      });
+      if (!res.ok || !res.pdf) {
+        onglet?.close();
+        setErreur(res.ok ? "Aperçu indisponible." : res.erreur);
+        return;
+      }
+      const octets = Uint8Array.from(atob(res.pdf), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([octets], { type: "application/pdf" }));
+      if (onglet) onglet.location.href = url;
+      else window.open(url, "_blank");
     });
   }
 
@@ -600,6 +631,14 @@ export function NouveauDevisForm({
             {enregistrementBrouillon ? "Enregistrement..." : "Enregistrer"}
           </button>
         )}
+        <button
+          onClick={ouvrirApercu}
+          disabled={apercuEnCours}
+          title="Affiche le PDF tel que le client le recevra, sans rien enregistrer"
+          className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+        >
+          {apercuEnCours ? "Préparation..." : "Aperçu"}
+        </button>
         <button
           onClick={finaliser}
           disabled={pending}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { formaterDate } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import { extraireCommandeClient, type CommandeExtraiteResultat } from "@/lib/devis/commande-ocr";
 import {
@@ -190,7 +191,7 @@ export async function appliquerLectureCommande(
       montant_commande: choix.montantCommande,
       ecart_commande_confirme: false,
       ...(choix.commande
-        ? { date_commande_client: choix.commande.date, reference_client: choix.commande.reference, annule: false }
+        ? { date_commande_client: formaterDate(choix.commande.date), reference_client: choix.commande.reference, annule: false }
         : {}),
       updated_at: new Date().toISOString(),
     })

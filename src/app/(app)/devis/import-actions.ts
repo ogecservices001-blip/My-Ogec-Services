@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
 import { NATURE_DEVIS } from "@/lib/devis/constants";
 import type { DevisInput } from "./actions";
+import { formaterDate } from "@/lib/format";
 
 const CODE_PAR_LABEL_NATURE = new Map(Object.entries(NATURE_DEVIS).map(([code, label]) => [label, code]));
 
@@ -201,7 +202,7 @@ export async function previsualiserImportDevis(formData: FormData): Promise<Resu
         equipements_supplementaires: equipementIds.slice(1),
         localisation: cell(row, col("Localisation")),
         montant: nombreCell(row, col("Montant")),
-        date_commande_client: cell(row, col("Date commande client")),
+        date_commande_client: formaterDate(cell(row, col("Date commande client"))),
         reference_client: cell(row, col("Référence client")),
         statut_commande_fournisseur: cell(row, col("Statut commande fournisseur")),
         date_mise_a_disposition_fourniture: cell(row, col("Date mise à disposition fourniture")),

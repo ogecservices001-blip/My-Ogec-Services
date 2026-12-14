@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { fournisseurSchema, type FournisseurInput, type Interlocuteur } from "@/lib/validation/fournisseur";
-import { telLocal } from "@/lib/format";
+import { isoDepuisDateSaisie, telLocal } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 
 export type LigneDiffFournisseur = {
@@ -163,7 +163,10 @@ export async function previsualiserImportFournisseurs(
   feuille.eachRow((row, numeroLigne) => {
     if (numeroLigne === 1) return;
     const societe: Partial<Record<keyof FournisseurInput, string>> = {};
-    for (const [col, champ] of colSociete) societe[champ] = valeurCellule(row.getCell(col).value);
+    for (const [col, champ] of colSociete) {
+      const v = valeurCellule(row.getCell(col).value);
+      societe[champ] = champ === "fiche_maj_le" ? isoDepuisDateSaisie(v) : v;
+    }
     const contact: Partial<Interlocuteur> = {};
     for (const [col, champ] of colContact) {
       const v = valeurCellule(row.getCell(col).value);

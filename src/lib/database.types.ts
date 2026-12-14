@@ -712,6 +712,7 @@ export type Database = {
       }
       commandes_fournisseur: {
         Row: {
+          ar_fichiers: Json
           annee_chrono: string
           code_fournisseur: string
           adresse_livraison: string
@@ -744,6 +745,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ar_fichiers?: Json
           annee_chrono?: string
           code_fournisseur?: string
           adresse_livraison?: string
@@ -775,6 +777,7 @@ export type Database = {
           validite_offre?: string
         }
         Update: {
+          ar_fichiers?: Json
           annee_chrono?: string
           code_fournisseur?: string
           adresse_livraison?: string

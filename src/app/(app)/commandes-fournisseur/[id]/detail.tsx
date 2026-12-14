@@ -14,6 +14,8 @@ import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { calculerTotaux, montantLigne, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { telInternational, indicatifTel } from "@/lib/format";
 import { modifierSuiviCommande, supprimerCommandeFournisseur, envoyerCommandeParEmail } from "../actions";
+import { AccuseReception } from "./accuse-reception";
+import type { FichierAr } from "../ar-actions";
 
 type Commande = Tables<"commandes_fournisseur">;
 type Devis = Tables<"devis"> | null;
@@ -157,6 +159,14 @@ export function CommandeDetail({
 
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-slate-900">Suivi</h2>
+        <AccuseReception
+          commandeId={commande.id}
+          fichiers={Array.isArray(commande.ar_fichiers) ? (commande.ar_fichiers as unknown as FichierAr[]) : []}
+          onApplique={(ar, date) => {
+            if (ar) setArFournisseur(ar);
+            if (date) setDateLivraisonPrevue(date);
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className={ETIQUETTE}>Date de livraison prévue</label>

@@ -288,8 +288,8 @@ export function StatutDevisForm({
         <p className="mt-0.5 text-sm font-semibold text-slate-700">
           {[site?.nom, site?.site].filter(Boolean).join(" — ")}
         </p>
-        {devis.libelle && <p className="text-sm font-medium text-blue-900">{devis.libelle}</p>}
-        <p className="mt-2 text-xs font-medium text-blue-900">
+        {devis.libelle && <p className="text-base font-medium text-blue-900">{devis.libelle}</p>}
+        <p className="mt-2 text-sm font-medium text-blue-900">
           Statut actuel : {statutActuel}
           {devis.envoyee_le && dateEnvoi === null && (
             <>
@@ -307,12 +307,12 @@ export function StatutDevisForm({
           )}
         </p>
         {etatPlanif && etatFournitures && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-blue-900">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-blue-900">
             <span className="flex items-center gap-1.5">
-              Planification : <PastillePlanification etat={etatPlanif} />
+              Planification : <PastillePlanification etat={etatPlanif} grande />
             </span>
             <span className="flex items-center gap-1.5">
-              Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} />
+              Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} grande />
             </span>
             {isAdmin && (
               <label className="flex items-center gap-1.5">
@@ -321,7 +321,7 @@ export function StatutDevisForm({
                   checked={devis.fourniture_stock_comptoir}
                   disabled={pending}
                   onChange={(e) => majFournitures({ fourniture_stock_comptoir: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-brand-green"
+                  className="h-4 w-4 accent-brand-green"
                 />
                 Fournitures sur stock / achetées au comptoir
               </label>
@@ -333,7 +333,7 @@ export function StatutDevisForm({
                   checked={devis.commande_fournisseur_terminee}
                   disabled={pending}
                   onChange={(e) => majFournitures({ commande_fournisseur_terminee: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-brand-green"
+                  className="h-4 w-4 accent-brand-green"
                 />
                 Toutes les fournitures sont commandées
               </label>

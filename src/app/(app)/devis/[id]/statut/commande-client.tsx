@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Paperclip, ScanText, Trash2 } from "lucide-react";
@@ -168,10 +170,12 @@ export function BlocCommandeClient({
   devisId,
   fichiers,
   commandeEnregistree,
+  actions,
 }: {
   devisId: string;
   fichiers: FichierCommandeClient[];
   commandeEnregistree: boolean;
+  actions?: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -266,6 +270,7 @@ export function BlocCommandeClient({
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-sm font-bold text-slate-900">Commande client</h2>
+      {actions && <div className="mb-4 border-b border-slate-100 pb-4">{actions}</div>}
       {fichiers.length === 0 ? (
         <p className="mb-3 text-sm text-slate-400">Aucun fichier joint.</p>
       ) : (

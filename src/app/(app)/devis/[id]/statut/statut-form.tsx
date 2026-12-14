@@ -444,100 +444,101 @@ export function StatutDevisForm({
       {isAdmin && devis.numero && !devis.annule && !devis.date_commande_client && !realise && !devis.mois_facturation && (
         <SuiviCommercial devis={devis} />
       )}
-      {realise ? (
-        <p className="rounded-2xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          Ce devis est réalisé (le technicien a transmis son bon d&apos;intervention) — il ne peut plus être
-          annulé ni remis en attente.
-        </p>
-      ) : mode === "choix" ? (
-        <div className="space-y-2">
-          <button
-            onClick={() => setMode("commander")}
-            disabled={pending}
-            className="w-full rounded-xl bg-white px-4 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            Marquer commandé
-          </button>
-          <button
-            onClick={() =>
-              appliquer({
-                date_commande_client: devis.date_commande_client,
-                reference_client: devis.reference_client,
-                annule: true,
-              })
-            }
-            disabled={pending}
-            className="w-full rounded-xl bg-white px-4 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            Marquer annulé
-          </button>
-          <button
-            onClick={() =>
-              appliquer({
-                date_commande_client: "",
-                reference_client: devis.reference_client,
-                annule: false,
-              })
-            }
-            disabled={pending}
-            className="w-full rounded-xl bg-white px-4 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            Remettre en attente
-          </button>
-          {isAdmin && devis.date_commande_client && !devis.annule && (
-            <Link
-              href={`/planning?devis=${devis.id}`}
-              className="flex w-full items-center gap-2 rounded-xl bg-brand-green px-4 py-3 text-left text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark"
-            >
-              <CalendarPlus className="h-4 w-4" strokeWidth={2.25} />
-              Planifier
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="mb-3">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Date de commande client</label>
-            <input
-              id="devis-date-commande"
-              type="date"
-              value={dateFrVersIso(dateCommande)}
-              onChange={(e) => setDateCommande(formaterDate(e.target.value))}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-            />
-          </div>
-          <div className="mb-4">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Référence de commande client</label>
-            <input
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-            />
-          </div>
-          <ChoixFichiersCommande devisId={devis.id} onChange={setFichiersCommande} onLecture={recevoirLecture} />
-          <div className="flex gap-2">
-            <button
-              onClick={() => setMode("choix")}
-              disabled={pending}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
-            >
-              Retour
-            </button>
-            <button
-              onClick={validerCommande}
-              disabled={pending}
-              className="flex-1 rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark disabled:opacity-60"
-            >
-              {pending ? "Enregistrement..." : "Valider la commande"}
-            </button>
-          </div>
-        </div>
-      )}
-
       <BlocCommandeClient
         devisId={devis.id}
         fichiers={fichiersCommandeClient(devis.commande_client)}
         commandeEnregistree={Boolean(devis.date_commande_client)}
+        actions={
+          realise ? (
+            <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
+              Ce devis est réalisé (le technicien a transmis son bon d&apos;intervention) — il ne peut plus être
+              annulé ni remis en attente.
+            </p>
+          ) : mode === "choix" ? (
+            <div className="space-y-2">
+              <button
+                onClick={() => setMode("commander")}
+                disabled={pending}
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                Marquer commandé
+              </button>
+              <button
+                onClick={() =>
+                  appliquer({
+                    date_commande_client: devis.date_commande_client,
+                    reference_client: devis.reference_client,
+                    annule: true,
+                  })
+                }
+                disabled={pending}
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                Marquer annulé
+              </button>
+              <button
+                onClick={() =>
+                  appliquer({
+                    date_commande_client: "",
+                    reference_client: devis.reference_client,
+                    annule: false,
+                  })
+                }
+                disabled={pending}
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                Remettre en attente
+              </button>
+              {isAdmin && devis.date_commande_client && !devis.annule && (
+                <Link
+                  href={`/planning?devis=${devis.id}`}
+                  className="flex w-full items-center gap-2 rounded-xl bg-brand-green px-4 py-3 text-left text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark"
+                >
+                  <CalendarPlus className="h-4 w-4" strokeWidth={2.25} />
+                  Planifier
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div>
+              <div className="mb-3">
+                <label className="mb-1 block text-xs font-medium text-slate-600">Date de commande client</label>
+                <input
+                  id="devis-date-commande"
+                  type="date"
+                  value={dateFrVersIso(dateCommande)}
+                  onChange={(e) => setDateCommande(formaterDate(e.target.value))}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+                />
+              </div>
+              <div className="mb-4">
+                <label className="mb-1 block text-xs font-medium text-slate-600">Référence de commande client</label>
+                <input
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+                />
+              </div>
+              <ChoixFichiersCommande devisId={devis.id} onChange={setFichiersCommande} onLecture={recevoirLecture} />
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setMode("choix")}
+                  disabled={pending}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Retour
+                </button>
+                <button
+                  onClick={validerCommande}
+                  disabled={pending}
+                  className="flex-1 rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green-dark disabled:opacity-60"
+                >
+                  {pending ? "Enregistrement..." : "Valider la commande"}
+                </button>
+              </div>
+            </div>
+          )
+        }
       />
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">

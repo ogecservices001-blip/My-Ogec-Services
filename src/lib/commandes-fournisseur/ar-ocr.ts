@@ -3,7 +3,12 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 const AccuseReceptionExtrait = z.object({
-  numero_ar: z.string().default("").describe("Numéro de l'accusé de réception ou de la confirmation de commande du fournisseur."),
+  numero_ar: z
+    .string()
+    .default("")
+    .describe(
+      "Numéro de l'accusé de réception, imprimé en gros à côté du titre du document (\"ACCUSE RECEPTION DE COMMANDE CLIENT N° CBOR001458\", \"CONFIRMATION DE COMMANDE N° ...\", \"AR N° ...\"). Recopie-le tel quel sans le préfixe \"N°\" (ex : CBOR001458). Ce n'est jamais le code client, la référence client ni le numéro de TVA.",
+    ),
   date_ar: z.string().default("").describe("Date de l'accusé de réception au format JJ/MM/AAAA."),
   reference_commande: z.string().default("").describe("Référence de la commande d'OGEC Services rappelée sur l'AR (ex : C-BG-26-385-01-30-FRA-013)."),
   date_livraison: z
@@ -28,7 +33,9 @@ export type AccuseReceptionResultat = z.infer<typeof AccuseReceptionExtrait>;
 
 const PROMPT =
   "Voici l'accusé de réception (ou confirmation de commande) envoyé par un fournisseur à OGEC Services, entreprise de " +
-  "climatisation, en réponse à son bon de commande. Extrais le numéro et la date de l'accusé de réception, la référence " +
+  "climatisation, en réponse à son bon de commande. Le numéro de l'AR est presque toujours écrit en gros à côté du titre " +
+  "du document (ex : « ACCUSE RECEPTION DE COMMANDE CLIENT N° CBOR001458 ») ou en tête du tableau des articles : ne le " +
+  "laisse jamais vide s'il apparaît. Extrais le numéro et la date de l'accusé de réception, la référence " +
   "de commande OGEC rappelée, la date de livraison ou de mise à disposition confirmée, le montant total hors taxes et " +
   "les lignes d'articles avec leur prix unitaire HT net. Laisse vide tout champ absent ou illisible, n'invente rien.";
 

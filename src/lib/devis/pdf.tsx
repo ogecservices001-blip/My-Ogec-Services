@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   titleText: { fontSize: 10, fontFamily: "Times-BoldItalic", textAlign: "center" },
+  titleEquipement: { fontSize: 9.5, fontFamily: "Times-Italic", textAlign: "center", marginTop: 3 },
   tableHeaderRow: {
     flexDirection: "row",
     minHeight: 24,
@@ -184,6 +185,15 @@ function DevisDocument({
   const nomsEquipements = paves.map(equipementClient).filter(Boolean).join(", ");
   const libelleDevis = plusieursPaves ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
   const objet = [site?.site, libelleDevis].filter(Boolean).join(" - ");
+  const paveUnique = plusieursPaves ? null : paves[0];
+  const equipementTitre = paveUnique
+    ? [
+        paveUnique.equipementNom.split(" — ")[0].trim() && `Équipement concerné : ${paveUnique.equipementNom.split(" — ")[0].trim()}`,
+        paveUnique.localisation.trim() && `Localisation : ${paveUnique.localisation.trim()}`,
+      ]
+        .filter(Boolean)
+        .join(" — ")
+    : "";
   const note = (devis.note ?? "").trim();
   const avecRenvoi = Boolean(note) && lignesValides.some((l) => l.noteRef && l.quantite.trim());
   const rangDesLignes = new Map(lignesValides.filter((l) => l.quantite.trim()).map((l, i) => [l, i + 1]));
@@ -214,6 +224,7 @@ function DevisDocument({
         {objet && (
           <View style={styles.titleBox}>
             <Text style={styles.titleText}>{objet}</Text>
+            {equipementTitre && <Text style={styles.titleEquipement}>{equipementTitre}</Text>}
           </View>
         )}
 
@@ -240,7 +251,7 @@ function DevisDocument({
                     <Text style={styles.tdInd}>{estTitre ? "" : rangDesLignes.get(l)}</Text>
                     <Text style={estTitre ? [styles.tdDesignation, styles.titreSection] : styles.tdDesignation}>
                       {l.designation}
-                      {avecRenvoi && l.noteRef && !estTitre ? <Text style={styles.renvoiNote}> *</Text> : null}
+                      {avecRenvoi && l.noteRef && !estTitre && !l.designation.trim().endsWith("*") ? <Text style={styles.renvoiNote}> *</Text> : null}
                     </Text>
                     <Text style={styles.tdUnite}>{estTitre ? "" : l.unite === "U" ? "u" : l.unite}</Text>
                     <Text style={styles.tdQte}>{l.quantite}</Text>
@@ -262,7 +273,7 @@ function DevisDocument({
           {note && (
             <View style={styles.tableRow} wrap={false}>
               <View style={styles.tdInd} />
-              <Text style={[styles.tdDesignation, styles.note]}>{avecRenvoi ? `* ${note}` : note}</Text>
+              <Text style={[styles.tdDesignation, styles.note]}>{avecRenvoi && !note.startsWith("*") ? `* ${note}` : note}</Text>
               <View style={styles.tdUnite} />
               <View style={styles.tdQte} />
               <View style={styles.tdPu} />

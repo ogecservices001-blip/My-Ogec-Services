@@ -75,6 +75,7 @@ type Brouillon = {
   coutRevient: CoutRevient;
   remise?: RemiseDevis;
   delaiApprovisionnement?: string;
+  note?: string;
 } | null;
 
 type Revision = { indiceSuivant: string; commande: boolean };
@@ -162,6 +163,7 @@ export function NouveauDevisForm({
   const [remise, setRemise] = useState<RemiseDevis>(brouillon?.remise ?? remiseVide());
   const [delai, setDelai] = useState(delaiAppro(brouillon?.delaiApprovisionnement));
   const [confirmationDelai, setConfirmationDelai] = useState(false);
+  const [note, setNote] = useState(brouillon?.note ?? "");
 
   function changerType(valeur: "" | "sous" | "hors") {
     setType(valeur);
@@ -248,6 +250,21 @@ export function NouveauDevisForm({
     return null;
   }
 
+  const lignesNumerotees = paves
+    .flatMap((p) => p.lignes.map((l, i) => ({ l, cle: `${p.cle}-${i}` })))
+    .filter(({ l }) => l.designation.trim() && l.quantite.trim())
+    .map(({ l, cle }, i) => ({ cle, rang: i + 1, designation: l.designation.trim(), noteRef: Boolean(l.noteRef) }));
+  const ligneNote = lignesNumerotees.find((l) => l.noteRef)?.cle ?? "";
+
+  function choisirLigneNote(cle: string) {
+    setPaves((prev) =>
+      prev.map((p) => ({
+        ...p,
+        lignes: p.lignes.map((l, i) => ({ ...l, noteRef: `${p.cle}-${i}` === cle || undefined })),
+      })),
+    );
+  }
+
   function pavesAEnregistrer(): PaveDevis[] {
     return paves.map((p) => ({
       equipementId: p.equipementId || null,
@@ -293,6 +310,7 @@ export function NouveauDevisForm({
           coutRevient,
           remise,
           delaiApprovisionnement: delai,
+          note,
         });
         if (!res.ok) {
           setErreur(res.erreur);
@@ -308,6 +326,7 @@ export function NouveauDevisForm({
         coutRevient,
         remise,
         delaiApprovisionnement: delai,
+        note,
         brouillonId: brouillonId ?? undefined,
         signalementBi: prefill?.signalementBi,
       });
@@ -336,6 +355,7 @@ export function NouveauDevisForm({
         coutRevient,
         remise,
         delaiApprovisionnement: delai,
+        note,
         signalementBi: prefill?.signalementBi,
       });
       if (!res.ok) {
@@ -362,6 +382,7 @@ export function NouveauDevisForm({
         coutRevient,
         remise,
         delaiApprovisionnement: delai,
+        note,
         brouillonId: brouillonId ?? undefined,
         revision: Boolean(revision),
       });
@@ -586,6 +607,38 @@ export function NouveauDevisForm({
             <span>Prix de vente calculé (Feuille de vente)</span>
             <span>{eur(prixRevient.prixDeVente)}</span>
           </div>
+        </div>
+      </div>
+
+      <div className="mb-4 rounded-2xl bg-white p-5 shadow-sm">
+        <label htmlFor="devis-note" className={ETIQUETTE}>
+          Note (imprimée en bleu sous les lignes du devis)
+        </label>
+        <textarea
+          id="devis-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          placeholder="Ex. : Devis estimatif : sous réserve de démontage (rupture de composant ou autre détérioration importante du circuit frigorifique)"
+          className={`${CHAMP} text-blue-700`}
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <label htmlFor="devis-note-ligne" className="text-xs font-medium text-slate-600">
+            Ligne concernée (signalée par *)
+          </label>
+          <select
+            id="devis-note-ligne"
+            value={ligneNote}
+            onChange={(e) => choisirLigneNote(e.target.value)}
+            className="min-w-0 max-w-full flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+          >
+            <option value="">Aucune (note pour tout le devis)</option>
+            {lignesNumerotees.map((l) => (
+              <option key={l.cle} value={l.cle}>
+                {l.rang} — {l.designation}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

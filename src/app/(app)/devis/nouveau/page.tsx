@@ -92,6 +92,7 @@ async function chargerBrouillon(supabase: Awaited<ReturnType<typeof createClient
     coutRevient: (devis.cout_revient as unknown as CoutRevient) ?? coutRevientDefaut(),
     remise: remiseDuDevis(devis),
     delaiApprovisionnement: devis.delai_approvisionnement,
+    note: devis.note,
   };
 }
 

@@ -1315,6 +1315,7 @@ export type Database = {
           date_mise_a_disposition_fourniture: string
           debours_materiel_prevu: number | null
           delai_approvisionnement: string
+          note: string
           ecart_commande_confirme: boolean
           email_responsable_contrat: string
           envoyee_le: string
@@ -1367,6 +1368,7 @@ export type Database = {
           date_mise_a_disposition_fourniture?: string
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
+          note?: string
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string
           envoyee_le?: string
@@ -1418,6 +1420,7 @@ export type Database = {
           date_mise_a_disposition_fourniture?: string
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
+          note?: string
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string
           envoyee_le?: string

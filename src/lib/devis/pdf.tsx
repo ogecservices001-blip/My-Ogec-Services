@@ -25,6 +25,7 @@ type Devis = Tables<"devis">;
 const NOIR = "#000000";
 const TRAIT_EPAIS = 1.2;
 const HAUTEUR_MIN_CORPS = 400;
+const BLEU_NOTE = "#0070C0";
 const HAUTEUR_LIGNE_TOTAL = 19;
 
 const MENTION_LEGALE =
@@ -98,6 +99,8 @@ const styles = StyleSheet.create({
   thText: { fontFamily: "Helvetica-Bold", fontSize: 10, textAlign: "center", paddingTop: 6 },
   thDesignation: { textAlign: "left" },
   titreSection: { fontFamily: "Times-Bold" },
+  note: { color: BLEU_NOTE, paddingTop: 36 },
+  renvoiNote: { color: BLEU_NOTE, fontFamily: "Times-Bold" },
   piedRow: { flexDirection: "row", marginTop: 10, justifyContent: "space-between" },
   piedCol: { flex: 1 },
   piedLigne: { flexDirection: "row", alignItems: "baseline", minHeight: 19 },
@@ -181,6 +184,8 @@ function DevisDocument({
   const nomsEquipements = paves.map(equipementClient).filter(Boolean).join(", ");
   const libelleDevis = plusieursPaves ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
   const objet = [site?.site, libelleDevis].filter(Boolean).join(" - ");
+  const note = (devis.note ?? "").trim();
+  const avecRenvoi = Boolean(note) && lignesValides.some((l) => l.noteRef && l.quantite.trim());
   const rangDesLignes = new Map(lignesValides.filter((l) => l.quantite.trim()).map((l, i) => [l, i + 1]));
 
   return (
@@ -235,6 +240,7 @@ function DevisDocument({
                     <Text style={styles.tdInd}>{estTitre ? "" : rangDesLignes.get(l)}</Text>
                     <Text style={estTitre ? [styles.tdDesignation, styles.titreSection] : styles.tdDesignation}>
                       {l.designation}
+                      {avecRenvoi && l.noteRef && !estTitre ? <Text style={styles.renvoiNote}> *</Text> : null}
                     </Text>
                     <Text style={styles.tdUnite}>{estTitre ? "" : l.unite === "U" ? "u" : l.unite}</Text>
                     <Text style={styles.tdQte}>{l.quantite}</Text>
@@ -253,6 +259,16 @@ function DevisDocument({
               )}
             </View>
           ))}
+          {note && (
+            <View style={styles.tableRow} wrap={false}>
+              <View style={styles.tdInd} />
+              <Text style={[styles.tdDesignation, styles.note]}>{avecRenvoi ? `* ${note}` : note}</Text>
+              <View style={styles.tdUnite} />
+              <View style={styles.tdQte} />
+              <View style={styles.tdPu} />
+              <View style={styles.tdMontant} />
+            </View>
+          )}
           <View style={[styles.tableRow, styles.lignesVides]}>
             <View style={styles.tdInd} />
             <View style={styles.tdDesignation} />

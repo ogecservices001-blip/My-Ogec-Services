@@ -40,6 +40,7 @@ export type NouveauDevisInput = {
   coutRevient: CoutRevient;
   remise?: RemiseDevis;
   delaiApprovisionnement?: string;
+  note?: string;
   /// Brouillon existant ("Devis en cours") qu'on finalise — le numéro
   /// officiel lui est alors attribué par mise à jour, pas par insertion
   /// d'une nouvelle ligne.
@@ -67,6 +68,10 @@ function nettoyerPaves(paves: PaveDevis[]): PaveDevis[] {
   }));
 }
 const ESSAIS_NUMERO = 5;
+
+function noteDevis(note: string | undefined): string {
+  return (note ?? "").replace(/\s+$/, "");
+}
 
 /// Montant enregistré du devis : total des lignes moins la remise
 /// commerciale exceptionnelle, toujours recalculé côté serveur.
@@ -160,6 +165,7 @@ export async function creerDevis(input: NouveauDevisInput): Promise<ActionResult
       debours_materiel_prevu: prixRevient.materiel,
       cout_revient: coutRevient,
       delai_approvisionnement: delaiAppro(input.delaiApprovisionnement),
+      note: noteDevis(input.note),
       date_devis: dateDevis,
       redacteur: profil.name,
       annule: false,
@@ -188,6 +194,7 @@ export type BrouillonDevisInput = {
   coutRevient: CoutRevient;
   remise?: RemiseDevis;
   delaiApprovisionnement?: string;
+  note?: string;
   signalementBi?: string;
 };
 
@@ -222,6 +229,7 @@ export async function enregistrerBrouillonDevis(input: BrouillonDevisInput): Pro
     debours_materiel_prevu: prixRevient.materiel,
     cout_revient: coutRevient,
     delai_approvisionnement: delaiAppro(input.delaiApprovisionnement),
+    note: noteDevis(input.note),
     date_devis: new Date().toLocaleDateString("fr-FR"),
     redacteur: profil.name,
     annule: false,
@@ -248,6 +256,7 @@ export type RevisionDevisInput = {
   coutRevient: CoutRevient;
   remise: RemiseDevis;
   delaiApprovisionnement?: string;
+  note?: string;
 };
 
 /// Révision d'un devis pas encore commandé : la version actuelle est archivée
@@ -294,6 +303,7 @@ export async function reviserDevis(id: string, input: RevisionDevisInput): Promi
       debours_materiel_prevu: prixRevient.materiel,
       cout_revient: coutRevient,
       delai_approvisionnement: delaiAppro(input.delaiApprovisionnement),
+      note: noteDevis(input.note),
       date_devis: new Date().toLocaleDateString("fr-FR"),
       envoyee_le: "",
       updated_at: new Date().toISOString(),
@@ -335,6 +345,7 @@ export async function apercuDevis(input: NouveauDevisInput & { revision?: boolea
     site_id: input.siteId,
     cout_revient: coutRevient,
     delai_approvisionnement: delaiAppro(input.delaiApprovisionnement),
+    note: noteDevis(input.note),
     date_devis: new Date().toLocaleDateString("fr-FR"),
     redacteur: existant?.redacteur || profil.name,
     validite_mois: existant?.validite_mois ?? 1,

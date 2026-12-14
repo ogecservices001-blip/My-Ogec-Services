@@ -20,6 +20,7 @@ export type LigneDevis = {
   /// Article du Référentiel PU d'où vient la ligne : unité, déboursé et MO
   /// sont alors ceux du moment où l'article a été choisi, non modifiables.
   articleId?: string;
+  noteRef?: boolean;
 };
 
 export function ligneDevisVide(): LigneDevis {

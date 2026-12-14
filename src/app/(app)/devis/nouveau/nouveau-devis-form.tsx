@@ -614,7 +614,15 @@ export function NouveauDevisForm({
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2 pb-8">
+      <div className="flex flex-wrap items-center justify-end gap-2 pb-8">
+        <div className="mr-auto flex flex-wrap items-center gap-x-8 gap-y-1 rounded-xl bg-white px-5 py-2.5 text-sm shadow-sm">
+          <span className="text-slate-500">
+            Nombre d&apos;heures : <span className="font-semibold text-slate-900">{formatNombrePU(prixRevient.heuresMO, 1)} h</span>
+          </span>
+          <span className="text-slate-500">
+            Déboursé matériel : <span className="font-semibold text-slate-900">{eur(prixRevient.materiel)}</span>
+          </span>
+        </div>
         <Link
           href={revision && brouillonId ? `/devis/${brouillonId}/statut` : "/devis"}
           className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"

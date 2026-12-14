@@ -13,8 +13,9 @@ export async function envoyerDevis(params: {
   site: { nom: string; site: string } | null;
   destinataire: string | string[];
   pdfBytes: Buffer;
+  piecesJointes?: { filename: string; content: Buffer; contentType: string }[];
 }): Promise<void> {
-  const { devis, site, destinataire, pdfBytes } = params;
+  const { devis, site, destinataire, pdfBytes, piecesJointes = [] } = params;
   const motDePasse = process.env.GMAIL_APP_PASSWORD;
   if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
 
@@ -36,6 +37,6 @@ export async function envoyerDevis(params: {
     to: destinataire,
     subject: `Devis ${devis.numero}${devis.libelle ? ` — ${devis.libelle}` : ""}`,
     html,
-    attachments: [{ filename: `${devis.numero || "devis"}.pdf`, content: pdfBytes, contentType: "application/pdf" }],
+    attachments: [{ filename: `${devis.numero || "devis"}.pdf`, content: pdfBytes, contentType: "application/pdf" }, ...piecesJointes],
   });
 }

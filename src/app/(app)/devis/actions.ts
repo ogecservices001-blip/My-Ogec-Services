@@ -28,6 +28,7 @@ import {
 } from "@/lib/devis/pricing";
 import { aplatirPaves, pavesDuDevis, type PaveDevis } from "@/lib/devis/paves";
 import { genererPdfDevis } from "@/lib/devis/pdf";
+import { genererPdfBiEtPhotos } from "@/lib/bi/archive";
 import { envoyerDevis } from "@/lib/devis/email";
 import { blocageFacturationDevis } from "@/lib/devis/facturation";
 import { coutAvecTauxHoraire } from "@/lib/devis/taux-horaire";
@@ -488,7 +489,13 @@ export async function supprimerDevis(id: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function envoyerDevisParEmail(id: string, destinataires: string[], rappel: boolean): Promise<ActionResult> {
+export async function envoyerDevisParEmail(
+  id: string,
+  destinataires: string[],
+  rappel: boolean,
+  joindreBi = false,
+  pieces?: FormData,
+): Promise<ActionResult> {
   await requireAdmin();
   const choix = validerDestinataires(destinataires);
   if (!choix.ok) return choix;
@@ -501,8 +508,21 @@ export async function envoyerDevisParEmail(id: string, destinataires: string[], 
 
   const pdfBytes = await genererPdfDevis({ devis, site: site ?? null });
 
+  const piecesJointes: { filename: string; content: Buffer; contentType: string }[] = [];
+  const numeroBi = (devis.signalement_bi ?? "").split("|")[0].trim();
+  if (joindreBi && numeroBi) {
+    const { data: bon } = await supabase.from("bons_intervention").select("*").eq("numero", numeroBi).maybeSingle();
+    if (!bon) return { ok: false, erreur: `BI ${numeroBi} introuvable : décoche-le pour envoyer le devis.` };
+    const { bi, avecPhotos } = await genererPdfBiEtPhotos(supabase, bon);
+    piecesJointes.push({ filename: `${bon.numero}.pdf`, content: avecPhotos ?? bi, contentType: "application/pdf" });
+  }
+  for (const f of pieces?.getAll("fichiers") ?? []) {
+    if (!(f instanceof File) || f.size === 0) continue;
+    piecesJointes.push({ filename: f.name, content: Buffer.from(await f.arrayBuffer()), contentType: f.type || "application/octet-stream" });
+  }
+
   try {
-    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes });
+    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes, piecesJointes });
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi." };
   }

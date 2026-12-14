@@ -48,6 +48,7 @@ export function StatutDevisForm({
   isAdmin,
   nbCreneaux,
   revisions,
+  biOrigine,
 }: {
   devis: Devis;
   site: { nom: string; site: string } | null;
@@ -62,6 +63,7 @@ export function StatutDevisForm({
   isAdmin: boolean;
   nbCreneaux: number;
   revisions: { id: string; numero: string; date: string; revisePar: string }[];
+  biOrigine: { numero: string; date: string } | null;
 }) {
   const router = useRouter();
   const [modification, setModification] = useState(false);
@@ -444,6 +446,7 @@ export function StatutDevisForm({
             devisId={devis.id}
             siteId={devis.site_id}
             emailParDefaut={emailClient}
+            biOrigine={biOrigine}
             onClose={() => setModaleEnvoi(false)}
           />
         )}

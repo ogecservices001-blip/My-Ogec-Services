@@ -39,6 +39,10 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     .from("creneaux_planning")
     .select("id", { count: "exact", head: true })
     .eq("devis_id", id);
+  const numeroBiOrigine = (devis.signalement_bi ?? "").split("|")[0].trim();
+  const { data: biOrigine } = numeroBiOrigine
+    ? await supabase.from("bons_intervention").select("numero, date_intervention, statut").eq("numero", numeroBiOrigine).maybeSingle()
+    : { data: null };
   const bonsRealises = (bons ?? []).filter((b) => STATUTS_BI_REALISE.has(b.statut));
   const realise = bonsRealises.length > 0 || Boolean(devis.bi_reference_historique);
 
@@ -80,6 +84,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
       deplacementsExecutes={deplacementsExecutes}
       isAdmin={profile?.role === "admin"}
       nbCreneaux={nbCreneaux ?? 0}
+      biOrigine={biOrigine && biOrigine.statut !== "brouillon" ? { numero: biOrigine.numero, date: biOrigine.date_intervention } : null}
       revisions={(revisions ?? []).map((r) => ({
         id: r.id,
         numero: r.numero,

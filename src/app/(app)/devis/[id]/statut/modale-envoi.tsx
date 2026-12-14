@@ -1,22 +1,31 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Send, X } from "lucide-react";
+import { Paperclip, Send, X } from "lucide-react";
+import { formaterDate } from "@/lib/format";
 import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
 import { envoyerDevisParEmail } from "../../actions";
 
 /// Envoi du devis au client : contacts du site à cocher (responsable
 /// contrat coché d'office), PDF en pièce jointe.
+const TAILLE_MAX = 14 * 1024 * 1024;
+
+function mo(octets: number): string {
+  return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+}
+
 export function ModaleEnvoiDevis({
   devisId,
   siteId,
   emailParDefaut,
+  biOrigine,
   onClose,
 }: {
   devisId: string;
   siteId: string | null;
   emailParDefaut: string;
+  biOrigine: { numero: string; date: string } | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -24,6 +33,21 @@ export function ModaleEnvoiDevis({
   const [erreur, setErreur] = useState<string | null>(null);
   const destinataires = useDestinataires(siteId, [emailParDefaut], undefined, true);
   const [rappel, setRappel] = useState<boolean | null>(null);
+  const [joindreBi, setJoindreBi] = useState(Boolean(biOrigine));
+  const [fichiers, setFichiers] = useState<File[]>([]);
+  const champFichiers = useRef<HTMLInputElement>(null);
+  const tailleTotale = fichiers.reduce((t, f) => t + f.size, 0);
+
+  function ajouterFichiers(liste: FileList | null) {
+    if (!liste) return;
+    const nouveaux = Array.from(liste);
+    setFichiers((prev) => [...prev, ...nouveaux.filter((f) => !prev.some((p) => p.name === f.name && p.size === f.size))]);
+    if (champFichiers.current) champFichiers.current.value = "";
+  }
+
+  function retirerFichier(index: number) {
+    setFichiers((prev) => prev.filter((_, i) => i !== index));
+  }
 
   function envoyer() {
     setErreur(null);
@@ -31,8 +55,14 @@ export function ModaleEnvoiDevis({
       setErreur("Choisis s'il faut un rappel de relance dans 1 mois (Oui ou Non).");
       return;
     }
+    if (tailleTotale > TAILLE_MAX) {
+      setErreur(`Pièces jointes trop lourdes (${mo(tailleTotale)}) : 14 Mo maximum en tout. Retire un fichier.`);
+      return;
+    }
+    const pieces = new FormData();
+    for (const f of fichiers) pieces.append("fichiers", f);
     startEnvoi(async () => {
-      const res = await envoyerDevisParEmail(devisId, destinataires.destinataires(), rappel);
+      const res = await envoyerDevisParEmail(devisId, destinataires.destinataires(), rappel, joindreBi, pieces);
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -51,8 +81,47 @@ export function ModaleEnvoiDevis({
             <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
         </div>
-        <p className="mb-3 text-xs text-slate-500">Le PDF du devis sera joint à l&apos;email.</p>
+        <p className="mb-3 text-xs text-slate-500">Le PDF du devis sera joint à l&apos;email, avec les pièces choisies ci-dessous.</p>
         <ChoixDestinataires etat={destinataires} />
+        <div className="mt-4 rounded-xl border border-slate-200 p-3">
+          <p className="text-sm font-semibold text-slate-800">Pièces jointes en plus du devis</p>
+          {biOrigine && (
+            <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={joindreBi} onChange={(e) => setJoindreBi(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+              Joindre le BI {biOrigine.numero}
+              {biOrigine.date ? ` (dépannage du ${formaterDate(biOrigine.date)})` : ""}, avec ses photos
+            </label>
+          )}
+          {fichiers.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {fichiers.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-sm text-slate-700">
+                  <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2} />
+                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                  <span className="shrink-0 text-xs text-slate-400">{mo(f.size)}</span>
+                  <button
+                    type="button"
+                    onClick={() => retirerFichier(i)}
+                    aria-label={`Retirer ${f.name}`}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-red-600"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <input ref={champFichiers} type="file" multiple className="hidden" onChange={(e) => ajouterFichiers(e.target.files)} />
+          <button
+            type="button"
+            onClick={() => champFichiers.current?.click()}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            <Paperclip className="h-4 w-4" strokeWidth={2} />
+            Ajouter un fichier
+          </button>
+          {tailleTotale > TAILLE_MAX && <p className="mt-1 text-xs font-semibold text-red-600">Total {mo(tailleTotale)} : 14 Mo maximum.</p>}
+        </div>
         <div className="mt-4 rounded-xl border border-slate-200 p-3">
           <p className="text-sm font-semibold text-slate-800">Me rappeler de relancer le client dans 1 mois ?</p>
           <div className="mt-2 flex gap-2">

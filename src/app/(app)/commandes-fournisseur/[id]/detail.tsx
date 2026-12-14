@@ -88,7 +88,7 @@ export function CommandeDetail({
         Retour
       </Link>
       <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">{commande.numero}</h1>
-      <p className="mb-4 text-sm text-slate-500">
+      <p className="mb-4 text-base font-bold text-blue-700">
         {fournisseur?.nom} —{" "}
         {commande.type_commande === "consommables"
           ? `Consommables d'entretien — ${DESTINATION_CONSOMMABLES}`

@@ -145,7 +145,11 @@ export function NouveauDepannageForm({
         (!lieuPanne.trim() || eq.localisation.toLowerCase().includes(lieuPanne.trim().toLowerCase()))),
   );
 
-  const autresProposables = equipementsDuGroupe.filter((eq) => eq.id !== equipementId && !supplementaires.includes(eq.id));
+  const [groupeAjout, setGroupeAjout] = useState<string | null>(null);
+  const groupeAjoutEffectif = groupeAjout ?? groupeFiltre;
+  const autresProposables = equipements.filter(
+    (eq) => eq.id !== equipementId && !supplementaires.includes(eq.id) && (!groupeAjoutEffectif || eq.groupe === groupeAjoutEffectif),
+  );
 
   function ajouterSupplementaire(id: string) {
     if (!id || id === equipementId) return;
@@ -204,6 +208,7 @@ export function NouveauDepannageForm({
     setSiteId(id);
     setEquipementId("");
     setSupplementaires([]);
+    setGroupeAjout(null);
     setGroupeFiltre("");
     setLieuPanne("");
     dernierLieuAutoRempli.current = "";
@@ -360,8 +365,22 @@ export function NouveauDepannageForm({
                   })}
                 </div>
               )}
-              <div className="flex items-center gap-2">
-                <Plus className="h-4 w-4 shrink-0 text-brand-green" strokeWidth={2.5} />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <select
+                  value={groupeAjoutEffectif}
+                  onChange={(e) => setGroupeAjout(e.target.value)}
+                  disabled={groupesExistants.length === 0}
+                  aria-label="Groupe de l'équipement à ajouter"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 disabled:bg-slate-50 sm:w-56"
+                >
+                  <option value="">Groupe : tous</option>
+                  {groupesExistants.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+                <Plus className="hidden h-4 w-4 shrink-0 text-brand-green sm:block" strokeWidth={2.5} />
                 <div className="min-w-0 flex-1">
                   <ListeRecherche
                     key={supplementaires.join(",")}
@@ -369,7 +388,7 @@ export function NouveauDepannageForm({
                     valeur=""
                     onChange={ajouterSupplementaire}
                     disabled={chargementEquipements || autresProposables.length === 0}
-                    placeholder={autresProposables.length === 0 ? "Aucun autre équipement dans ce groupe" : "Ajouter un équipement"}
+                    placeholder={autresProposables.length === 0 ? groupeAjoutEffectif ? "Aucun autre équipement dans ce groupe" : "Aucun autre équipement" : "Ajouter un équipement"}
                     vide="Aucun équipement trouvé"
                     options={autresProposables.map((eq) => ({
                       valeur: eq.id,

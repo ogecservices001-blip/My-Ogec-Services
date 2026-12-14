@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { motifComplet } from "@/lib/depannage/motifs";
 import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { adressesDemande } from "@/lib/depannage/adresses";
 import Link from "next/link";
@@ -116,7 +117,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
       ];
     })(),
     ["Lieu de la panne", demande.lieu_panne],
-    ["Motif", demande.message],
+    ["Motif", motifComplet(demande)],
     ["Créé le", formaterDateHeure(demande.date_creation)],
     ["Traité le", demande.date_traitement ? formaterDateHeure(demande.date_traitement) : ""],
     ["Délai de traitement", formaterDelaiEntre(demande.date_creation, demande.date_traitement)],
@@ -188,7 +189,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
         {infos.map(([label, valeur], i) => (
           <div key={label} className={`flex flex-col gap-0.5 px-0 py-2.5 sm:flex-row sm:items-baseline sm:gap-2 ${i > 0 ? "border-t border-slate-50" : "border-t border-slate-100"}`}>
             <dt className="text-[13px] text-slate-500 sm:w-60 sm:shrink-0">{label}</dt>
-            <dd className={valeur ? "text-sm font-medium text-slate-900" : "text-sm text-slate-300"}>{valeur || "—"}</dd>
+            <dd className={valeur ? "whitespace-pre-line text-sm font-medium text-slate-900" : "text-sm text-slate-300"}>{valeur || "—"}</dd>
           </div>
         ))}
       </dl>

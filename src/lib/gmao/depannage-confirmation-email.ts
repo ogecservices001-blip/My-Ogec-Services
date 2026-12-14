@@ -54,7 +54,7 @@ export async function envoyerConfirmationDepannage(params: {
       ${ligne("Clients", params.clientNom)}
       ${ligne("Sites", params.clientSite)}
       ${ligne("Date Demande", params.dateDemande, "font-weight:bold;")}
-      ${ligne("Motif de l'appel", params.motif)}
+      ${ligne("Motif de l'appel", params.motif.replaceAll("\n", "<br/>"))}
       ${ligne("Lieu de la panne", params.lieuPanne, "color:#06c;font-weight:bold;")}
       ${ligne(params.equipements?.includes(", ") ? "Équipements concernés" : "Équipement concerné", params.equipements ?? "")}
       ${ligne("N° Demande Client", params.numeroDemandeClient)}
@@ -70,6 +70,7 @@ export async function envoyerConfirmationDepannage(params: {
     </table>
   `;
 
+  const premiereLigne = params.motif.split("\n")[0];
   const transporteur = nodemailer.createTransport({
     service: "gmail",
     auth: { user: GMAIL_USER, pass: motDePasse },
@@ -79,7 +80,7 @@ export async function envoyerConfirmationDepannage(params: {
     from: `OGEC Services <${GMAIL_USER}>`,
     replyTo: "ogec.services@orange.fr",
     to: params.destinataire,
-    subject: `${planifie ? "" : "Demande reçue — "}${params.motif.length > 60 ? `${params.motif.slice(0, 57)}…` : params.motif} — Int. N°${params.numero}`,
+    subject: `${planifie ? "" : "Demande reçue — "}${premiereLigne.length > 60 ? `${premiereLigne.slice(0, 57)}…` : premiereLigne} — Int. N°${params.numero}`,
     html,
   });
 }

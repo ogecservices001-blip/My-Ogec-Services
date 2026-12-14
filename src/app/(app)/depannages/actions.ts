@@ -1,6 +1,7 @@
 "use server";
 
 import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
+import { motifComplet } from "@/lib/depannage/motifs";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
 import { notifierProfil } from "@/lib/notifications/push";
@@ -70,7 +71,7 @@ export async function envoyerConfirmation(
       clientNom: demande.client_nom,
       clientSite: demande.client_site,
       dateDemande: formaterDateHeure(demande.date_creation),
-      motif: demande.message,
+      motif: motifComplet(demande),
       lieuPanne: demande.lieu_panne,
       equipements: demande.equipement_nom,
       numeroDemandeClient: demande.numero_demande_client,

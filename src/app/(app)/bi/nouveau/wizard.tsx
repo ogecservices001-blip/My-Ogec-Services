@@ -1,6 +1,7 @@
 "use client";
 
 import { ListeRecherche } from "@/components/liste-recherche";
+import { motifDeLEquipement } from "@/lib/depannage/motifs";
 import { ChoixGroupe, groupesDe } from "@/components/choix-groupe";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import { etatCerfa } from "@/lib/cerfa/regles";
@@ -2199,7 +2200,7 @@ export function BiWizard({
                         <br />
                       </>
                     )}
-                    Motif : {d.message}
+                    Motif : {equipementId ? motifDeLEquipement(d, equipementId) : d.message}
                   </p>
                 );
               })()}

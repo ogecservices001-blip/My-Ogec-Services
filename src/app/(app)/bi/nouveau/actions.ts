@@ -185,6 +185,7 @@ export type DepannageEnCours = {
   lieu_panne: string;
   equipement_id: string | null;
   equipements_supplementaires: string[];
+  motifs_supplementaires: string[];
   equipement_nom: string;
   intervenant_id: string | null;
   date_creation: string;
@@ -200,7 +201,7 @@ export async function chargerDepannagesEnCours(): Promise<DepannageEnCours[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("demandes_depannage")
-    .select("id, numero, client_nom, client_site, site_id, message, lieu_panne, equipement_id, equipements_supplementaires, equipement_nom, intervenant_id, date_creation")
+    .select("id, numero, client_nom, client_site, site_id, message, lieu_panne, equipement_id, equipements_supplementaires, motifs_supplementaires, equipement_nom, intervenant_id, date_creation")
     .is("bon_intervention_id", null)
     .neq("statut", "traitee")
     .order("date_creation", { ascending: false });

@@ -10,6 +10,7 @@ import { prochainChrono } from "@/lib/gmao/chrono";
 import { adressesDemande, assemblerAdresses } from "@/lib/depannage/adresses";
 import { envoyerConfirmationDepannage } from "@/lib/gmao/depannage-confirmation-email";
 import { telInternational } from "@/lib/format";
+import { motifComplet } from "@/lib/depannage/motifs";
 import type { ActionResult } from "@/lib/action-result";
 
 function deuxChiffres(n: number): string {
@@ -73,13 +74,24 @@ async function equipementsDuFormulaire(supabase: Awaited<ReturnType<typeof creat
   ]
     .map((x) => x.trim())
     .filter((x, i, tous) => x && tous.indexOf(x) === i);
-  if (ids.length === 0) return { equipementId: null, supplementaires: [] as string[], nom: "" };
+  if (ids.length === 0) return { equipementId: null, supplementaires: [] as string[], motifs: [] as string[], nom: "" };
+  const supplementairesSaisis = String(formData.get("equipements_supplementaires") ?? "").split(",").map((x) => x.trim());
+  let motifsSaisis: unknown = [];
+  try {
+    motifsSaisis = JSON.parse(String(formData.get("motifs_supplementaires") ?? "[]"));
+  } catch {
+    motifsSaisis = [];
+  }
+  const motifParId = new Map(
+    supplementairesSaisis.map((id, i) => [id, Array.isArray(motifsSaisis) ? String(motifsSaisis[i] ?? "").trim() : ""]),
+  );
   const { data } = await supabase.from("equipements").select("id, nom").eq("site_id", siteId).in("id", ids);
   const nomParId = new Map((data ?? []).map((e) => [e.id, e.nom]));
   const valides = ids.filter((id) => nomParId.has(id));
   return {
     equipementId: valides[0] ?? null,
     supplementaires: valides.slice(1),
+    motifs: valides.slice(1).map((id) => motifParId.get(id) ?? ""),
     nom: valides.map((id) => nomParId.get(id)).join(", "),
   };
 }
@@ -115,7 +127,14 @@ export async function creerDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  const { equipementId, supplementaires, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const { equipementId, supplementaires, motifs, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const motifTexte = motifComplet({
+    message,
+    equipement_nom: equipementNom,
+    equipement_id: equipementId,
+    equipements_supplementaires: supplementaires,
+    motifs_supplementaires: motifs,
+  });
 
   let intervenantTexte = "";
   if (intervenantId) {
@@ -132,6 +151,7 @@ export async function creerDepannage(
       site_id: siteId,
       equipement_id: equipementId,
       equipements_supplementaires: supplementaires,
+      motifs_supplementaires: motifs,
       client_nom: site.nom,
       client_site: site.site,
       equipement_nom: equipementNom,
@@ -155,7 +175,7 @@ export async function creerDepannage(
       site: site.site,
       equipement: equipementNom,
       date: dateInterventionPrevue,
-      message,
+      message: motifTexte,
     });
   }
 
@@ -168,7 +188,7 @@ export async function creerDepannage(
         clientNom: site.nom,
         clientSite: site.site,
         dateDemande: formaterDateJour(new Date()),
-        motif: message,
+        motif: motifTexte,
         lieuPanne,
         equipements: equipementNom,
         numeroDemandeClient,
@@ -247,7 +267,14 @@ export async function modifierDepannage(
     .single();
   if (errSite || !site) return { ok: false, erreur: "Site introuvable." };
 
-  const { equipementId, supplementaires, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const { equipementId, supplementaires, motifs, nom: equipementNom } = await equipementsDuFormulaire(supabase, formData, siteId);
+  const motifTexte = motifComplet({
+    message,
+    equipement_nom: equipementNom,
+    equipement_id: equipementId,
+    equipements_supplementaires: supplementaires,
+    motifs_supplementaires: motifs,
+  });
 
   let intervenantTexte = "";
   if (intervenantId) {
@@ -261,6 +288,7 @@ export async function modifierDepannage(
       site_id: siteId,
       equipement_id: equipementId,
       equipements_supplementaires: supplementaires,
+      motifs_supplementaires: motifs,
       client_nom: site.nom,
       client_site: site.site,
       equipement_nom: equipementNom,
@@ -283,7 +311,7 @@ export async function modifierDepannage(
       site: site.site,
       equipement: equipementNom,
       date: dateInterventionPrevue,
-      message,
+      message: motifTexte,
     });
   }
   // Le technicien qui l'avait est prévenu automatiquement d'un report ou d'un retrait.
@@ -321,7 +349,7 @@ ${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus 
         clientNom: site.nom,
         clientSite: site.site,
         dateDemande: formaterDateJour(new Date()),
-        motif: message,
+        motif: motifTexte,
         lieuPanne,
         equipements: equipementNom,
         numeroDemandeClient,

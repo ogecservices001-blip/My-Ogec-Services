@@ -1,6 +1,7 @@
 "use client";
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
+import { motifComplet } from "@/lib/depannage/motifs";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -172,7 +173,7 @@ export function DepannagesListe({
             ),
             <CelluleSite key="site" d={d} adresse={d.site_id ? contactsParSite[d.site_id]?.adresse : undefined} />,
             <CelluleEquipement key="equipement" d={d} />,
-            d.message,
+            motifComplet(d, " / "),
             formaterDateHeure(d.date_creation),
             d.date_traitement ? formaterDateHeure(d.date_traitement) : "",
             d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",
@@ -194,7 +195,7 @@ export function DepannagesListe({
             const devis = [d.equipement_id, ...(d.equipements_supplementaires ?? [])]
               .flatMap((idEq) => (idEq ? (devisEnCours[idEq] ?? []) : []))
               .filter((dv, i, tous) => tous.findIndex((x) => x.numero === dv.numero) === i);
-            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `${d.equipement_nom.includes(", ") ? "Équipements" : "Équipement"} : ${d.equipement_nom}\n` : ""}${d.lieu_panne ? `Lieu : ${d.lieu_panne}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${d.message}`;
+            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `${d.equipement_nom.includes(", ") ? "Équipements" : "Équipement"} : ${d.equipement_nom}\n` : ""}${d.lieu_panne ? `Lieu : ${d.lieu_panne}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${motifComplet(d)}`;
             const whatsapp = isAdmin && intervenant?.portable ? lienWhatsapp(intervenant.portable, messageWhatsapp) : null;
             const libelleStatut = intervenant ? "En cours" : "Nouveau";
             return [
@@ -212,7 +213,7 @@ export function DepannagesListe({
             ),
               <CelluleSite key="site" d={d} adresse={contact?.adresse} />,
               <CelluleEquipement key="equipement" d={d} />,
-              d.message,
+              motifComplet(d, " / "),
               devis.length > 0 ? devis.map((dv) => `${dv.numero} (${LABEL_STATUT_DEVIS[dv.statut]})`).join(", ") : "",
               formaterDateHeure(d.date_creation),
               intervenant?.name ?? "",
@@ -295,7 +296,7 @@ export function DepannagesListe({
             d.numero,
             [d.client_nom, d.client_site].filter(Boolean).join(" — "),
             [d.equipement_nom, d.lieu_panne].filter(Boolean).join(" — "),
-            d.message,
+            motifComplet(d, " / "),
             null,
             formaterDateHeure(d.date_creation),
             d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",

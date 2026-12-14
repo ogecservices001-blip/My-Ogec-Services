@@ -1075,6 +1075,7 @@ export type Database = {
           email_prise_en_compte_envoye_le: string | null
           equipement_id: string | null
           equipements_supplementaires: string[]
+          motifs_supplementaires: string[]
           equipement_nom: string
           id: string
           intervenant_id: string | null
@@ -1101,6 +1102,7 @@ export type Database = {
           email_prise_en_compte_envoye_le?: string | null
           equipement_id?: string | null
           equipements_supplementaires?: string[]
+          motifs_supplementaires?: string[]
           equipement_nom?: string
           id?: string
           intervenant_id?: string | null
@@ -1126,6 +1128,7 @@ export type Database = {
           email_prise_en_compte_envoye_le?: string | null
           equipement_id?: string | null
           equipements_supplementaires?: string[]
+          motifs_supplementaires?: string[]
           equipement_nom?: string
           id?: string
           intervenant_id?: string | null

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { motifComplet } from "@/lib/depannage/motifs";
 import { CalendarDays, ClipboardCheck, ClipboardList, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/profile";
@@ -30,7 +31,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
     chargerMesCreneaux(jour, jour),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, client_nom, client_site, site_id, equipement_nom, message, date_intervention_prevue, bon_intervention_id")
+      .select("id, numero, client_nom, client_site, site_id, equipement_id, equipements_supplementaires, motifs_supplementaires, equipement_nom, message, date_intervention_prevue, bon_intervention_id")
       .eq("intervenant_id", profile.id)
       .eq("statut", "nouvelle"),
     supabase
@@ -115,7 +116,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
                     <p className="text-xs text-slate-500">{adresseParSite.get(d.site_id)}</p>
                   )}
                   {d.equipement_nom && <p className="mt-1 text-base font-bold uppercase text-blue-700">{d.equipement_nom}</p>}
-                  {d.message && <p className="mt-1 line-clamp-3 text-sm text-slate-700">{d.message}</p>}
+                  {d.message && <p className="mt-1 line-clamp-4 whitespace-pre-line text-sm text-slate-700">{motifComplet(d)}</p>}
                   <Link
                     href={brouillon ? `/bi/nouveau?brouillonId=${brouillon}` : `/bi/nouveau?depannageId=${d.id}`}
                     className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-white shadow-sm ${

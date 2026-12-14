@@ -754,6 +754,12 @@ export function BiWizard({
           !interventionsSupplementaires.some((i) => i.equipement_id === id),
       );
   const resteAFaire = pole !== Poles.depannage && equipementsRestants.length > 0;
+  function lieuDuDepannage(d: DepannageEnCours): string {
+    if (equipementId && (d.equipements_supplementaires ?? []).includes(equipementId)) {
+      return equipementsSite.find((e) => e.id === equipementId)?.localisation || d.lieu_panne;
+    }
+    return d.lieu_panne;
+  }
   const depannageCourant = pole === Poles.depannage ? (depannagesEnCours.find((d) => d.id === depannageId) ?? null) : null;
   const restantsDepannage = depannageCourant
     ? [depannageCourant.equipement_id, ...(depannageCourant.equipements_supplementaires ?? [])].filter(
@@ -2194,9 +2200,9 @@ export function BiWizard({
                 if (!d) return null;
                 return (
                   <p className="mb-2 text-sm text-slate-700">
-                    {d.lieu_panne && (
+                    {lieuDuDepannage(d) && (
                       <>
-                        Lieu : {d.lieu_panne}
+                        Lieu : {lieuDuDepannage(d)}
                         <br />
                       </>
                     )}

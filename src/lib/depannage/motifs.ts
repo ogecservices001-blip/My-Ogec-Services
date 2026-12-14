@@ -73,3 +73,23 @@ export async function localisationsDe(
   const { data } = await supabase.from("equipements").select("id, localisation").in("id", ids);
   return new Map(((data ?? []) as { id: string; localisation: string | null }[]).map((e) => [e.id, e.localisation ?? ""]));
 }
+
+/// Localisations GMAO de tous les équipements des demandes à plusieurs
+/// équipements (une seule requête pour une liste).
+export async function localisationsDesDemandes(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any>,
+  demandes: { equipement_id?: string | null; equipements_supplementaires?: string[] | null }[],
+): Promise<Record<string, string>> {
+  const ids = [
+    ...new Set(
+      demandes
+        .filter((d) => (d.equipements_supplementaires ?? []).length > 0)
+        .flatMap((d) => [d.equipement_id, ...(d.equipements_supplementaires ?? [])])
+        .filter((x): x is string => Boolean(x)),
+    ),
+  ];
+  if (ids.length === 0) return {};
+  const { data } = await supabase.from("equipements").select("id, localisation").in("id", ids);
+  return Object.fromEntries(((data ?? []) as { id: string; localisation: string | null }[]).map((e) => [e.id, e.localisation ?? ""]));
+}

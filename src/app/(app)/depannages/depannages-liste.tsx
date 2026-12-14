@@ -1,7 +1,7 @@
 "use client";
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
-import { motifComplet } from "@/lib/depannage/motifs";
+import { lieuComplet, motifComplet } from "@/lib/depannage/motifs";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -56,11 +56,11 @@ function CelluleSite({ d, adresse }: { d: Tables<"demandes_depannage">; adresse?
   );
 }
 
-function CelluleEquipement({ d }: { d: Tables<"demandes_depannage"> }) {
+function CelluleEquipement({ d, lieu }: { d: Tables<"demandes_depannage">; lieu: string }) {
   return (
     <div>
       {d.equipement_nom && <p className="font-bold uppercase text-blue-700">{d.equipement_nom}</p>}
-      {d.lieu_panne && <p className="text-xs text-slate-500">{d.lieu_panne}</p>}
+      {lieu && <p className="whitespace-pre-line text-xs text-slate-500">{lieu}</p>}
     </div>
   );
 }
@@ -98,6 +98,7 @@ export function DepannagesListe({
   devisEnCours,
   brouillonBiParDepannageId = {},
   moiId,
+  localisations = {},
 }: {
   demandes: Tables<"demandes_depannage">[];
   techniciensParId: TechniciensParId;
@@ -108,7 +109,10 @@ export function DepannagesListe({
   brouillonBiParDepannageId?: Record<string, string>;
   /// Technicien connecté : peut reprendre un dépannage d'un collègue.
   moiId?: string;
+  localisations?: Record<string, string>;
 }) {
+  const localisationParId = new Map(Object.entries(localisations));
+  const lieuDe = (d: Tables<"demandes_depannage">, separateur: string) => lieuComplet(d, localisationParId, separateur);
   const enCours = demandes.filter((d) => d.statut !== "traitee");
   const traitees = demandes.filter((d) => d.statut === "traitee");
   const { filtrees, bloc } = useFiltreClientSite(vue === "en_cours" ? enCours : traitees, (d) => ({ client: d.client_nom, site: d.client_site }), "depannages");
@@ -172,7 +176,7 @@ export function DepannagesListe({
               </span>
             ),
             <CelluleSite key="site" d={d} adresse={d.site_id ? contactsParSite[d.site_id]?.adresse : undefined} />,
-            <CelluleEquipement key="equipement" d={d} />,
+            <CelluleEquipement key="equipement" d={d} lieu={lieuDe(d, "\n")} />,
             motifComplet(d, " / "),
             formaterDateHeure(d.date_creation),
             d.date_traitement ? formaterDateHeure(d.date_traitement) : "",
@@ -182,7 +186,7 @@ export function DepannagesListe({
           valeurs={filtrees.map((d) => [
             d.numero,
             [d.client_nom, d.client_site].filter(Boolean).join(" — "),
-            [d.equipement_nom, d.lieu_panne].filter(Boolean).join(" — "),
+            [d.equipement_nom, lieuDe(d, " / ")].filter(Boolean).join(" — "),
           ])}
           vide="Aucun dépannage traité"
         />
@@ -195,7 +199,7 @@ export function DepannagesListe({
             const devis = [d.equipement_id, ...(d.equipements_supplementaires ?? [])]
               .flatMap((idEq) => (idEq ? (devisEnCours[idEq] ?? []) : []))
               .filter((dv, i, tous) => tous.findIndex((x) => x.numero === dv.numero) === i);
-            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `${d.equipement_nom.includes(", ") ? "Équipements" : "Équipement"} : ${d.equipement_nom}\n` : ""}${d.lieu_panne ? `Lieu : ${d.lieu_panne}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${motifComplet(d)}`;
+            const messageWhatsapp = `Dépannage N°${d.numero} — ${[d.client_nom, d.client_site].filter(Boolean).join(" — ")}\n${d.equipement_nom ? `${d.equipement_nom.includes(", ") ? "Équipements" : "Équipement"} : ${d.equipement_nom}\n` : ""}${lieuDe(d, " / ") ? `Lieu : ${lieuDe(d, " / ")}\n` : ""}${contact?.nom ? `Contact : ${contact.nom}\n` : ""}${contact?.tel ? `Tél : ${telInternational(contact.tel)}\n` : ""}Motif : ${motifComplet(d)}`;
             const whatsapp = isAdmin && intervenant?.portable ? lienWhatsapp(intervenant.portable, messageWhatsapp) : null;
             const libelleStatut = intervenant ? "En cours" : "Nouveau";
             return [
@@ -212,7 +216,7 @@ export function DepannagesListe({
               </span>
             ),
               <CelluleSite key="site" d={d} adresse={contact?.adresse} />,
-              <CelluleEquipement key="equipement" d={d} />,
+              <CelluleEquipement key="equipement" d={d} lieu={lieuDe(d, "\n")} />,
               motifComplet(d, " / "),
               devis.length > 0 ? devis.map((dv) => `${dv.numero} (${LABEL_STATUT_DEVIS[dv.statut]})`).join(", ") : "",
               formaterDateHeure(d.date_creation),
@@ -295,7 +299,7 @@ export function DepannagesListe({
             d.intervenant_id ? "En cours" : "Nouveau",
             d.numero,
             [d.client_nom, d.client_site].filter(Boolean).join(" — "),
-            [d.equipement_nom, d.lieu_panne].filter(Boolean).join(" — "),
+            [d.equipement_nom, lieuDe(d, " / ")].filter(Boolean).join(" — "),
             motifComplet(d, " / "),
             null,
             formaterDateHeure(d.date_creation),

@@ -1,4 +1,5 @@
 import { requireAdminOuAccueil } from "@/lib/auth";
+import { localisationsDesDemandes } from "@/lib/depannage/motifs";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/types";
 import { DepannagesListe } from "../depannages-liste";
@@ -23,6 +24,7 @@ export default async function DepannagesTraiteesPage() {
       isAdmin
       vue="traitees"
       devisEnCours={devisEnCours}
+      localisations={await localisationsDesDemandes(supabase, data ?? [])}
     />
   );
 }

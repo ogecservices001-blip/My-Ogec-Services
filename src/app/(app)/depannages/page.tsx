@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { localisationsDesDemandes } from "@/lib/depannage/motifs";
 import { getCurrentProfile } from "@/lib/profile";
 import type { Tables } from "@/lib/types";
 import { DepannagesListe } from "./depannages-liste";
@@ -42,6 +43,7 @@ export default async function DepannagesPage() {
       demandes={(data ?? []) as Tables<"demandes_depannage">[]}
       techniciensParId={techniciensParId}
       contactsParSite={contactsParSite}
+      localisations={await localisationsDesDemandes(supabase, data ?? [])}
       isAdmin={profile?.role === "admin"}
       vue="en_cours"
       devisEnCours={devisEnCours}

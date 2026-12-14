@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lieuComplet, localisationsDesDemandes, motifComplet } from "@/lib/depannage/motifs";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
@@ -45,7 +46,7 @@ export default async function DepannagesGroupeClientPage({
     siteIds.length > 0
       ? await supabase
           .from("demandes_depannage")
-          .select("id, numero, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id, site_id")
+          .select("id, numero, equipement_id, equipements_supplementaires, motifs_supplementaires, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id, site_id")
           .in("site_id", siteIds)
           .order("date_creation", { ascending: false })
       : { data: [] };
@@ -57,6 +58,7 @@ export default async function DepannagesGroupeClientPage({
 
   const lignes = demandes ?? [];
 
+  const localisationParId = new Map(Object.entries(await localisationsDesDemandes(supabase, demandes ?? [])));
   return (
     <div>
       <FilAjouter maillons={[{ nom: nomDecode, href: `/repertoire/clients/groupe/${nom}?horsContrat=${horsContrat ? 1 : 0}` }, { nom: "Dépannages" }]} />
@@ -71,8 +73,8 @@ export default async function DepannagesGroupeClientPage({
           d.site_id ? (siteParId.get(d.site_id) ?? "") : "",
           formaterDate(d.date_creation),
           d.equipement_nom,
-          d.message,
-          d.lieu_panne,
+          motifComplet(d, " / "),
+          lieuComplet(d, localisationParId, " / "),
           d.intervenant_id ? (nomParIntervenant.get(d.intervenant_id) ?? "") : "",
           isAdmin ? (
             <Link key="numero" href={`/depannages/${d.id}`} className="font-bold text-slate-900 hover:underline">
@@ -90,8 +92,8 @@ export default async function DepannagesGroupeClientPage({
           d.site_id ? (siteParId.get(d.site_id) ?? "") : "",
           formaterDate(d.date_creation),
           d.equipement_nom,
-          d.message,
-          d.lieu_panne,
+          motifComplet(d, " / "),
+          lieuComplet(d, localisationParId, " / "),
           d.intervenant_id ? (nomParIntervenant.get(d.intervenant_id) ?? "") : "",
           d.numero,
         ])}

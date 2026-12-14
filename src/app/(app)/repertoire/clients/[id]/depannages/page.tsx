@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { lieuComplet, localisationsDesDemandes, motifComplet } from "@/lib/depannage/motifs";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
@@ -26,7 +27,7 @@ export default async function DepannagesClientPage({ params }: { params: Promise
     supabase.from("sites_view").select("id, nom, site, hors_contrat").eq("id", id).single(),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id")
+      .select("id, numero, equipement_id, equipements_supplementaires, motifs_supplementaires, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id")
       .eq("site_id", id)
       .order("date_creation", { ascending: false }),
   ]);
@@ -40,6 +41,7 @@ export default async function DepannagesClientPage({ params }: { params: Promise
 
   const lignes = demandes ?? [];
 
+  const localisationParId = new Map(Object.entries(await localisationsDesDemandes(supabase, demandes ?? [])));
   return (
     <div>
       <FilAjouter
@@ -59,8 +61,8 @@ export default async function DepannagesClientPage({ params }: { params: Promise
           d.statut === "traitee" ? "Traité" : "En cours",
           formaterDate(d.date_creation),
           d.equipement_nom,
-          d.message,
-          d.lieu_panne,
+          motifComplet(d, " / "),
+          lieuComplet(d, localisationParId, " / "),
           d.intervenant_id ? (nomParIntervenant.get(d.intervenant_id) ?? "") : "",
           isAdmin ? (
             <Link key="numero" href={`/depannages/${d.id}`} className="font-bold text-slate-900 hover:underline">
@@ -77,8 +79,8 @@ export default async function DepannagesClientPage({ params }: { params: Promise
           d.statut === "traitee" ? "Traité" : "En cours",
           formaterDate(d.date_creation),
           d.equipement_nom,
-          d.message,
-          d.lieu_panne,
+          motifComplet(d, " / "),
+          lieuComplet(d, localisationParId, " / "),
           d.intervenant_id ? (nomParIntervenant.get(d.intervenant_id) ?? "") : "",
           d.numero,
         ])}

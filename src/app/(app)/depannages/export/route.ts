@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { lieuComplet, localisationsDesDemandes, motifComplet } from "@/lib/depannage/motifs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
@@ -93,6 +94,7 @@ export async function GET() {
   const feuille = workbook.addWorksheet("Chrono Dépannage");
   feuille.addRow(COLONNES);
 
+  const localisationParId = new Map(Object.entries(await localisationsDesDemandes(supabase, demandes ?? [])));
   for (const d of demandes ?? []) {
     const site = d.site_id ? sitesParId[d.site_id] : undefined;
     const intervenant = d.intervenant_id ? profilsParId[d.intervenant_id] : undefined;
@@ -108,8 +110,8 @@ export async function GET() {
       d.client_nom,
       d.client_site,
       dateCreation,
-      d.message,
-      d.lieu_panne,
+      motifComplet(d, " / "),
+      lieuComplet(d, localisationParId, " / "),
       d.numero_demande_client,
       intervenantTexte,
       d.date_intervention_prevue ? new Date(`${d.date_intervention_prevue}T00:00:00`) : "",

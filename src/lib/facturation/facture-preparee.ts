@@ -16,6 +16,7 @@ import {
   type LigneDevis,
 } from "@/lib/devis/pricing";
 import { numeroAffaireDuSite } from "@/lib/devis/numerotation";
+import { formaterDate } from "@/lib/format";
 
 /// Nombre de lignes que contient le modèle Excel de facture (lignes 27 à 43).
 export const LIGNES_MAX_FACTURE = 17;
@@ -180,7 +181,7 @@ export async function preparerDepuisBis(supabase: SupabaseClient<any>, ids: stri
   for (const b of bis) {
     const siteBi = b.site_id ? siteParId.get(b.site_id) : undefined;
     if (groupee) {
-      const titre = [`B.I n°${numeroCourtBi(b.numero)} du ${b.date_intervention}`, siteBi?.site ?? b.site, b.equipement_nom].filter(Boolean).join(" – ");
+      const titre = [`B.I n°${numeroCourtBi(b.numero)} du ${formaterDate(b.date_intervention)}`, siteBi?.site ?? b.site, b.equipement_nom].filter(Boolean).join(" – ");
       lignes.push({ quantite: "", designation: titre, pu: "" });
     }
     lignes.push(...lignesDuBi(b, tauxDuBi(b, siteBi, defaut)));
@@ -192,7 +193,7 @@ export async function preparerDepuisBis(supabase: SupabaseClient<any>, ids: stri
     : [s?.site ?? premier.site, labelPole(premier.pole)].filter(Boolean).join(" - ");
   const references = groupee
     ? completer([`${bis.length} bons d'intervention`], 3)
-    : completer([`B.I n°${numeroCourtBi(premier.numero)} du ${premier.date_intervention}`, premier.equipement_nom ? `Équipement : ${premier.equipement_nom}` : ""], 3);
+    : completer([`B.I n°${numeroCourtBi(premier.numero)} du ${formaterDate(premier.date_intervention)}`, premier.equipement_nom ? `Équipement : ${premier.equipement_nom}` : ""], 3);
 
   return {
     numeroClient: s ? numeroClient(premier.pole, s.n_affaire) : "",
@@ -245,7 +246,7 @@ export async function preparerDepuisDevis(supabase: SupabaseClient<any>, id: str
 
   const pole = d.nature || d.numero.split("-").pop() || "";
   const commande = d.reference_client.trim()
-    ? `Votre commande n°${d.reference_client.trim()}${d.date_commande_client ? ` du ${d.date_commande_client}` : ""}`
+    ? `Votre commande n°${d.reference_client.trim()}${d.date_commande_client ? ` du ${formaterDate(d.date_commande_client)}` : ""}`
     : "";
   return {
     numeroClient: s ? numeroClient(pole, s.n_affaire) : "",
@@ -257,7 +258,7 @@ export async function preparerDepuisDevis(supabase: SupabaseClient<any>, id: str
     tel: s ? telDuSite(s) : "",
     adresse: s ? adresseFacturation(s) : completer([], 5),
     titre: [s?.site, d.libelle].filter(Boolean).join(" - "),
-    references: completer([`Devis n°${d.numero}${d.date_devis ? ` du ${d.date_devis}` : ""}`, commande], 3),
+    references: completer([`Devis n°${d.numero}${d.date_devis ? ` du ${formaterDate(d.date_devis)}` : ""}`, commande], 3),
     lignes,
     reglement: s?.conditions_paiement.trim() || "Règlement à 30 jours",
     nomFichier: s ? nomFichier(pole, s.n_affaire) : "Facture.xlsx",

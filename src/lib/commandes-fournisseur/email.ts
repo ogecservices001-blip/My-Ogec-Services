@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
+import { formaterDate } from "@/lib/format";
 
 type Commande = Tables<"commandes_fournisseur">;
 type Fournisseur = Tables<"fournisseurs">;
@@ -27,7 +28,7 @@ export async function envoyerCommandeFournisseur(params: {
     <p>Bonjour${seulInterlocuteur && interlocuteur.nom ? ` ${interlocuteur.nom}` : ""},</p>
     <p>Nous vous prions de bien vouloir trouver ci-joint notre commande ${commande.numero}${
       commande.devis_fournisseur_numero
-        ? ` correspondant à votre devis ${commande.devis_fournisseur_numero}${commande.devis_fournisseur_date ? ` du ${commande.devis_fournisseur_date}` : ""}`
+        ? ` correspondant à votre devis ${commande.devis_fournisseur_numero}${commande.devis_fournisseur_date ? ` du ${formaterDate(commande.devis_fournisseur_date)}` : ""}`
         : ""
     }.</p>
     <p>Veuillez accuser réception de ce bon de commande et nous confirmer la date de livraison ou de mise à disposition.</p>

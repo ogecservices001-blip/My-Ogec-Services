@@ -6,6 +6,7 @@ import { equipementsClient } from "@/lib/espace-client/donnees-parc";
 import { labelPole } from "@/lib/bi/constants";
 import { Poles } from "@/lib/bi/constants";
 import { Carte, Vide, jourCourt } from "../../carte";
+import { formaterDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +37,12 @@ export default async function EquipementClientPage({ params }: { params: Promise
           )}
           {equipement.prochainDesenfumage !== undefined && (
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              Contrôle désenfumage : {equipement.prochainDesenfumage ? `prochain le ${equipement.prochainDesenfumage}` : "à programmer"}
+              Contrôle désenfumage : {equipement.prochainDesenfumage ? `prochain le ${formaterDate(equipement.prochainDesenfumage)}` : "à programmer"}
             </span>
           )}
           {equipement.prochainControle !== undefined && (
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              Contrôle d&apos;étanchéité : {equipement.prochainControle ? `prochain le ${equipement.prochainControle}` : "à programmer"}
+              Contrôle d&apos;étanchéité : {equipement.prochainControle ? `prochain le ${formaterDate(equipement.prochainControle)}` : "à programmer"}
             </span>
           )}
         </div>

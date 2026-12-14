@@ -8,7 +8,7 @@ import { FilAjouter } from "@/components/fil-extra-context";
 import type { Fournisseur } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { tvaSurFacture } from "@/lib/validation/fournisseur";
-import { telInternational, indicatifTel } from "@/lib/format";
+import { telInternational, indicatifTel, formaterDate } from "@/lib/format";
 import { enregistrerContactFournisseur, supprimerFournisseur } from "../actions";
 import { BoutonContactCapture } from "@/components/contact-capture";
 
@@ -56,7 +56,7 @@ export default async function FournisseurDetailPage({
     ["CGV reçues", f.cgv_recues],
     ["IBAN", f.iban],
     ["BIC / SWIFT", f.bic],
-    ["Fiche mise à jour le", f.fiche_maj_le],
+    ["Fiche mise à jour le", formaterDate(f.fiche_maj_le ?? "")],
   ];
 
   return (

@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Cog } from "lucide-react";
 import { accesSite } from "@/lib/espace-client/session-site";
 import { equipementsClient } from "@/lib/espace-client/donnees-parc";
 import { Carte, Vide, jourCourt } from "../carte";
+import { formaterDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -86,12 +87,12 @@ export default async function EquipementsClientPage({
                 </p>
                 {e.prochainControle !== undefined && (
                   <p className="text-xs text-slate-500">
-                    Contrôle d&apos;étanchéité : {e.prochainControle ? `prochain le ${e.prochainControle}` : "à programmer"}
+                    Contrôle d&apos;étanchéité : {e.prochainControle ? `prochain le ${formaterDate(e.prochainControle)}` : "à programmer"}
                   </p>
                 )}
                 {e.prochainDesenfumage !== undefined && (
                   <p className="text-xs text-slate-500">
-                    Contrôle désenfumage : {e.prochainDesenfumage ? `prochain le ${e.prochainDesenfumage}` : "à programmer"}
+                    Contrôle désenfumage : {e.prochainDesenfumage ? `prochain le ${formaterDate(e.prochainDesenfumage)}` : "à programmer"}
                   </p>
                 )}
               </div>

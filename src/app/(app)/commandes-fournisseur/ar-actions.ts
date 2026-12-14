@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
 import { extraireAccuseReception, type AccuseReceptionResultat } from "@/lib/commandes-fournisseur/ar-ocr";
 import { totalHT, type LigneCommande } from "@/lib/commandes-fournisseur/format";
+import { formaterDate } from "@/lib/format";
 
 const BUCKET_AR = "commandes-ar";
 const TYPES_ACCEPTES = ["application/pdf", "image/jpeg", "image/png"];
@@ -142,6 +143,6 @@ export async function lireAccuseReception(commandeId: string, chemin: string): P
     if (!connue) ecarts.push(`Ligne en plus sur l'AR : ${[a.code, a.designation.slice(0, 40)].filter(Boolean).join(" ")}.`);
   }
 
-  const arTexte = [extraction.numero_ar && `N° ${extraction.numero_ar}`, extraction.date_ar && `du ${extraction.date_ar}`].filter(Boolean).join(" ");
+  const arTexte = [extraction.numero_ar && `N° ${extraction.numero_ar}`, extraction.date_ar && `du ${formaterDate(extraction.date_ar)}`].filter(Boolean).join(" ");
   return { ok: true, lecture: { extraction, totalCommande, ecarts, arTexte, dateLivraisonIso: isoDepuisFr(extraction.date_livraison) } };
 }

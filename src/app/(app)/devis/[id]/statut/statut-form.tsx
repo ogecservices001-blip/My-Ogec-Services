@@ -190,9 +190,9 @@ export function StatutDevisForm({
     ],
     ["Heures prévues", devis.heures_prevues !== null ? `${(Math.round(Number(devis.heures_prevues) * 10) / 10).toLocaleString("fr-FR")} h` : ""],
     ["Débours matériel prévu", devis.debours_materiel_prevu !== null ? eur(devis.debours_materiel_prevu) : ""],
-    ["Date commande client", devis.date_commande_client],
+    ["Date commande client", formaterDate(devis.date_commande_client)],
     ["Référence client", devis.reference_client],
-    ["Date mise à disposition fourniture", devis.date_mise_a_disposition_fourniture],
+    ["Date mise à disposition fourniture", formaterDate(devis.date_mise_a_disposition_fourniture)],
     ["Mois de facturation", devis.mois_facturation],
     ["Email responsable contrat", emailClient],
     [

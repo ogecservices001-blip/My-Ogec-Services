@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { labelNatureDevis } from "@/lib/devis/constants";
 import { pavesDuDevis } from "@/lib/devis/paves";
 import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
+import { formaterDate } from "@/lib/format";
 
 /// Devis vu par le technicien depuis son planning : travaux et matériel,
 /// commandes, sans aucun prix ni montant. Accessible seulement pour un devis
@@ -65,8 +66,8 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
     ["Objet", devis.libelle],
     ["Localisation", devis.localisation],
     ["Heures prévues", devis.heures_prevues ? `${(Math.round(Number(devis.heures_prevues) * 10) / 10).toLocaleString("fr-FR")} h` : ""],
-    ["Commande client", [devis.date_commande_client && `le ${devis.date_commande_client}`, devis.reference_client].filter(Boolean).join(" — ")],
-    ["Mise à disposition fourniture", devis.date_mise_a_disposition_fourniture],
+    ["Commande client", [devis.date_commande_client && `le ${formaterDate(devis.date_commande_client)}`, devis.reference_client].filter(Boolean).join(" — ")],
+    ["Mise à disposition fourniture", formaterDate(devis.date_mise_a_disposition_fourniture)],
   ];
 
   return (
@@ -147,7 +148,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
                       c.livre ? "bg-brand-green/15 text-brand-green-dark" : "bg-amber-100 text-amber-700"
                     }`}
                   >
-                    {c.livre ? "Livré" : c.date_livraison_prevue ? `Livraison prévue ${c.date_livraison_prevue}` : "Pas encore livré"}
+                    {c.livre ? "Livré" : c.date_livraison_prevue ? `Livraison prévue le ${formaterDate(c.date_livraison_prevue)}` : "Pas encore livré"}
                   </span>
                 </div>
                 {c.date_commande && <p className="mb-1 text-xs text-slate-400">Commandé le {c.date_commande}</p>}

@@ -12,7 +12,7 @@ import { BoutonSupprimer } from "@/components/bouton-supprimer";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { calculerTotaux, montantLigne, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
-import { telInternational, indicatifTel } from "@/lib/format";
+import { telInternational, indicatifTel, formaterDate } from "@/lib/format";
 import { modifierSuiviCommande, supprimerCommandeFournisseur, envoyerCommandeParEmail } from "../actions";
 import { AccuseReception } from "./accuse-reception";
 import type { FichierAr } from "../ar-actions";
@@ -149,7 +149,7 @@ export function CommandeDetail({
           {commande.devis_fournisseur_numero && (
             <p className="pt-1 text-slate-500">
               Devis fournisseur {commande.devis_fournisseur_numero}
-              {commande.devis_fournisseur_date ? ` du ${commande.devis_fournisseur_date}` : ""}
+              {commande.devis_fournisseur_date ? ` du ${formaterDate(commande.devis_fournisseur_date)}` : ""}
             </p>
           )}
           {commande.validite_offre && <p className="text-slate-500">Validité de l&apos;offre : {commande.validite_offre}</p>}

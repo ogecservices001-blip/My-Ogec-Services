@@ -7,6 +7,7 @@ import { labelNatureDevis } from "@/lib/devis/constants";
 import { avecAffaire } from "@/lib/bi/constants";
 import { Tableur } from "@/components/tableur";
 import type { PrestationLigne } from "@/lib/prestations/charger-lignes";
+import { formaterDate } from "@/lib/format";
 
 export function PrestationsListe({
   lignes,
@@ -63,7 +64,7 @@ export function PrestationsListe({
             [l.clientNom, l.clientSite].filter(Boolean).join(" — "),
             l.libelle,
             labelNatureDevis(l.nature) || "—",
-            l.dateCommandeClient,
+            formaterDate(l.dateCommandeClient),
             l.heuresPrevues !== null ? String(l.heuresPrevues) : "",
             l.montant !== null
               ? `${l.montant.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
@@ -101,7 +102,7 @@ export function PrestationsListe({
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                 <span>{l.numero}</span>
-                {l.dateCommandeClient && <span>Commandé le {l.dateCommandeClient}</span>}
+                {l.dateCommandeClient && <span>Commandé le {formaterDate(l.dateCommandeClient)}</span>}
                 {l.heuresPrevues !== null && <span>{l.heuresPrevues} h prévues</span>}
                 {isAdmin && l.montant !== null && <span>{l.montant.toFixed(2)} €</span>}
               </div>

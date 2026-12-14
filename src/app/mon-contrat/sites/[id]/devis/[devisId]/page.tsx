@@ -5,6 +5,7 @@ import { accesSite } from "@/lib/espace-client/session-site";
 import { devisClient } from "@/lib/espace-client/donnees-parc";
 import { jourCourt } from "../../carte";
 import { FormulaireAccord } from "./formulaire-accord";
+import { formaterDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function AccordDevisPage({ params }: { params: Promise<{ id
         <p className="mt-1 text-xl font-bold text-slate-900">{devis.objet}</p>
         <p className="text-sm text-slate-500">
           Devis du {jourCourt(devis.date)}
-          {brut?.envoyee_le ? ` · détail chiffré adressé par email le ${brut.envoyee_le}` : ""}
+          {brut?.envoyee_le ? ` · détail chiffré adressé par email le ${formaterDate(brut.envoyee_le)}` : ""}
         </p>
       </div>
       {devis.attenteAccord ? (

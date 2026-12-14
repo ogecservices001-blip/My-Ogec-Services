@@ -272,7 +272,23 @@ export function StatutDevisForm({
           {[site?.nom, site?.site].filter(Boolean).join(" — ")}
         </p>
         {devis.libelle && <p className="text-sm text-slate-500">{devis.libelle}</p>}
-        <p className="mt-2 text-xs text-slate-400">Statut actuel : {statutActuel}</p>
+        <p className="mt-2 text-xs text-slate-400">
+          Statut actuel : {statutActuel}
+          {devis.envoyee_le && dateEnvoi === null && (
+            <>
+              {" "}— envoyé le {devis.envoyee_le}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setDateEnvoi(dateFrVersIso(devis.envoyee_le))}
+                  className="ml-2 font-semibold text-slate-500 underline hover:text-slate-800"
+                >
+                  modifier la date
+                </button>
+              )}
+            </>
+          )}
+        </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a
@@ -329,20 +345,6 @@ export function StatutDevisForm({
             </button>
           )}
         </div>
-        {devis.envoyee_le && dateEnvoi === null && (
-          <p className="mt-2 text-xs text-brand-green-dark">
-            Envoyé au client le {devis.envoyee_le}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setDateEnvoi(dateFrVersIso(devis.envoyee_le))}
-                className="ml-2 font-semibold text-slate-500 underline hover:text-slate-800"
-              >
-                modifier la date
-              </button>
-            )}
-          </p>
-        )}
         {dateEnvoi !== null && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 px-3 py-2">
             <label htmlFor="devis-date-envoi" className="text-sm font-semibold text-slate-700">

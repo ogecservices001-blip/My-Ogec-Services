@@ -509,7 +509,20 @@ export async function envoyerDevisParEmail(id: string, destinataires: string[], 
   return { ok: true };
 }
 
-export type SuiviCommercialInput = { validite_mois: number; rappel_relance: boolean; prochaine_relance: string | null };
+export async function marquerDevisEnvoye(id: string, dateIso: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+    return { ok: false, erreur: "Indique la date d'envoi.", champs: { "devis-date-envoi": "Indique la date d'envoi" } };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("devis").update({ envoyee_le: frDepuisIso(dateIso) }).eq("id", id);
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath("/devis");
+  revalidatePath(`/devis/${id}/statut`);
+  return { ok: true };
+}
+
+export type SuiviCommercialInput ={ validite_mois: number; rappel_relance: boolean; prochaine_relance: string | null };
 
 /// Validité de l'offre et rappel de relance, choisis par le bureau.
 export async function majSuiviCommercial(id: string, input: SuiviCommercialInput): Promise<ActionResult> {

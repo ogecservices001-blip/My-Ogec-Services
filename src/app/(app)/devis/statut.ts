@@ -7,7 +7,7 @@ export const STATUTS_BI_REALISE = new Set<string>(
   Object.values(Statuts).filter((s) => s !== Statuts.brouillon),
 );
 
-export type StatutDevis = "en_cours" | "attente" | "perdu" | "commande" | "realise" | "facturable" | "facture" | "annule";
+export type StatutDevis = "en_cours" | "attente" | "envoye" | "perdu" | "commande" | "realise" | "facturable" | "facture" | "annule";
 
 /// "Facturable" (mois de facturation saisi) prime sur "Réalisé" à
 /// l'affichage — c'est l'étape suivante dans le cycle de vie, même si
@@ -24,6 +24,7 @@ export function calculerStatutDevis(d: {
   facture?: boolean;
   /// Refusé par le client ou perdu (suivi commercial).
   perdu?: boolean;
+  envoye?: boolean;
 }): StatutDevis {
   if (d.annule) return "annule";
   if (!d.numero) return "en_cours";
@@ -32,12 +33,14 @@ export function calculerStatutDevis(d: {
   if (d.realise) return "realise";
   if (d.commande) return "commande";
   if (d.perdu) return "perdu";
+  if (d.envoye) return "envoye";
   return "attente";
 }
 
 export const LABEL_STATUT_DEVIS: Record<StatutDevis, string> = {
   en_cours: "Devis en cours",
-  attente: "En attente",
+  attente: "À envoyer",
+  envoye: "Envoyé au client",
   perdu: "Refusé / perdu",
   commande: "Commandé",
   realise: "Réalisé",
@@ -49,6 +52,7 @@ export const LABEL_STATUT_DEVIS: Record<StatutDevis, string> = {
 export const TEINTE_STATUT_DEVIS: Record<StatutDevis, string> = {
   en_cours: "bg-amber-100 text-amber-700",
   attente: "bg-slate-100 text-slate-500",
+  envoye: "bg-sky-100 text-sky-700",
   perdu: "bg-rose-100 text-rose-700",
   commande: "bg-green-100 text-brand-green-dark",
   realise: "bg-blue-100 text-blue-700",

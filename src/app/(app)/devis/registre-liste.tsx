@@ -18,6 +18,7 @@ export type DevisRegistreLigne = {
   facture: boolean;
   annule: boolean;
   perdu: boolean;
+  envoye: boolean;
   motifPerte: string;
 };
 

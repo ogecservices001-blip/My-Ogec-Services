@@ -13,6 +13,7 @@ import { pavesDuDevis } from "@/lib/devis/paves";
 import {
   changerStatutDevis,
   lierEquipementsPaves,
+  marquerDevisEnvoye,
   modifierMoisFacturation,
   type StatutDevisInput,
 } from "../../actions";
@@ -98,6 +99,7 @@ export function StatutDevisForm({
   const [facturationPending, startFacturation] = useTransition();
   const [modaleEnvoi, setModaleEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [dateEnvoi, setDateEnvoi] = useState<string | null>(null);
   const [erreurFacturation, setErreurFacturation] = useState<string | null>(null);
 
   const { signaler, fenetre } = useChampManquant();
@@ -146,6 +148,7 @@ export function StatutDevisForm({
       facturable: Boolean(devis.mois_facturation),
       facture: Boolean(devis.facture_numero),
       perdu: Boolean(devis.perdu_le),
+      envoye: Boolean(devis.envoyee_le),
     })
   ];
 
@@ -288,6 +291,16 @@ export function StatutDevisForm({
             <Send className="h-4 w-4" strokeWidth={2} />
             {devis.envoyee_le ? "Renvoyer au client" : "Envoyer au client"}
           </button>
+          {isAdmin && devis.numero && !devis.envoyee_le && !devis.annule && dateEnvoi === null && (
+            <button
+              onClick={() => setDateEnvoi(new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date()))}
+              title="Devis envoyé en dehors de l'appli (mail perso, remis en main propre…)"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-50"
+            >
+              <Send className="h-4 w-4" strokeWidth={2} />
+              Marquer comme envoyé
+            </button>
+          )}
           {isAdmin && !devis.numero && (
             <Link
               href={`/devis/nouveau?brouillonId=${devis.id}`}
@@ -316,8 +329,62 @@ export function StatutDevisForm({
             </button>
           )}
         </div>
-        {devis.envoyee_le && (
-          <p className="mt-2 text-xs text-brand-green-dark">Envoyé au client le {devis.envoyee_le}</p>
+        {devis.envoyee_le && dateEnvoi === null && (
+          <p className="mt-2 text-xs text-brand-green-dark">
+            Envoyé au client le {devis.envoyee_le}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setDateEnvoi(dateFrVersIso(devis.envoyee_le))}
+                className="ml-2 font-semibold text-slate-500 underline hover:text-slate-800"
+              >
+                modifier la date
+              </button>
+            )}
+          </p>
+        )}
+        {dateEnvoi !== null && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 px-3 py-2">
+            <label htmlFor="devis-date-envoi" className="text-sm font-semibold text-slate-700">
+              Envoyé au client le
+            </label>
+            <input
+              id="devis-date-envoi"
+              type="date"
+              value={dateEnvoi}
+              onChange={(e) => setDateEnvoi(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm"
+            />
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                if (!dateEnvoi) {
+                  signaler("Indique la date d'envoi", "devis-date-envoi");
+                  return;
+                }
+                startTransition(async () => {
+                  const res = await marquerDevisEnvoye(devis.id, dateEnvoi);
+                  if (!res.ok) {
+                    setErreur(res.erreur);
+                    return;
+                  }
+                  setDateEnvoi(null);
+                  router.refresh();
+                });
+              }}
+              className="rounded-lg bg-sky-600 px-3 py-1 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+            >
+              Valider
+            </button>
+            <button
+              type="button"
+              onClick={() => setDateEnvoi(null)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Annuler
+            </button>
+          </div>
         )}
         {modaleEnvoi && (
           <ModaleEnvoiDevis

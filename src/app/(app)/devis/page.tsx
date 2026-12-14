@@ -50,6 +50,7 @@ export default async function DevisChronoPage() {
         facture: Boolean(d.facture_numero),
         annule: d.annule,
         perdu: Boolean(d.perdu_le),
+        envoye: Boolean(d.envoyee_le),
         motifPerte: d.motif_perte,
       };
     });

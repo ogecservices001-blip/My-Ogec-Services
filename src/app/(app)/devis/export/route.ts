@@ -82,6 +82,7 @@ export async function GET(request: Request) {
       facturable: Boolean(d.mois_facturation),
       facture: Boolean(d.facture_numero),
       perdu: Boolean(d.perdu_le),
+      envoye: Boolean(d.envoyee_le),
     });
     const affaire = site ? numeroAffaireDuSite(site.n_affaire) : null;
     feuille.addRow([

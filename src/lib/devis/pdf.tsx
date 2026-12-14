@@ -24,7 +24,7 @@ type Devis = Tables<"devis">;
 
 const NOIR = "#000000";
 const TRAIT_EPAIS = 1.2;
-const HAUTEUR_MIN_CORPS = 470;
+const HAUTEUR_MIN_CORPS = 400;
 const HAUTEUR_LIGNE_TOTAL = 19;
 
 const MENTION_LEGALE =
@@ -181,6 +181,7 @@ function DevisDocument({
   const nomsEquipements = paves.map(equipementClient).filter(Boolean).join(", ");
   const libelleDevis = plusieursPaves ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
   const objet = [site?.site, libelleDevis].filter(Boolean).join(" - ");
+  const rangDesLignes = new Map(lignesValides.filter((l) => l.quantite.trim()).map((l, i) => [l, i + 1]));
 
   return (
     <Document>
@@ -231,7 +232,7 @@ function DevisDocument({
                 const montant = montantDe(l);
                 return (
                   <View key={i} style={styles.tableRow} wrap={false}>
-                    <Text style={styles.tdInd} />
+                    <Text style={styles.tdInd}>{estTitre ? "" : rangDesLignes.get(l)}</Text>
                     <Text style={estTitre ? [styles.tdDesignation, styles.titreSection] : styles.tdDesignation}>
                       {l.designation}
                     </Text>

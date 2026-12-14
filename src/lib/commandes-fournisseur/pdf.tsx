@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import { Document, Page, View, Text, Image, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import { PDFDocument } from "pdf-lib";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { formaterDate, telInternational, indicatifTel } from "@/lib/format";
@@ -39,53 +40,53 @@ function pasPourContenu(lignes: { designation: string }[], adresseLivraison: str
   return Math.min(8, Math.max(4, pas));
 }
 
-function creerStyles(ESPACE: number) {
+function creerStyles(ESPACE: number, K: number) {
   return StyleSheet.create({
-  page: { paddingTop: 32, paddingBottom: 40, paddingHorizontal: 32, fontSize: 9.5, color: ENCRE, fontFamily: "Helvetica", lineHeight: INTERLIGNE },
+  page: { paddingTop: 32, paddingBottom: 40, paddingHorizontal: 32, fontSize: 9.5 * K, color: ENCRE, fontFamily: "Helvetica", lineHeight: INTERLIGNE },
   footer: { position: "absolute", bottom: 14, left: 32, right: 32, textAlign: "center" },
-  footerText: { fontSize: 6.5, color: GRIS, lineHeight: 1.3 },
+  footerText: { fontSize: 6.5 * K, color: GRIS, lineHeight: 1.3 },
   headerRow: { flexDirection: "row", alignItems: "center" },
   logo: { width: 96, height: 44 },
   headerInfo: { flex: 1, marginLeft: ESPACE * 3 },
-  companyName: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: ESPACE / 2 },
-  companySub: { fontSize: 8, color: GRIS },
-  numeroBox: { width: 150, backgroundColor: FOND_SECTION, paddingVertical: ESPACE * 1.5, paddingHorizontal: ESPACE * 1.5, alignItems: "center" },
-  numeroText: { fontSize: 12, fontFamily: "Helvetica-Bold", textAlign: "center" },
+  companyName: { fontSize: 12 * K, fontFamily: "Helvetica-Bold", marginBottom: ESPACE / 2 },
+  companySub: { fontSize: 8 * K, color: GRIS },
+  numeroBox: { marginLeft: ESPACE * 2, backgroundColor: FOND_SECTION, paddingVertical: ESPACE * 1.5, paddingHorizontal: 10, alignItems: "center", borderRadius: 3 },
+  numeroText: { fontSize: 11 * K, fontFamily: "Helvetica-Bold", textAlign: "center" },
   titleRow: { marginTop: ESPACE * 4.5, marginBottom: ESPACE * 2 },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", color: BLEU },
+  title: { fontSize: 18 * K, fontFamily: "Helvetica-Bold", color: BLEU },
   section: { backgroundColor: BLEU, paddingHorizontal: ESPACE, paddingVertical: ESPACE / 2, marginBottom: ESPACE * 1.5, marginTop: ESPACE * 3 },
-  sectionText: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "white" },
+  sectionText: { fontSize: 10 * K, fontFamily: "Helvetica-Bold", color: "white" },
   kvRow: { flexDirection: "row", paddingVertical: ESPACE / 2.5 },
-  kvKey: { width: 135, fontSize: 9.5, fontFamily: "Helvetica-Bold" },
-  kvVal: { flex: 1, fontSize: 9.5 },
+  kvKey: { width: 112, fontSize: 9.5 * K, fontFamily: "Helvetica-Bold" },
+  kvVal: { flex: 1, fontSize: 9.5 * K },
   deuxCol: { flexDirection: "row", gap: ESPACE * 4 },
   col: { flex: 1 },
   table: { borderTopWidth: 0.6, borderTopColor: LIGNE },
   tableHeaderRow: { flexDirection: "row", backgroundColor: FOND_SECTION },
   tableRow: { flexDirection: "row", borderTopWidth: 0.6, borderTopColor: LIGNE },
-  tdCode: { flex: 1, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  tdDesignation: { flex: 2.6, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  tdNb: { flex: 0.7, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  tdPu: { flex: 1, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  tdRemise: { flex: 0.7, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  tdMontant: { flex: 1.2, fontSize: 9, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
-  thText: { fontSize: 9, fontFamily: "Helvetica-Bold" },
+  tdCode: { flex: 1, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  tdDesignation: { flex: 2.6, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  tdNb: { flex: 0.7, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  tdPu: { flex: 1, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  tdRemise: { flex: 0.7, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  tdMontant: { flex: 1.2, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
+  thText: { fontSize: 9 * K, fontFamily: "Helvetica-Bold" },
   totauxBox: { alignSelf: "flex-end", width: 220, marginTop: ESPACE * 2.5 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: ESPACE / 2 },
-  totalLabel: { fontSize: 9.5 },
-  totalValeur: { fontSize: 9.5, textAlign: "right" },
-  totalTtcLabel: { fontSize: 10.5, fontFamily: "Helvetica-Bold" },
-  totalTtcValeur: { fontSize: 10.5, fontFamily: "Helvetica-Bold", textAlign: "right" },
+  totalLabel: { fontSize: 9.5 * K },
+  totalValeur: { fontSize: 9.5 * K, textAlign: "right" },
+  totalTtcLabel: { fontSize: 10.5 * K, fontFamily: "Helvetica-Bold" },
+  totalTtcValeur: { fontSize: 10.5 * K, fontFamily: "Helvetica-Bold", textAlign: "right" },
 });
 }
 
 type Styles = ReturnType<typeof creerStyles>;
 
-function Kv({ k, v, styles }: { k: string; v: string; styles: Styles }) {
+function Kv({ k, v, styles, largeur }: { k: string; v: string; styles: Styles; largeur?: number }) {
   if (!v) return null;
   return (
     <View style={styles.kvRow}>
-      <Text style={styles.kvKey}>{k} :</Text>
+      <Text style={largeur ? [styles.kvKey, { width: largeur }] : styles.kvKey}>{k} :</Text>
       <Text style={styles.kvVal}>{v}</Text>
     </View>
   );
@@ -104,18 +105,23 @@ function CommandeDocument({
   devis,
   fournisseur,
   logo,
+  pas,
+  echelle,
 }: {
   commande: Commande;
   devis: Devis | null;
   fournisseur: Fournisseur;
   logo: Buffer | null;
+  pas: number;
+  echelle: number;
 }) {
   const interlocuteur = commande.interlocuteur as unknown as Interlocuteur;
   const lignes = (commande.lignes as unknown as LigneCommande[]) ?? [];
   const totaux = calculerTotaux(lignes, commande.taux_tva);
+  const avecRemise = lignes.some((l) => l.remise && parseFloat(String(l.remise).replace(",", ".")) > 0);
   const metropole = fournisseur.localisation === "Métropole";
-  const ESPACE = pasPourContenu(lignes, commande.adresse_livraison ?? "");
-  const styles = creerStyles(ESPACE);
+  const ESPACE = pas;
+  const styles = creerStyles(ESPACE, echelle);
 
   return (
     <Document>
@@ -141,47 +147,48 @@ function CommandeDocument({
         <View style={styles.deuxCol}>
           <View style={styles.col}>
             <Section styles={styles} titre="FOURNISSEUR" />
-            <Kv styles={styles} k="Société" v={fournisseur.raison_sociale_exacte || fournisseur.nom} />
-            <Kv styles={styles} k="Forme juridique" v={fournisseur.forme_juridique} />
-            <Kv styles={styles} k="Adresse" v={[fournisseur.adresse, fournisseur.complement_adresse, [fournisseur.code_postal, fournisseur.commune].filter(Boolean).join(" ")].filter(Boolean).join(", ")} />
-            <Kv styles={styles} k="SIRET" v={fournisseur.siret} />
-            <Kv styles={styles} k="RCS / RM" v={fournisseur.rcs_rm} />
-            <Kv styles={styles} k="TVA intracom." v={fournisseur.tva_intracom} />
-            <Kv styles={styles} k="Interlocuteur" v={interlocuteur?.nom} />
+            <Kv styles={styles} largeur={92} k="Société" v={fournisseur.raison_sociale_exacte || fournisseur.nom} />
+            <Kv styles={styles} largeur={92} k="Forme juridique" v={fournisseur.forme_juridique} />
+            <Kv styles={styles} largeur={92} k="Adresse" v={[fournisseur.adresse, fournisseur.complement_adresse, [fournisseur.code_postal, fournisseur.commune].filter(Boolean).join(" ")].filter(Boolean).join(", ")} />
+            <Kv styles={styles} largeur={92} k="SIRET" v={fournisseur.siret} />
+            <Kv styles={styles} largeur={92} k="RCS / RM" v={fournisseur.rcs_rm} />
+            <Kv styles={styles} largeur={92} k="TVA intracom." v={fournisseur.tva_intracom} />
+            <Kv styles={styles} largeur={92} k="Interlocuteur" v={interlocuteur?.nom} />
             <Kv
               styles={styles}
+              largeur={92}
               k="Tél"
               v={telInternational(interlocuteur?.portable || interlocuteur?.tel || "", indicatifTel(fournisseur.localisation))}
             />
-            <Kv styles={styles} k="Email" v={interlocuteur?.email} />
+            <Kv styles={styles} largeur={92} k="Email" v={interlocuteur?.email} />
           </View>
           <View style={styles.col}>
             <Section styles={styles} titre="COMMANDE" />
-            <Kv styles={styles} k="Date" v={commande.date_commande} />
+            <Kv styles={styles} largeur={128} k="Date" v={commande.date_commande} />
             {devis ? (
               <>
-                <Kv styles={styles} k="Référence devis" v={devis.numero} />
-                <Kv styles={styles} k="Désignation devis" v={devis.libelle} />
+                <Kv styles={styles} largeur={128} k="Référence devis" v={devis.numero} />
+                <Kv styles={styles} largeur={128} k="Désignation devis" v={devis.libelle} />
               </>
             ) : (
               <>
-                <Kv styles={styles} k="Objet" v="Consommables d'entretien" />
-                <Kv styles={styles} k="Destination" v={DESTINATION_CONSOMMABLES} />
+                <Kv styles={styles} largeur={128} k="Objet" v="Consommables d'entretien" />
+                <Kv styles={styles} largeur={128} k="Destination" v={DESTINATION_CONSOMMABLES} />
               </>
             )}
-            <Kv styles={styles} k="Devis fournisseur n°" v={commande.devis_fournisseur_numero} />
-            <Kv styles={styles} k="En date du" v={commande.devis_fournisseur_date} />
-            <Kv styles={styles} k="Validité de l'offre" v={commande.validite_offre} />
-            <Kv styles={styles} k="Conditions de paiement" v={commande.conditions_paiement || fournisseur.delai_paiement} />
-            <Kv styles={styles} k="Mode de règlement" v={fournisseur.mode_reglement} />
+            <Kv styles={styles} largeur={128} k="Devis fournisseur n°" v={commande.devis_fournisseur_numero} />
+            <Kv styles={styles} largeur={128} k="En date du" v={commande.devis_fournisseur_date} />
+            <Kv styles={styles} largeur={128} k="Validité de l'offre" v={commande.validite_offre} />
+            <Kv styles={styles} largeur={128} k="Conditions de paiement" v={commande.conditions_paiement || fournisseur.delai_paiement} />
+            <Kv styles={styles} largeur={128} k="Mode de règlement" v={fournisseur.mode_reglement} />
           </View>
         </View>
 
         <Section styles={styles} titre="LIVRAISON" />
-        <Kv styles={styles} k="Adresse de livraison" v={commande.adresse_livraison} />
-        <Kv styles={styles} k="Date de livraison prévue" v={formaterDate(commande.date_livraison_prevue)} />
-        {metropole && <Kv styles={styles} k="Port" v={commande.port} />}
-        {metropole && <Kv styles={styles} k="Incoterm" v={commande.incoterm} />}
+        <Kv styles={styles} largeur={128} k="Adresse de livraison" v={commande.adresse_livraison} />
+        <Kv styles={styles} largeur={128} k="Date de livraison prévue" v={formaterDate(commande.date_livraison_prevue)} />
+        {metropole && <Kv styles={styles} largeur={128} k="Port" v={commande.port} />}
+        {metropole && <Kv styles={styles} largeur={128} k="Incoterm" v={commande.incoterm} />}
 
         <Section styles={styles} titre="ARTICLES" />
         <View style={styles.table}>
@@ -190,7 +197,7 @@ function CommandeDocument({
             <Text style={[styles.tdDesignation, styles.thText]}>Désignation</Text>
             <Text style={[styles.tdNb, styles.thText]}>Qté</Text>
             <Text style={[styles.tdPu, styles.thText]}>PU HT</Text>
-            <Text style={[styles.tdRemise, styles.thText]}>Remise</Text>
+            {avecRemise && <Text style={[styles.tdRemise, styles.thText]}>Remise</Text>}
             <Text style={[styles.tdMontant, styles.thText]}>Montant HT</Text>
           </View>
           {lignes.map((l, i) => (
@@ -199,7 +206,7 @@ function CommandeDocument({
               <Text style={styles.tdDesignation}>{l.designation}</Text>
               <Text style={styles.tdNb}>{l.quantite}</Text>
               <Text style={styles.tdPu}>{l.prix_unitaire ? eur(parseFloat(l.prix_unitaire.replace(",", "."))) : "—"}</Text>
-              <Text style={styles.tdRemise}>{l.remise ? `${l.remise} %` : "—"}</Text>
+              {avecRemise && <Text style={styles.tdRemise}>{l.remise ? `${l.remise} %` : "—"}</Text>}
               <Text style={styles.tdMontant}>{montantLigne(l) !== null ? eur(montantLigne(l)!) : "—"}</Text>
             </View>
           ))}
@@ -220,13 +227,13 @@ function CommandeDocument({
           </View>
         </View>
 
-        <View style={{ marginTop: ESPACE * 5 }}>
-          <Text style={{ fontSize: 9.5 }}>
+        <View style={{ marginTop: ESPACE * 5 }} wrap={false}>
+          <Text style={{ fontSize: 9.5 * echelle }}>
             Veuillez accuser réception de ce bon de commande et nous confirmer la date de livraison ou de mise à
             disposition.
           </Text>
-          <Text style={{ fontSize: 9.5, marginTop: ESPACE * 2.5 }}>Pour OGEC Services,</Text>
-          <Text style={{ fontSize: 9.5 }}>{commande.redacteur}</Text>
+          <Text style={{ fontSize: 9.5 * echelle, marginTop: ESPACE * 2.5 }}>Pour OGEC Services,</Text>
+          <Text style={{ fontSize: 9.5 * echelle }}>{commande.redacteur}</Text>
         </View>
 
         <View style={styles.footer} fixed>
@@ -250,5 +257,20 @@ async function chargerLogo(): Promise<Buffer | null> {
 
 export async function genererPdfCommande(params: { commande: Commande; devis: Devis | null; fournisseur: Fournisseur }): Promise<Buffer> {
   const logo = await chargerLogo();
-  return renderToBuffer(<CommandeDocument {...params} logo={logo} />);
+  const lignes = (params.commande.lignes as unknown as LigneCommande[]) ?? [];
+  const pasInitial = pasPourContenu(lignes, params.commande.adresse_livraison ?? "");
+  const essais: [number, number][] = [
+    [pasInitial, 1],
+    ...[5, 4, 3, 2].filter((p) => p < pasInitial).map((p): [number, number] => [p, 1]),
+    [2, 0.92],
+    [2, 0.85],
+    [1.5, 0.78],
+    [1, 0.7],
+  ];
+  let pdf: Buffer | null = null;
+  for (const [pas, echelle] of essais) {
+    pdf = await renderToBuffer(<CommandeDocument {...params} logo={logo} pas={pas} echelle={echelle} />);
+    if ((await PDFDocument.load(pdf)).getPageCount() <= 1) return pdf;
+  }
+  return pdf!;
 }

@@ -8,9 +8,9 @@ export function piecesDepuisNumeroDevis(numeroDevis: string): { annee: string; c
   return { annee: p[1], client: p[4], site: p[5], nature: p[6] };
 }
 
-/// "C-{initiales rédacteur}-{année}-OS {n° client}-{n° site}-{nature}-
-/// {initiales fournisseur}-{chrono propre à ce fournisseur}", même
-/// esprit que l'ancien classeur ("C-BG-25-OS 270-01-10-CLIM+-001").
+/// "C-{initiales rédacteur}-{année}-{n° client}-{n° site}-{nature}-
+/// {code commande du fournisseur}-{chrono du code pour l'année}"
+/// ("C-BG-26-244-01-10-FRA-013").
 export function formaterNumeroCommande(p: {
   initiales: string;
   annee: string;
@@ -20,7 +20,7 @@ export function formaterNumeroCommande(p: {
   initialesFournisseur: string;
   chrono: number;
 }): string {
-  return `C-${p.initiales}-${p.annee}-OS ${p.client}-${p.site}-${p.nature}-${p.initialesFournisseur}-${String(p.chrono).padStart(3, "0")}`;
+  return `C-${p.initiales}-${p.annee}-${p.client}-${p.site}-${p.nature}-${p.initialesFournisseur}-${String(p.chrono).padStart(3, "0")}`;
 }
 
 /// Commande de consommables pour le stock : pas d'affaire, "CONSO" à la place
@@ -28,3 +28,23 @@ export function formaterNumeroCommande(p: {
 export function formaterNumeroConsommables(p: { initiales: string; annee: string; initialesFournisseur: string; chrono: number }): string {
   return `C-${p.initiales}-${p.annee}-CONSO-${p.initialesFournisseur}-${String(p.chrono).padStart(3, "0")}`;
 }
+
+export const DERNIERS_CHRONOS_EXCEL: Record<string, Record<string, number>> = {
+  "26": {
+    FRA: 12,
+    MCF: 48,
+    "CLIM+": 42,
+    GFF: 10,
+    GFR: 9,
+    ETT: 6,
+    AERO: 4,
+    ROL: 4,
+    FRI: 2,
+    AIRDB: 1,
+    DMP: 1,
+    ECONCEPT: 1,
+    HASA: 1,
+    LDC: 1,
+    REX: 1,
+  },
+};

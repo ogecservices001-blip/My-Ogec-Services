@@ -32,6 +32,7 @@ const ENTETES = [
   "IBAN",
   "BIC / SWIFT",
   "Fiche mise à jour le",
+  "Code commande",
 ];
 
 /// Exporte tous les fournisseurs, une ligne par interlocuteur (un
@@ -82,6 +83,7 @@ export async function GET() {
         f.iban,
         f.bic,
         f.fiche_maj_le,
+        f.code_commande,
       ]);
     }
   }

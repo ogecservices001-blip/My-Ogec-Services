@@ -7,10 +7,12 @@ import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { initialesDe } from "@/lib/devis/numerotation";
+import { aujourdhuiReunion } from "@/lib/devis/suivi-commercial";
 import {
   piecesDepuisNumeroDevis,
   formaterNumeroCommande,
   formaterNumeroConsommables,
+  DERNIERS_CHRONOS_EXCEL,
 } from "@/lib/commandes-fournisseur/numerotation";
 import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
@@ -56,24 +58,33 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
     if (!pieces) return { ok: false, erreur: "Ce devis n'a pas de numéro exploitable pour numéroter la commande." };
   }
 
-  const { data: fournisseur } = await supabase.from("fournisseurs").select("nom").eq("id", input.fournisseurId).single();
+  const { data: fournisseur } = await supabase.from("fournisseurs").select("nom, code_commande").eq("id", input.fournisseurId).single();
   if (!fournisseur) return { ok: false, erreur: "Fournisseur introuvable." };
-  const initialesFournisseur = fournisseur.nom.slice(0, 4).toUpperCase();
+  const initialesFournisseur = fournisseur.code_commande.trim().toUpperCase();
+  if (!initialesFournisseur) {
+    return {
+      ok: false,
+      erreur: `${fournisseur.nom} n'a pas de code commande (ex. FRA, MCF) : renseigne-le dans sa fiche du Répertoire fournisseurs.`,
+    };
+  }
   const initiales = initialesDe(profil.name);
   const dateCommande = new Date().toLocaleDateString("fr-FR");
+  const annee = aujourdhuiReunion().slice(2, 4);
 
   for (let essai = 0; essai < ESSAIS_NUMERO; essai++) {
     const { data: existantes } = await supabase
       .from("commandes_fournisseur")
       .select("chrono_fournisseur")
-      .eq("fournisseur_id", input.fournisseurId)
+      .eq("code_fournisseur", initialesFournisseur)
+      .eq("annee_chrono", annee)
       .order("chrono_fournisseur", { ascending: false })
       .limit(1);
-    const chrono = (existantes?.[0]?.chrono_fournisseur ?? 0) + 1 + essai;
+    const dernier = Math.max(existantes?.[0]?.chrono_fournisseur ?? 0, DERNIERS_CHRONOS_EXCEL[annee]?.[initialesFournisseur] ?? 0);
+    const chrono = dernier + 1 + essai;
     const numero = pieces
       ? formaterNumeroCommande({
           initiales,
-          annee: pieces.annee,
+          annee,
           client: pieces.client,
           site: pieces.site,
           nature: pieces.nature,
@@ -82,7 +93,7 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
         })
       : formaterNumeroConsommables({
           initiales,
-          annee: String(new Date().getFullYear()).slice(-2),
+          annee,
           initialesFournisseur,
           chrono,
         });
@@ -96,6 +107,8 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
         fournisseur_id: input.fournisseurId,
         interlocuteur: input.interlocuteur,
         chrono_fournisseur: chrono,
+        code_fournisseur: initialesFournisseur,
+        annee_chrono: annee,
         redacteur: profil.name,
         date_commande: dateCommande,
         lignes: lignesValides,

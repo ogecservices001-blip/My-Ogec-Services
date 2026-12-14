@@ -712,6 +712,8 @@ export type Database = {
       }
       commandes_fournisseur: {
         Row: {
+          annee_chrono: string
+          code_fournisseur: string
           adresse_livraison: string
           ar_fournisseur: string
           chrono_fournisseur: number
@@ -742,6 +744,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          annee_chrono?: string
+          code_fournisseur?: string
           adresse_livraison?: string
           ar_fournisseur?: string
           chrono_fournisseur?: number
@@ -771,6 +775,8 @@ export type Database = {
           validite_offre?: string
         }
         Update: {
+          annee_chrono?: string
+          code_fournisseur?: string
           adresse_livraison?: string
           ar_fournisseur?: string
           chrono_fournisseur?: number
@@ -1617,6 +1623,7 @@ export type Database = {
       }
       fournisseurs: {
         Row: {
+          code_commande: string
           adresse: string
           bic: string
           cgv_recues: string
@@ -1647,6 +1654,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          code_commande?: string
           adresse?: string
           bic?: string
           cgv_recues?: string
@@ -1676,6 +1684,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          code_commande?: string
           adresse?: string
           bic?: string
           cgv_recues?: string

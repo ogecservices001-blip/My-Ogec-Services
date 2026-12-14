@@ -39,6 +39,7 @@ export default async function FournisseurDetailPage({
   ];
 
   const champsAdmin: [string, string][] = [
+    ["Code commande", f.code_commande],
     ["Localisation", f.localisation],
     ["Site web", f.site_web],
     ["Produits clés", f.produits_cles],

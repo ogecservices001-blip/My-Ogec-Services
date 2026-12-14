@@ -26,6 +26,7 @@ const EN_TETES_SOCIETE: Record<string, keyof FournisseurInput> = {
   "noms fournisseurs": "nom",
   nom: "nom",
   "nature fourniture": "nature_fourniture",
+  "code commande": "code_commande",
   adresse: "adresse",
   "complément d'adresse": "complement_adresse",
   "complément adresse": "complement_adresse",
@@ -69,6 +70,7 @@ const EN_TETES_CONTACT: Record<string, keyof Interlocuteur> = {
 const LABELS: Record<keyof FournisseurInput, string> = {
   nom: "Nom",
   nature_fourniture: "Nature fourniture",
+  code_commande: "Code commande",
   interlocuteurs: "Interlocuteurs",
   site_web: "Site web",
   commune: "Ville",

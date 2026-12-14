@@ -14,6 +14,7 @@ export type Interlocuteur = z.infer<typeof interlocuteurSchema>;
 export const fournisseurSchema = z.object({
   nom: z.string().trim().min(1, "Le nom du fournisseur est obligatoire"),
   nature_fourniture: optionnel(),
+  code_commande: z.string().trim().toUpperCase().default(""),
   interlocuteurs: z.array(interlocuteurSchema).default([]),
   site_web: optionnel(),
   commune: optionnel(),
@@ -56,6 +57,7 @@ export const CHAMPS_VISIBLES_TECHNICIEN: (keyof FournisseurInput)[] = [
 export const champsFournisseur: { cle: keyof FournisseurInput; label: string }[] = [
   { cle: "nom", label: "Nom" },
   { cle: "nature_fourniture", label: "Nature fourniture" },
+  { cle: "code_commande", label: "Code commande (ex. FRA, MCF, CLIM+)" },
   { cle: "commune", label: "Ville" },
   { cle: "code_postal", label: "Code postal" },
   { cle: "adresse", label: "Adresse" },

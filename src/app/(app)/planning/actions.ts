@@ -7,6 +7,10 @@ import { cleSerie, colonnesSeries, compterFrequences, lireAutresSeries, partager
 import { calculerRepartitionVisite, majDatesInterventionSite, type RepartitionVisite } from "@/lib/planning/repartition";
 import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifierProfil } from "@/lib/notifications/push";
+import { prevenirTechnicien } from "@/lib/depannage/prevenir-technicien";
+import { motifComplet } from "@/lib/depannage/motifs";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
@@ -673,4 +677,62 @@ export async function chargerRepartitionCreneau(creneauId: string): Promise<Repa
     .single();
   if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return null;
   return calculerRepartitionVisite(supabase, c.site_id, c.visite_annee, seriesDe(c));
+}
+
+export async function deplacerDepannage(demandeId: string, date: string, technicienId: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, erreur: "Date invalide." };
+  const supabase = await createClient();
+  const { data: d } = await supabase
+    .from("demandes_depannage")
+    .select("numero, statut, intervenant_id, date_intervention_prevue, client_nom, client_site, equipement_nom, equipement_id, equipements_supplementaires, motifs_supplementaires, message")
+    .eq("id", demandeId)
+    .single();
+  if (!d) return { ok: false, erreur: "Dépannage introuvable." };
+  if (d.statut === "traitee") return { ok: false, erreur: "Ce dépannage est déjà traité." };
+  const { data: tech } = await supabase.from("profiles").select("name").eq("id", technicienId).single();
+  if (!tech) return { ok: false, erreur: "Technicien introuvable." };
+
+  const { error } = await supabase
+    .from("demandes_depannage")
+    .update({ intervenant_id: technicienId, date_intervention_prevue: date })
+    .eq("id", demandeId);
+  if (error) return { ok: false, erreur: error.message };
+
+  const lieu = [d.client_nom, d.client_site].filter(Boolean).join(" — ");
+  const ancien = d.intervenant_id;
+  if (ancien !== technicienId) {
+    prevenirTechnicien(technicienId, {
+      numero: String(d.numero),
+      client: d.client_nom,
+      site: d.client_site,
+      equipement: d.equipement_nom,
+      date,
+      message: motifComplet(d),
+    });
+    if (ancien) {
+      after(() =>
+        notifierProfil(ancien, {
+          titre: `Dépannage N°${d.numero} retiré de ton planning`,
+          texte: [lieu, `Confié à ${tech.name}`].join("\n"),
+          url: "/",
+          tag: `depannage-${d.numero}`,
+        }),
+      );
+    }
+  } else if ((d.date_intervention_prevue ?? "") !== date) {
+    after(() =>
+      notifierProfil(technicienId, {
+        titre: `Dépannage N°${d.numero} reporté au ${date.split("-").reverse().join("/")}`,
+        texte: lieu,
+        url: "/",
+        tag: `depannage-${d.numero}`,
+      }),
+    );
+  }
+
+  revalidatePath("/planning");
+  revalidatePath("/depannages");
+  revalidatePath(`/depannages/${demandeId}`);
+  return { ok: true };
 }

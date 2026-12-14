@@ -4,7 +4,15 @@ import type { DepannagePlanning } from "@/lib/planning/depannages";
 
 /// Dépannage sur le planning : vert plein quand le BI est fait, rouge pâle et
 /// en pointillés quand il est seulement assigné à ce jour.
-export function DepannageCarte({ depannage, lienBi = false }: { depannage: DepannagePlanning; lienBi?: boolean }) {
+export function DepannageCarte({
+  depannage,
+  lienBi = false,
+  onDragStart,
+}: {
+  depannage: DepannagePlanning;
+  lienBi?: boolean;
+  onDragStart?: (e: React.DragEvent) => void;
+}) {
   const fait = depannage.etat === "fait";
   const contenu = (
     <>
@@ -24,7 +32,13 @@ export function DepannageCarte({ depannage, lienBi = false }: { depannage: Depan
   }`;
   if (!fait) {
     return (
-      <Link href="/depannages" title="Ouvrir Dépannages en cours" className={`${classes} hover:shadow-sm`}>
+      <Link
+        href="/depannages"
+        title={onDragStart ? "Glisser vers un autre jour ou un autre technicien pour déplacer" : "Ouvrir Dépannages en cours"}
+        draggable={Boolean(onDragStart)}
+        onDragStart={onDragStart}
+        className={`${classes} hover:shadow-sm ${onDragStart ? "cursor-grab active:cursor-grabbing" : ""}`}
+      >
         {contenu}
       </Link>
     );

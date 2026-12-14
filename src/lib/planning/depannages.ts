@@ -18,6 +18,7 @@ export type DepannagePlanning = {
   heures: number | null;
   numero: string;
   biId: string | null;
+  demandeId: string | null;
 };
 
 function isoDepuisFr(d: string): string {
@@ -73,6 +74,7 @@ export async function chargerDepannagesPlanning(
       })(),
       numero: b.numero,
       biId: b.id,
+      demandeId: null,
     });
   }
 
@@ -89,6 +91,7 @@ export async function chargerDepannagesPlanning(
       heures: null,
       numero: d.numero,
       biId: null,
+      demandeId: d.id,
     });
   }
   return resultat;

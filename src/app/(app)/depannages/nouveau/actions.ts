@@ -4,6 +4,7 @@ import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { notifierProfil } from "@/lib/notifications/push";
+import { prevenirTechnicien } from "@/lib/depannage/prevenir-technicien";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
 import { prochainChrono } from "@/lib/gmao/chrono";
@@ -19,23 +20,6 @@ function deuxChiffres(n: number): string {
 
 function formaterDateJour(date: Date): string {
   return `${deuxChiffres(date.getDate())}/${deuxChiffres(date.getMonth() + 1)}/${date.getFullYear()}`;
-}
-
-/// Prévient le technicien sur son téléphone qu'un dépannage lui est affecté.
-function prevenirTechnicien(
-  technicienId: string,
-  d: { numero: string; client: string; site: string; equipement: string; date: string; message: string },
-) {
-  const date = d.date ? ` · prévu le ${d.date.split("-").reverse().join("/")}` : "";
-  const ligne = [[d.client, d.site].filter(Boolean).join(" — "), d.equipement].filter(Boolean).join(" · ");
-  after(() =>
-    notifierProfil(technicienId, {
-      titre: `Nouveau dépannage N°${d.numero}`,
-      texte: [`${ligne}${date}`, d.message.slice(0, 160)].filter(Boolean).join("\n"),
-      url: "/",
-      tag: `depannage-${d.numero}`,
-    }),
-  );
 }
 
 export type EquipementDuSite = {

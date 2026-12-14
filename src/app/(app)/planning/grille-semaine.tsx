@@ -11,7 +11,7 @@ import { CreneauDetail } from "./creneau-detail";
 import { NouveauCreneauForm, type CreneauAModifier } from "./nouveau-creneau-form";
 import { FenetreDeplacement, type Deplacement } from "./deplacement-creneau";
 import { ajouterJours, formaterJourCourt, lundiDeLaSemaine } from "@/lib/planning/dates";
-import type { PosteHorsClientOption } from "./actions";
+import { deplacerDepannage, type PosteHorsClientOption } from "./actions";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import { memoriserFiltre, type Filtre } from "@/lib/planning/filtre-equipe";
 
@@ -117,6 +117,15 @@ export function GrilleSemaine({
   }
   const inputDateRef = useRef<HTMLInputElement>(null);
   const glisse = useRef<{ creneauId: string; source: string } | null>(null);
+  const glisseDepannage = useRef<{ depannage: DepannagePlanning; source: string } | null>(null);
+  const [deplacementDepannage, setDeplacementDepannage] = useState<{
+    depannage: DepannagePlanning;
+    source: string;
+    date: string;
+    cible: string;
+  } | null>(null);
+  const [envoiDepannage, setEnvoiDepannage] = useState(false);
+  const [erreurDepannage, setErreurDepannage] = useState<string | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [deplacement, setDeplacement] = useState<Deplacement | null>(null);
   const deplacementReussi = useRef(false);
@@ -140,6 +149,14 @@ export function GrilleSemaine({
 
   function deposer(date: string, technicienId: string) {
     setSurvol(null);
+    const gd = glisseDepannage.current;
+    glisseDepannage.current = null;
+    if (gd) {
+      if (gd.depannage.date === date && gd.source === technicienId) return;
+      setErreurDepannage(null);
+      setDeplacementDepannage({ depannage: gd.depannage, source: gd.source, date, cible: technicienId });
+      return;
+    }
     const g = glisse.current;
     glisse.current = null;
     if (!g) return;
@@ -395,7 +412,7 @@ export function GrilleSemaine({
                         lectureSeule
                           ? undefined
                           : (e) => {
-                              if (!glisse.current) return;
+                              if (!glisse.current && !glisseDepannage.current) return;
                               e.preventDefault();
                               if (survol !== cle) setSurvol(cle);
                             }
@@ -433,7 +450,20 @@ export function GrilleSemaine({
                       {depannagesVisibles
                         .filter((d) => d.date === jour.date && d.technicienIds.includes(t.id))
                         .map((d) => (
-                          <DepannageCarte key={d.cle} depannage={d} lienBi={!lectureSeule} />
+                          <DepannageCarte
+                            key={d.cle}
+                            depannage={d}
+                            lienBi={!lectureSeule}
+                            onDragStart={
+                              lectureSeule || d.etat !== "a_faire" || !d.demandeId
+                                ? undefined
+                                : (e) => {
+                                    glisseDepannage.current = { depannage: d, source: t.id };
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData("text/plain", d.cle);
+                                  }
+                            }
+                          />
                         ))}
                       {!lectureSeule && (
                         <button
@@ -451,6 +481,55 @@ export function GrilleSemaine({
           })}
         </div>
       </div>
+
+      {deplacementDepannage && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <h2 className="mb-3 text-base font-bold text-slate-900">
+              Dépannage {deplacementDepannage.depannage.numero} — {deplacementDepannage.depannage.client_nom}
+            </h2>
+            <p className="mb-4 text-sm text-slate-700">
+              Déplacer de <strong>{techniciens.find((x) => x.id === deplacementDepannage.source)?.name}</strong> le{" "}
+              <strong>{formaterJourCourt(deplacementDepannage.depannage.date)}</strong> vers{" "}
+              <strong>{techniciens.find((x) => x.id === deplacementDepannage.cible)?.name}</strong> le{" "}
+              <strong>{formaterJourCourt(deplacementDepannage.date)}</strong> ?
+            </p>
+            {deplacementDepannage.source !== deplacementDepannage.cible && (
+              <p className="mb-4 text-xs text-slate-500">Les deux techniciens sont prévenus sur leur téléphone.</p>
+            )}
+            {erreurDepannage && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreurDepannage}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setDeplacementDepannage(null)}
+                disabled={envoiDepannage}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Annuler
+              </button>
+              <button
+                autoFocus
+                disabled={envoiDepannage}
+                onClick={async () => {
+                  const cible = deplacementDepannage;
+                  if (!cible.depannage.demandeId) return;
+                  setEnvoiDepannage(true);
+                  const r = await deplacerDepannage(cible.depannage.demandeId, cible.date, cible.cible);
+                  setEnvoiDepannage(false);
+                  if (!r.ok) {
+                    setErreurDepannage(r.erreur);
+                    return;
+                  }
+                  setDeplacementDepannage(null);
+                  router.refresh();
+                }}
+                className="rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+              >
+                {envoiDepannage ? "Déplacement..." : "Déplacer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deplacement && (
         <FenetreDeplacement

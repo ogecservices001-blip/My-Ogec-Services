@@ -96,7 +96,7 @@ export function GrilleSemaine({
   filtreInitial?: Filtre;
 }) {
   const router = useRouter();
-  const [filtre, setFiltre] = useState<Filtre>(avecFiltres ? filtreInitial : "tous");
+  const [filtre, setFiltre] = useState<Filtre>(avecFiltres && !devisAPlanifier ? filtreInitial : "tous");
   function choisirFiltre(f: Filtre) {
     setFiltre(f);
     memoriserFiltre(f);

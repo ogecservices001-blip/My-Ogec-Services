@@ -145,17 +145,3 @@ export async function lireAccuseReception(commandeId: string, chemin: string): P
   const arTexte = [extraction.numero_ar && `N° ${extraction.numero_ar}`, extraction.date_ar && `du ${extraction.date_ar}`].filter(Boolean).join(" ");
   return { ok: true, lecture: { extraction, totalCommande, ecarts, arTexte, dateLivraisonIso: isoDepuisFr(extraction.date_livraison) } };
 }
-
-export async function appliquerLectureAr(commandeId: string, valeurs: { arFournisseur: string; dateLivraisonIso: string }): Promise<ActionResult> {
-  await requireAdmin();
-  const maj: { ar_fournisseur?: string; date_livraison_prevue?: string } = {};
-  if (valeurs.arFournisseur.trim()) maj.ar_fournisseur = valeurs.arFournisseur.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(valeurs.dateLivraisonIso)) maj.date_livraison_prevue = valeurs.dateLivraisonIso;
-  if (Object.keys(maj).length === 0) return { ok: false, erreur: "Rien à appliquer." };
-  const supabase = await createClient();
-  const { error } = await supabase.from("commandes_fournisseur").update(maj).eq("id", commandeId);
-  if (error) return { ok: false, erreur: error.message };
-  revalidatePath(`/commandes-fournisseur/${commandeId}`);
-  revalidatePath("/commandes-fournisseur");
-  return { ok: true };
-}

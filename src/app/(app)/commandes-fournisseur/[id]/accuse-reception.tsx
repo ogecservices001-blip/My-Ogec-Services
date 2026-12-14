@@ -5,16 +5,12 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, Paperclip, ScanText, Trash2, TriangleAlert } from "lucide-react";
 import {
   ajouterFichiersAr,
-  appliquerLectureAr,
   lireAccuseReception,
   supprimerFichierAr,
   urlFichierAr,
   type FichierAr,
   type LectureAr,
 } from "../ar-actions";
-
-const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
-const ETIQUETTE = "mb-1 block text-xs font-medium text-slate-600";
 
 export function AccuseReception({
   commandeId,
@@ -30,8 +26,6 @@ export function AccuseReception({
   const [lecture, setLecture] = useState<LectureAr | null>(null);
   const [lectureEnCours, setLectureEnCours] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [arTexte, setArTexte] = useState("");
-  const [dateLivraison, setDateLivraison] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
   function lire(chemin: string) {
@@ -46,8 +40,7 @@ export function AccuseReception({
         return;
       }
       setLecture(res.lecture);
-      setArTexte(res.lecture.arTexte);
-      setDateLivraison(res.lecture.dateLivraisonIso);
+      onApplique(res.lecture.arTexte, res.lecture.dateLivraisonIso);
     });
   }
 
@@ -83,20 +76,6 @@ export function AccuseReception({
       const res = await supprimerFichierAr(commandeId, chemin);
       if (!res.ok) setErreur(res.erreur);
       else router.refresh();
-    });
-  }
-
-  function appliquer() {
-    setErreur(null);
-    startTransition(async () => {
-      const res = await appliquerLectureAr(commandeId, { arFournisseur: arTexte, dateLivraisonIso: dateLivraison });
-      if (!res.ok) {
-        setErreur(res.erreur);
-        return;
-      }
-      onApplique(arTexte.trim(), dateLivraison);
-      setLecture(null);
-      router.refresh();
     });
   }
 
@@ -176,31 +155,18 @@ export function AccuseReception({
             </ul>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="ar-texte" className={ETIQUETTE}>AR fournisseur</label>
-              <input id="ar-texte" value={arTexte} onChange={(ev) => setArTexte(ev.target.value)} className={CHAMP} />
-            </div>
-            <div>
-              <label htmlFor="ar-date-livraison" className={ETIQUETTE}>Date de livraison prévue</label>
-              <input id="ar-date-livraison" type="date" value={dateLivraison} onChange={(ev) => setDateLivraison(ev.target.value)} className={CHAMP} />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              {lecture.arTexte || lecture.dateLivraisonIso
+                ? "AR fournisseur et date de livraison remplis ci-dessous : clique sur « Enregistrer le suivi » pour les garder."
+                : "Rien à reporter dans le suivi."}
+            </p>
             <button
               type="button"
               onClick={() => setLecture(null)}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
-              Ignorer
-            </button>
-            <button
-              type="button"
-              onClick={appliquer}
-              disabled={pending}
-              className="rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
-            >
-              Appliquer au suivi
+              Fermer
             </button>
           </div>
         </div>

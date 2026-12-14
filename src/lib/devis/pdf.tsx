@@ -18,11 +18,11 @@ import {
   type CoutRevient,
 } from "./pricing";
 import { pavesDuDevis } from "./paves";
+import { initialesDe } from "./numerotation";
 
 type Devis = Tables<"devis">;
 
 const NOIR = "#000000";
-const TRAIT_FIN = 0.5;
 const TRAIT_EPAIS = 1.2;
 const HAUTEUR_MIN_CORPS = 470;
 const HAUTEUR_LIGNE_TOTAL = 19;
@@ -53,13 +53,14 @@ const styles = StyleSheet.create({
   pageNumber: { position: "absolute", bottom: 14, right: 14, fontSize: 8, fontFamily: "Helvetica" },
   headerRow: { flexDirection: "row", alignItems: "flex-start" },
   headerGauche: { flex: 1, paddingLeft: 34 },
-  logo: { width: 96, height: 44, marginBottom: 8 },
-  companyName: { fontSize: 11, fontFamily: "Times-BoldItalic", marginBottom: 2 },
-  companySub: { fontSize: 9, fontFamily: "Courier-Oblique", marginTop: 1 },
+  logoBloc: { width: 190, alignItems: "center", marginBottom: 8 },
+  logo: { width: 104, height: 48 },
+  companyName: { fontSize: 11, fontFamily: "Helvetica-Bold", marginBottom: 6 },
+  companySub: { fontSize: 9.5, fontFamily: "Helvetica-Oblique", marginBottom: 4 },
   kvBox: { width: 287 },
-  kvRow: { flexDirection: "row", paddingVertical: 3 },
-  kvKey: { width: 80, fontSize: 11, fontFamily: "Times-BoldItalic" },
-  kvVal: { flex: 1, fontSize: 10, fontFamily: "Helvetica" },
+  kvRow: { flexDirection: "row", paddingVertical: 2 },
+  kvKey: { width: 92, fontSize: 12, fontFamily: "Times-BoldItalic", textDecoration: "underline" },
+  kvVal: { flex: 1, fontSize: 10, fontFamily: "Helvetica", paddingTop: 1.5 },
   titleBox: {
     marginTop: 12,
     marginBottom: 8,
@@ -75,6 +76,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     minHeight: 24,
     borderWidth: TRAIT_EPAIS,
+    borderBottomWidth: TRAIT_EPAIS * 2,
     borderColor: NOIR,
     alignItems: "stretch",
   },
@@ -87,13 +89,14 @@ const styles = StyleSheet.create({
   },
   lignesVides: { flexGrow: 1 },
   finTableau: { borderTopWidth: TRAIT_EPAIS, borderColor: NOIR },
-  tdInd: { width: 33, padding: 3, textAlign: "center", borderRightWidth: TRAIT_FIN, fontFamily: "Helvetica", fontSize: 10 },
-  tdDesignation: { flex: 1, padding: 3, borderRightWidth: TRAIT_FIN, fontFamily: "Times-Roman", fontSize: 10 },
-  tdUnite: { width: 36, padding: 3, textAlign: "center", borderRightWidth: TRAIT_FIN, fontFamily: "Helvetica", fontSize: 10 },
-  tdQte: { width: 36, padding: 3, textAlign: "right", borderRightWidth: TRAIT_FIN, fontFamily: "Helvetica", fontSize: 10 },
-  tdPu: { width: 73, padding: 3, textAlign: "right", borderRightWidth: TRAIT_FIN, fontFamily: "Helvetica", fontSize: 10 },
-  tdMontant: { width: 85, padding: 3, textAlign: "right", fontFamily: "Helvetica", fontSize: 10 },
-  thText: { fontFamily: "Times-Bold", fontSize: 10, textAlign: "center", paddingTop: 6 },
+  tdInd: { width: 33, padding: 3, textAlign: "center", borderRightWidth: TRAIT_EPAIS, fontFamily: "Helvetica", fontSize: 10 },
+  tdDesignation: { flex: 1, padding: 3, borderRightWidth: TRAIT_EPAIS, fontFamily: "Times-Roman", fontSize: 10 },
+  tdUnite: { width: 36, padding: 3, textAlign: "center", borderRightWidth: TRAIT_EPAIS, fontFamily: "Helvetica", fontSize: 10 },
+  tdQte: { width: 36, padding: 3, textAlign: "center", borderRightWidth: TRAIT_EPAIS, fontFamily: "Helvetica", fontSize: 10 },
+  tdPu: { width: 73, padding: 3, textAlign: "center", borderRightWidth: TRAIT_EPAIS, fontFamily: "Helvetica", fontSize: 10 },
+  tdMontant: { width: 85, padding: 3, textAlign: "center", fontFamily: "Helvetica", fontSize: 10 },
+  thText: { fontFamily: "Helvetica-Bold", fontSize: 10, textAlign: "center", paddingTop: 6 },
+  thDesignation: { textAlign: "left" },
   titreSection: { fontFamily: "Times-Bold" },
   piedRow: { flexDirection: "row", marginTop: 10, justifyContent: "space-between" },
   piedCol: { flex: 1 },
@@ -115,8 +118,13 @@ const styles = StyleSheet.create({
 });
 
 function eur(v: number): string {
-  const montant = v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${montant.replace(/[  ]/g, " ")} €`;
+  return `${v.toFixed(2)} €`;
+}
+
+function dateLongue(date: string): string {
+  const [j, m, a] = date.split("/").map(Number);
+  if (!j || !m || !a) return date;
+  return new Date(Date.UTC(a, m - 1, j)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 function Kv({ k, v }: { k: string; v: string }) {
@@ -173,7 +181,6 @@ function DevisDocument({
   const nomsEquipements = paves.map(equipementClient).filter(Boolean).join(", ");
   const libelleDevis = plusieursPaves ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
   const objet = [site?.site, libelleDevis].filter(Boolean).join(" - ");
-  const rangDesLignes = new Map(lignesValides.filter((l) => l.quantite.trim()).map((l, i) => [l, i + 1]));
 
   return (
     <Document>
@@ -181,19 +188,19 @@ function DevisDocument({
         <View style={styles.headerRow}>
           <View style={styles.headerGauche}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer (rendu PDF), pas une balise HTML img */}
-            {logo && <Image src={logo} style={styles.logo} />}
+            <View style={styles.logoBloc}>{logo && <Image src={logo} style={styles.logo} />}</View>
             <Text style={styles.companyName}>Omnium Genie Climatique Services</Text>
             <Text style={styles.companySub}>S.A.R.L. Ogec Services</Text>
-            <Text style={styles.companySub}>{OGEC.adresse}</Text>
-            <Text style={styles.companySub}>{OGEC.codePostalCommune}</Text>
+            <Text style={styles.companySub}>{OGEC.adresse.toUpperCase()}</Text>
+            <Text style={styles.companySub}>{OGEC.codePostalCommune.replace("-", " ").toUpperCase()}</Text>
             <Text style={styles.companySub}>Tel : 02 62 26 00 86</Text>
           </View>
           <View style={styles.kvBox}>
             <Kv k="Devis N°" v={devis.numero || "(brouillon)"} />
-            <Kv k="Date" v={devis.date_devis} />
+            <Kv k="Date" v={dateLongue(devis.date_devis)} />
             <Kv k="Clients" v={site?.nom ?? ""} />
             <Kv k="Sites" v={site?.site ?? ""} />
-            <Kv k="Rédacteur" v={devis.redacteur} />
+            <Kv k="Rédacteur" v={initialesDe(devis.redacteur)} />
             <Kv k="Objet" v={libelleDevis} />
           </View>
         </View>
@@ -206,7 +213,7 @@ function DevisDocument({
 
         <View style={styles.tableHeaderRow}>
           <Text style={[styles.tdInd, styles.thText]}>Ind.</Text>
-          <Text style={[styles.tdDesignation, styles.thText]}>Désignation</Text>
+          <Text style={[styles.tdDesignation, styles.thText, styles.thDesignation]}>Désignation</Text>
           <Text style={[styles.tdUnite, styles.thText]}>Unité</Text>
           <Text style={[styles.tdQte, styles.thText]}>Qté</Text>
           <Text style={[styles.tdPu, styles.thText]}>Prix U. H.T</Text>
@@ -224,11 +231,11 @@ function DevisDocument({
                 const montant = montantDe(l);
                 return (
                   <View key={i} style={styles.tableRow} wrap={false}>
-                    <Text style={styles.tdInd}>{estTitre ? "" : rangDesLignes.get(l)}</Text>
+                    <Text style={styles.tdInd} />
                     <Text style={estTitre ? [styles.tdDesignation, styles.titreSection] : styles.tdDesignation}>
                       {l.designation}
                     </Text>
-                    <Text style={styles.tdUnite}>{estTitre ? "" : l.unite}</Text>
+                    <Text style={styles.tdUnite}>{estTitre ? "" : l.unite === "U" ? "u" : l.unite}</Text>
                     <Text style={styles.tdQte}>{l.quantite}</Text>
                     <Text style={styles.tdPu}>{pu !== null ? eur(pu) : ""}</Text>
                     <Text style={styles.tdMontant}>{montant !== null ? eur(montant) : ""}</Text>

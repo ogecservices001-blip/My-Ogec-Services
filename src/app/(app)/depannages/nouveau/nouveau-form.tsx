@@ -24,6 +24,7 @@ type Site = {
 };
 
 const AUTRE_EMAIL = "autre";
+type AutreEquipement = { cle: string; equipementId: string; groupe: string; motif: string };
 type Technicien = { id: string; name: string; portable: string };
 
 export type DepannageInitial = {
@@ -125,10 +126,15 @@ export function NouveauDepannageForm({
   // liste d'équipements et se remplit au choix d'un équipement, comme
   // sur Nouveau devis. Le Groupe n'est qu'un filtre, jamais enregistré.
   const [equipementId, setEquipementId] = useState(initial?.equipementId ?? "");
-  const [supplementaires, setSupplementaires] = useState<string[]>(initial?.equipementsSupplementaires ?? []);
-  const [motifs, setMotifs] = useState<Record<string, string>>(() =>
-    Object.fromEntries((initial?.equipementsSupplementaires ?? []).map((id, i) => [id, initial?.motifsSupplementaires?.[i] ?? ""])),
+  const [autres, setAutres] = useState<AutreEquipement[]>(() =>
+    (initial?.equipementsSupplementaires ?? []).map((id, i) => ({
+      cle: id,
+      equipementId: id,
+      groupe: "",
+      motif: initial?.motifsSupplementaires?.[i] ?? "",
+    })),
   );
+  const autresChoisis = autres.filter((a) => a.equipementId);
   const [lieuPanne, setLieuPanne] = useState(initial?.lieuPanne ?? "");
   const [groupeFiltre, setGroupeFiltre] = useState("");
   const dernierLieuAutoRempli = useRef("");
@@ -149,19 +155,32 @@ export function NouveauDepannageForm({
         (!lieuPanne.trim() || eq.localisation.toLowerCase().includes(lieuPanne.trim().toLowerCase()))),
   );
 
-  const [groupeAjout, setGroupeAjout] = useState<string | null>(null);
-  const groupeAjoutEffectif = groupeAjout ?? groupeFiltre;
-  const autresProposables = equipements.filter(
-    (eq) => eq.id !== equipementId && !supplementaires.includes(eq.id) && (!groupeAjoutEffectif || eq.groupe === groupeAjoutEffectif),
-  );
+  function majAutre(cle: string, champs: Partial<AutreEquipement>) {
+    setAutres((liste) => liste.map((a) => (a.cle === cle ? { ...a, ...champs } : a)));
+  }
 
-  function ajouterSupplementaire(id: string) {
-    if (!id || id === equipementId) return;
-    setSupplementaires((liste) => (liste.includes(id) ? liste : [...liste, id]));
+  function ajouterAutre() {
+    setAutres((liste) => [...liste, { cle: `nouveau-${Date.now()}`, equipementId: "", groupe: groupeFiltre, motif: "" }]);
+  }
+
+  function optionsAutre(a: AutreEquipement) {
+    return equipements
+      .filter(
+        (eq) =>
+          eq.id === a.equipementId ||
+          ((!a.groupe || eq.groupe === a.groupe) &&
+            eq.id !== equipementId &&
+            !autres.some((o) => o.cle !== a.cle && o.equipementId === eq.id)),
+      )
+      .map((eq) => ({
+        valeur: eq.id,
+        label: eq.nom,
+        detail: [eq.numero_equipement, eq.localisation].filter(Boolean).join(" — ") || undefined,
+      }));
   }
 
   function changerEquipement(id: string) {
-    setSupplementaires((liste) => liste.filter((x) => x !== id));
+    setAutres((liste) => liste.map((a) => (a.equipementId === id ? { ...a, equipementId: "" } : a)));
     setEquipementId(id);
     const localisation = equipements.find((eq) => eq.id === id)?.localisation ?? "";
     if (localisation) setLieuPanne(localisation);
@@ -211,8 +230,7 @@ export function NouveauDepannageForm({
     if (id !== siteId) setCopies([]);
     setSiteId(id);
     setEquipementId("");
-    setSupplementaires([]);
-    setGroupeAjout(null);
+    setAutres([]);
     setGroupeFiltre("");
     setLieuPanne("");
     dernierLieuAutoRempli.current = "";
@@ -229,7 +247,10 @@ export function NouveauDepannageForm({
         ? ["Choisis le client", "depannage-client"]
         : !siteId
           ? ["Choisis le site", "depannage-site"]
-          : null;
+          : (() => {
+              const n = autres.findIndex((a) => !a.equipementId);
+              return n >= 0 ? [`Choisis l'équipement ${n + 2} (ou retire ce bloc)`, `depannage-equipement-${n + 2}`] : null;
+            })();
     if (!manque) return;
     e.preventDefault();
     signaler(manque[0], manque[1]);
@@ -344,96 +365,103 @@ export function NouveauDepannageForm({
             </div>
           </div>
 
-          {(equipementId || supplementaires.length > 0) && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-              <input type="hidden" name="equipements_supplementaires" value={supplementaires.join(",")} />
-              <input type="hidden" name="motifs_supplementaires" value={JSON.stringify(supplementaires.map((id) => motifs[id] ?? ""))} />
-              <p className="mb-2 text-xs font-medium text-slate-600">Autres équipements concernés</p>
-              {supplementaires.length > 0 && (
-                <div className="mb-3 space-y-2">
-                  {supplementaires.map((id) => {
-                    const eq = equipements.find((e) => e.id === id);
-                    return (
-                      <div key={id} className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <p className="min-w-0 truncate text-sm font-semibold text-slate-800">
-                            {eq?.nom ?? "Équipement"}
-                            {eq?.localisation && <span className="ml-2 text-xs font-normal text-slate-400">{eq.localisation}</span>}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setSupplementaires((liste) => liste.filter((x) => x !== id))}
-                            aria-label={`Retirer ${eq?.nom ?? "l'équipement"}`}
-                            className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                        <textarea
-                          rows={2}
-                          value={motifs[id] ?? ""}
-                          onChange={(e) => setMotifs((m) => ({ ...m, [id]: e.target.value }))}
-                          placeholder="Motif pour cet équipement (vide = même motif que l'appel)"
-                          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                        />
-                      </div>
-                    );
-                  })}
+          <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <h2 className="text-sm font-bold text-slate-900">
+              Détails de la demande
+              {autres.length > 0 && ` — ${equipements.find((e) => e.id === equipementId)?.nom ?? "équipement 1"}`}
+            </h2>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">Motif de l&apos;appel</label>
+              <textarea
+                name="message"
+                rows={3}
+                required
+                defaultValue={initial?.message}
+                placeholder="Décris la panne rencontrée"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+              />
+            </div>
+          </div>
+
+          <input type="hidden" name="equipements_supplementaires" value={autresChoisis.map((a) => a.equipementId).join(",")} />
+          <input type="hidden" name="motifs_supplementaires" value={JSON.stringify(autresChoisis.map((a) => a.motif))} />
+          {autres.map((a, n) => {
+            const nom = equipements.find((e) => e.id === a.equipementId)?.nom;
+            return (
+              <div key={a.cle} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-slate-900">Équipement {n + 2}</p>
+                  <button
+                    type="button"
+                    onClick={() => setAutres((liste) => liste.filter((x) => x.cle !== a.cle))}
+                    aria-label={`Retirer l'équipement ${n + 2}`}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X className="h-4 w-4" /> Retirer
+                  </button>
                 </div>
-              )}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <select
-                  value={groupeAjoutEffectif}
-                  onChange={(e) => setGroupeAjout(e.target.value)}
-                  disabled={groupesExistants.length === 0}
-                  aria-label="Groupe de l'équipement à ajouter"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 disabled:bg-slate-50 sm:w-56"
-                >
-                  <option value="">Groupe : tous</option>
-                  {groupesExistants.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-                <Plus className="hidden h-4 w-4 shrink-0 text-brand-green sm:block" strokeWidth={2.5} />
-                <div className="min-w-0 flex-1">
-                  <ListeRecherche
-                    key={supplementaires.join(",")}
-                    id="depannage-equipement-supplementaire"
-                    valeur=""
-                    onChange={ajouterSupplementaire}
-                    disabled={chargementEquipements || autresProposables.length === 0}
-                    placeholder={autresProposables.length === 0 ? groupeAjoutEffectif ? "Aucun autre équipement dans ce groupe" : "Aucun autre équipement" : "Ajouter un équipement"}
-                    vide="Aucun équipement trouvé"
-                    options={autresProposables.map((eq) => ({
-                      valeur: eq.id,
-                      label: eq.nom,
-                      detail: [eq.numero_equipement, eq.localisation].filter(Boolean).join(" — ") || undefined,
-                    }))}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">Groupe</label>
+                    <select
+                      value={a.groupe}
+                      onChange={(e) => majAutre(a.cle, { groupe: e.target.value, equipementId: "" })}
+                      disabled={groupesExistants.length === 0}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 disabled:bg-slate-50"
+                    >
+                      <option value="">— tous —</option>
+                      {groupesExistants.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-slate-600">Équipement concerné *</label>
+                    <ListeRecherche
+                      id={`depannage-equipement-${n + 2}`}
+                      valeur={a.equipementId}
+                      onChange={(id) => majAutre(a.cle, { equipementId: id })}
+                      disabled={chargementEquipements}
+                      placeholder={chargementEquipements ? "Chargement..." : "Tape pour chercher"}
+                      vide="Aucun équipement trouvé"
+                      options={optionsAutre(a)}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <h3 className="mb-2 text-sm font-bold text-slate-900">
+                    Détails de la demande{nom ? ` — ${nom}` : ""}
+                  </h3>
+                  <label className="mb-1 block text-xs font-medium text-slate-600">Motif de l&apos;appel</label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={a.motif}
+                    onChange={(e) => majAutre(a.cle, { motif: e.target.value })}
+                    placeholder="Décris la panne de cet équipement"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
                   />
                 </div>
               </div>
-            </div>
+            );
+          })}
+
+          {siteId && (
+            <button
+              type="button"
+              onClick={ajouterAutre}
+              disabled={chargementEquipements || equipements.length < 2}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-green px-3 py-2 text-sm font-semibold text-brand-green-dark hover:bg-brand-green/5 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.5} /> Ajouter un autre équipement
+            </button>
           )}
         </div>
 
         <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-          <h2 className="text-sm font-bold text-slate-900">Détails de la demande</h2>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
-              Motif de l&apos;appel
-              {supplementaires.length > 0 && equipementId && ` (${equipements.find((e) => e.id === equipementId)?.nom ?? "1er équipement"})`}
-            </label>
-            <textarea
-              name="message"
-              rows={3}
-              required
-              defaultValue={initial?.message}
-              placeholder="Décris la panne rencontrée"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-            />
-          </div>
+          <h2 className="text-sm font-bold text-slate-900">Contact</h2>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">N° Demande Client</label>
             <input

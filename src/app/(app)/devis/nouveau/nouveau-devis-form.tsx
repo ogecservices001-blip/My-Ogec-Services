@@ -5,7 +5,7 @@ import { ChoixClientSite } from "@/components/choix-client-site";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BookmarkPlus, ListTree, Lock, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, ListTree, Lock, Plus, Trash2, X } from "lucide-react";
 import { apercuDevis, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
 import {
   ligneDevisVide,
@@ -764,6 +764,22 @@ function BlocPave({
     setLibres(new Set());
   }
 
+  function deplacerLigne(i: number, sens: -1 | 1) {
+    const j = i + sens;
+    if (j < 0 || j >= lignes.length) return;
+    const copie = [...lignes];
+    [copie[i], copie[j]] = [copie[j], copie[i]];
+    onChange({ lignes: copie });
+    setCascadeOuverte(null);
+    setLibres((prev) => new Set([...prev].map((k) => (k === i ? j : k === j ? i : k))));
+  }
+
+  function insererLigneApres(i: number) {
+    onChange({ lignes: [...lignes.slice(0, i + 1), ligneDevisVide(), ...lignes.slice(i + 1)] });
+    setCascadeOuverte(null);
+    setLibres((prev) => new Set([...prev].map((k) => (k > i ? k + 1 : k))));
+  }
+
   const ligneAAjouter = ajoutReferentiel !== null ? lignes[ajoutReferentiel] : null;
   const famillesConnues = [...new Set(articles.map((a) => a.famille).filter(Boolean))];
 
@@ -953,14 +969,44 @@ function BlocPave({
                 )}
                 <p className="truncate text-right text-sm text-slate-600">{pu !== null ? eur(pu) : ""}</p>
                 <p className="truncate text-right text-sm font-medium text-slate-900">{montant !== null ? eur(montant) : ""}</p>
-                <button
-                  type="button"
-                  onClick={() => retirerLigne(i)}
-                  disabled={lignes.length === 1}
-                  className="text-red-500 transition hover:text-red-700 disabled:opacity-30"
-                >
-                  <Trash2 className="h-4 w-4" strokeWidth={2} />
-                </button>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => deplacerLigne(i, -1)}
+                    disabled={i === 0}
+                    title="Monter la ligne"
+                    className="rounded p-0.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-25"
+                  >
+                    <ArrowUp className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deplacerLigne(i, 1)}
+                    disabled={i === lignes.length - 1}
+                    title="Descendre la ligne"
+                    className="rounded p-0.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-25"
+                  >
+                    <ArrowDown className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insererLigneApres(i)}
+                    disabled={lignes.length >= MAX_LIGNES}
+                    title="Insérer une ligne en dessous"
+                    className="rounded p-0.5 text-brand-green transition hover:bg-green-50 hover:text-brand-green-dark disabled:opacity-25"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.5} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => retirerLigne(i)}
+                    disabled={lignes.length === 1}
+                    title="Supprimer la ligne"
+                    className="rounded p-0.5 text-red-500 transition hover:text-red-700 disabled:opacity-30"
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                </div>
               </div>
               {cascadeOuverte === i && !l.articleId && (
                 <ChoixArticleCascade

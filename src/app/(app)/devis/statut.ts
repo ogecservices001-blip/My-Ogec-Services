@@ -51,7 +51,7 @@ export const LABEL_STATUT_DEVIS: Record<StatutDevis, string> = {
 
 export const TEINTE_STATUT_DEVIS: Record<StatutDevis, string> = {
   en_cours: "bg-amber-100 text-amber-700",
-  attente: "bg-slate-100 text-slate-500",
+  attente: "bg-orange-100 text-orange-700",
   envoye: "bg-sky-100 text-sky-700",
   perdu: "bg-rose-100 text-rose-700",
   commande: "bg-green-100 text-brand-green-dark",

@@ -567,6 +567,11 @@ function VueLectureSeule({
           <p className="text-sm text-slate-700">{bon.obs_client}</p>
         </Section>
       )}
+      {bon.obs_bureau && (
+        <Section titre="Observation du bureau (OGEC Services)">
+          <p className="text-sm text-slate-700">{bon.obs_bureau}</p>
+        </Section>
+      )}
     </>
   );
 }
@@ -875,6 +880,7 @@ function VueCorrection({
     });
   });
   const [noteInterne, setNoteInterne] = useState(bon.note_interne);
+  const [obsBureau, setObsBureau] = useState(bon.obs_bureau);
   const [email, setEmail] = useState(bon.email);
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -982,6 +988,7 @@ function VueCorrection({
       nombre_deplacements: nombreDeplacements,
       compte_rendu: interventions[0]?.compte_rendu ?? "",
       obs_tech: obsTech,
+      obs_bureau: obsBureau,
       note_interne: noteInterne,
       email,
       prestas: (interventions[0]?.prestas ?? []).filter((p) => p.designation.trim()),
@@ -1356,6 +1363,15 @@ function VueCorrection({
           <textarea
             value={obsTech}
             onChange={(e) => setObsTech(e.target.value)}
+            rows={2}
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-600"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-600">Observation du bureau (imprimée sur le BI « OGEC Services : »)</label>
+          <textarea
+            value={obsBureau}
+            onChange={(e) => setObsBureau(e.target.value)}
             rows={2}
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-600"
           />

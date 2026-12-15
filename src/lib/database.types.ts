@@ -317,6 +317,7 @@ export type Database = {
           numero_provisoire: boolean
           obs_client: string
           obs_tech: string
+          obs_bureau: string
           pdf_storage_path: string
           photos: NonNullable<Json>
           pole: string
@@ -396,6 +397,7 @@ export type Database = {
           numero_provisoire?: boolean
           obs_client?: string
           obs_tech?: string
+          obs_bureau?: string
           pdf_storage_path?: string
           photos?: NonNullable<Json>
           pole?: string
@@ -474,6 +476,7 @@ export type Database = {
           numero_provisoire?: boolean
           obs_client?: string
           obs_tech?: string
+          obs_bureau?: string
           pdf_storage_path?: string
           photos?: NonNullable<Json>
           pole?: string

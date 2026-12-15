@@ -40,6 +40,7 @@ export type CorrectionInput = {
   nombre_deplacements: number;
   compte_rendu: string;
   obs_tech: string;
+  obs_bureau: string;
   note_interne: string;
   email: string;
   prestas: Presta[];
@@ -461,6 +462,7 @@ function preparerCorrection(original: Bon, input: CorrectionInput, classement: s
     nombre_deplacements: input.nombre_deplacements,
     compte_rendu: input.compte_rendu,
     obs_tech: input.obs_tech,
+    obs_bureau: input.obs_bureau.trim(),
     note_interne: input.note_interne,
     email: input.email,
     prestas: input.prestas,

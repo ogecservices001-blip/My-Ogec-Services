@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     sig_tech: "",
     sig_client: "",
     date_signature: "",
+    obs_bureau: "",
   });
   return new NextResponse(new Uint8Array(pdfBytes), {
     headers: {

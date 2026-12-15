@@ -43,6 +43,7 @@ export type BonPdf = Pick<
   | "interventions_supplementaires"
   | "obs_tech"
   | "obs_client"
+  | "obs_bureau"
   | "sig_tech"
   | "sig_client"
   | "signataire"
@@ -368,11 +369,12 @@ function BiDocument({
           </View>
         )}
 
-        {(bon.obs_tech || bon.obs_client) && (
+        {(bon.obs_tech || bon.obs_client || bon.obs_bureau) && (
           <View style={styles.bloc}>
             <Section titre="OBSERVATIONS" />
             {bon.obs_tech && <Kv k="Technicien" v={bon.obs_tech} />}
             {bon.obs_client && <Kv k="Client" v={bon.obs_client} />}
+            {bon.obs_bureau && <Kv k="OGEC Services" v={bon.obs_bureau} />}
           </View>
         )}
 

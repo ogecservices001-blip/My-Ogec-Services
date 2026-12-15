@@ -111,7 +111,7 @@ export function MaSemaine({
                 ) : (
                   duJour.map((c) => (
                     <div key={c.id} className="space-y-1.5">
-                      <CreneauCarte creneau={c} lien={lienCreneauTechnicien(c)} />
+                      <CreneauCarte creneau={c} lien={lienCreneauTechnicien(c)} masquerHeures={!!c.devis_id} />
                       {c.site_id && <BoutonBi creneau={c} etat={etats[c.id]} />}
                       {c.devis_id && (
                         <Link

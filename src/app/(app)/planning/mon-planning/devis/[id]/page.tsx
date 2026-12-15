@@ -29,7 +29,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
   const { data: devis } = await supabase
     .from("devis")
     .select(
-      "id, numero, site_id, nature, libelle, localisation, paves, lignes, equipement_id, equipements_supplementaires, heures_prevues, date_commande_client, reference_client, date_mise_a_disposition_fourniture",
+      "id, numero, site_id, nature, libelle, localisation, paves, lignes, equipement_id, equipements_supplementaires, date_commande_client, reference_client, date_mise_a_disposition_fourniture",
     )
     .eq("id", id)
     .single();
@@ -65,7 +65,6 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
     ["Nature", labelNatureDevis(devis.nature)],
     ["Objet", devis.libelle],
     ["Localisation", devis.localisation],
-    ["Heures prévues", devis.heures_prevues ? `${(Math.round(Number(devis.heures_prevues) * 10) / 10).toLocaleString("fr-FR")} h` : ""],
     ["Commande client", [devis.date_commande_client && `le ${formaterDate(devis.date_commande_client)}`, devis.reference_client].filter(Boolean).join(" — ")],
     ["Mise à disposition fourniture", formaterDate(devis.date_mise_a_disposition_fourniture)],
   ];

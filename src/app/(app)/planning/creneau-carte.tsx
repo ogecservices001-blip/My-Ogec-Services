@@ -39,6 +39,7 @@ export function CreneauCarte({
   onClick,
   onDragStart,
   lien,
+  masquerHeures = false,
 }: {
   creneau: CreneauAffiche;
   cliquable?: boolean;
@@ -46,6 +47,7 @@ export function CreneauCarte({
   onDragStart?: (e: React.DragEvent) => void;
   /// Écran ouvert en touchant la carte (planning du technicien).
   lien?: { href: string; libelle: string };
+  masquerHeures?: boolean;
 }) {
   const estHorsClient = !!creneau.poste_hors_client_id;
   const titre = `${creneau.client_nom} — ${creneau.site}`;
@@ -63,11 +65,14 @@ export function CreneauCarte({
           Visite {[{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])].map((s) => `${s.numero}/${s.total}`).join(" + ")}
         </p>
       )}
-      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-        <Clock className="h-3 w-3" strokeWidth={2} />
-        {creneau.heure_debut ? `${creneau.heure_debut} — ` : ""}
-        {creneau.heures_prevues}h
-      </p>
+      {(creneau.heure_debut || !masquerHeures) && (
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+          <Clock className="h-3 w-3" strokeWidth={2} />
+          {creneau.heure_debut ? creneau.heure_debut.slice(0, 5) : ""}
+          {creneau.heure_debut && !masquerHeures ? " — " : ""}
+          {masquerHeures ? "" : `${creneau.heures_prevues}h`}
+        </p>
+      )}
       {creneau.techniciens && creneau.techniciens.length > 0 && (
         <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
           <Users className="h-3 w-3" strokeWidth={2} />

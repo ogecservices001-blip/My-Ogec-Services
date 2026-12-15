@@ -69,7 +69,7 @@ export function CreneauDetail({
           <p className="flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" strokeWidth={2} />
             {creneau.date.split("-").reverse().join("/")}
-            {creneau.heure_debut ? ` — ${creneau.heure_debut}` : ""} — {creneau.heures_prevues}h
+            {creneau.heure_debut ? ` — ${creneau.heure_debut.slice(0, 5)}` : ""} — {creneau.heures_prevues}h
           </p>
           {creneau.techniciens && creneau.techniciens.length > 0 && (
             <p className="flex items-center gap-1.5">

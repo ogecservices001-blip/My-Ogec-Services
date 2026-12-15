@@ -210,9 +210,9 @@ export async function calculerPointage(
       const s = c.site_id ? siteParId.get(c.site_id) : undefined;
       const cle = c.site_id ? cleIntervention(c) : "";
       const reel = cle ? reelParGroupe.get(cle) : undefined;
-      let heures = Number(c.heures_prevues);
+      let heures = c.devis_id ? 0 : Number(c.heures_prevues);
       let source: Brute["source"] = "planning";
-      let libelleSource = "Planning";
+      let libelleSource = c.devis_id ? "Devis — en attente du BI" : "Planning";
       if (reel && (reel.techs.size === 0 || reel.techs.has(t.technicien_id))) {
         const prevu = prevuParGroupeTech.get(`${cle}|${t.technicien_id}`) ?? 0;
         heures = prevu > 0 ? (reel.parTech * Number(c.heures_prevues)) / prevu : reel.parTech;

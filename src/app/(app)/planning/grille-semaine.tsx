@@ -343,7 +343,7 @@ export function GrilleSemaine({
           const couleur = couleurDe(t);
           const creneauxJour = creneauxDuJourEtTechnicien(jourMobile, t.id);
           const depannagesJour = depannagesVisibles.filter((d) => d.date === jourMobile && d.technicienIds.includes(t.id));
-          const heures = creneauxJour.reduce((total, c) => total + c.heures_prevues, 0);
+          const heures = creneauxJour.reduce((total, c) => total + (lectureSeule && c.devis_id ? 0 : c.heures_prevues), 0);
           const vide = creneauxJour.length === 0 && depannagesJour.length === 0;
           return (
             <div key={t.id} className="rounded-xl bg-white p-2 shadow-sm">
@@ -364,11 +364,11 @@ export function GrilleSemaine({
               </div>
               {!vide && (
                 <div className="mt-2 space-y-1.5">
-                  {creneauxJour.map((c) => (
-                    <CreneauCarte key={c.id} creneau={c} cliquable={!lectureSeule} onClick={() => setDetail(c)} />
-                  ))}
                   {depannagesJour.map((d) => (
                     <DepannageCarte key={d.cle} depannage={d} lienBi={!lectureSeule} />
+                  ))}
+                  {creneauxJour.map((c) => (
+                    <CreneauCarte key={c.id} creneau={c} cliquable={!lectureSeule} onClick={() => setDetail(c)} masquerHeures={lectureSeule && !!c.devis_id} />
                   ))}
                 </div>
               )}
@@ -430,23 +430,6 @@ export function GrilleSemaine({
                         survol === cle ? "border-brand-green bg-brand-green/10" : "border-slate-200 bg-white/60"
                       }`}
                     >
-                      {creneauxCellule.map((c) => (
-                        <CreneauCarte
-                          key={c.id}
-                          creneau={c}
-                          cliquable={!lectureSeule}
-                          onClick={() => setDetail(c)}
-                          onDragStart={
-                            lectureSeule || (c.bi && c.bi.statut !== "brouillon")
-                              ? undefined
-                              : (e) => {
-                                  glisse.current = { creneauId: c.id, source: t.id };
-                                  e.dataTransfer.effectAllowed = "move";
-                                  e.dataTransfer.setData("text/plain", c.id);
-                                }
-                          }
-                        />
-                      ))}
                       {depannagesVisibles
                         .filter((d) => d.date === jour.date && d.technicienIds.includes(t.id))
                         .map((d) => (
@@ -465,6 +448,24 @@ export function GrilleSemaine({
                             }
                           />
                         ))}
+                      {creneauxCellule.map((c) => (
+                        <CreneauCarte
+                          key={c.id}
+                          creneau={c}
+                          cliquable={!lectureSeule}
+                          onClick={() => setDetail(c)}
+                          masquerHeures={lectureSeule && !!c.devis_id}
+                          onDragStart={
+                            lectureSeule || (c.bi && c.bi.statut !== "brouillon")
+                              ? undefined
+                              : (e) => {
+                                  glisse.current = { creneauId: c.id, source: t.id };
+                                  e.dataTransfer.effectAllowed = "move";
+                                  e.dataTransfer.setData("text/plain", c.id);
+                                }
+                          }
+                        />
+                      ))}
                       {!lectureSeule && (
                         <button
                           onClick={() => setFormulaire({ date: jour.date, technicienId: t.id })}

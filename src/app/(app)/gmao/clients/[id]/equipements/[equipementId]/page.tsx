@@ -125,7 +125,7 @@ export default async function VisualiserEquipementPage({
         {isAdmin && (
           <Link
             href={`/gmao/clients/${id}/equipements/${equipementId}/modifier`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
           >
             Modifier
           </Link>
@@ -140,7 +140,7 @@ export default async function VisualiserEquipementPage({
         )}
         <Link
           href={`/gmao/clients/${id}/equipements/${equipementId}/releves`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100"
         >
           <Clock className="h-4 w-4" strokeWidth={2.25} />
           Historique des visites

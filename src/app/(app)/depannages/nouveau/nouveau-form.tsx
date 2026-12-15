@@ -24,7 +24,7 @@ type Site = {
 };
 
 const AUTRE_EMAIL = "autre";
-type AutreEquipement = { cle: string; equipementId: string; groupe: string; motif: string };
+type AutreEquipement = { cle: string; equipementId: string; groupe: string; localisation: string; motif: string };
 type Technicien = { id: string; name: string; portable: string };
 
 export type DepannageInitial = {
@@ -131,6 +131,7 @@ export function NouveauDepannageForm({
       cle: id,
       equipementId: id,
       groupe: "",
+      localisation: "",
       motif: initial?.motifsSupplementaires?.[i] ?? "",
     })),
   );
@@ -160,7 +161,7 @@ export function NouveauDepannageForm({
   }
 
   function ajouterAutre() {
-    setAutres((liste) => [...liste, { cle: `nouveau-${Date.now()}`, equipementId: "", groupe: groupeFiltre, motif: "" }]);
+    setAutres((liste) => [...liste, { cle: `nouveau-${Date.now()}`, equipementId: "", groupe: groupeFiltre, localisation: "", motif: "" }]);
   }
 
   function optionsAutre(a: AutreEquipement) {
@@ -169,6 +170,7 @@ export function NouveauDepannageForm({
         (eq) =>
           eq.id === a.equipementId ||
           ((!a.groupe || eq.groupe === a.groupe) &&
+            (!a.localisation.trim() || eq.localisation.toLowerCase().includes(a.localisation.trim().toLowerCase())) &&
             eq.id !== equipementId &&
             !autres.some((o) => o.cle !== a.cle && o.equipementId === eq.id)),
       )
@@ -177,6 +179,17 @@ export function NouveauDepannageForm({
         label: eq.nom,
         detail: [eq.numero_equipement, eq.localisation].filter(Boolean).join(" — ") || undefined,
       }));
+  }
+
+  function localisationsAutre(a: AutreEquipement) {
+    return [...new Set(equipements.filter((eq) => !a.groupe || eq.groupe === a.groupe).map((eq) => eq.localisation).filter(Boolean))].sort((x, y) =>
+      x.localeCompare(y, "fr"),
+    );
+  }
+
+  function choisirEquipementAutre(a: AutreEquipement, id: string) {
+    const localisation = equipements.find((eq) => eq.id === id)?.localisation ?? "";
+    majAutre(a.cle, { equipementId: id, ...(localisation ? { localisation } : {}) });
   }
 
   function changerEquipement(id: string) {
@@ -200,6 +213,9 @@ export function NouveauDepannageForm({
     startChargementEquipements(async () => {
       const data = await chargerEquipementsDuSite(siteId);
       setEquipementsChargees(data);
+      setAutres((liste) =>
+        liste.map((a) => (a.localisation || !a.equipementId ? a : { ...a, localisation: data.find((eq) => eq.id === a.equipementId)?.localisation ?? "" })),
+      );
       // Dépannage rouvert avec un équipement : son groupe et sa localisation
       // sont repris (le groupe n'est qu'un filtre, jamais enregistré).
       const choisi = initial?.equipementId ? data.find((eq) => eq.id === initial.equipementId) : undefined;
@@ -417,12 +433,30 @@ export function NouveauDepannageForm({
                       ))}
                     </select>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">Localisation</label>
+                    <input
+                      autoComplete="off"
+                      value={a.localisation}
+                      onChange={(e) => majAutre(a.cle, { localisation: e.target.value })}
+                      placeholder="Ex : Bureau 43"
+                      list={`localisations-depannage-${a.cle}`}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+                    />
+                    {localisationsAutre(a).length > 0 && (
+                      <datalist id={`localisations-depannage-${a.cle}`}>
+                        {localisationsAutre(a).map((l) => (
+                          <option key={l} value={l} />
+                        ))}
+                      </datalist>
+                    )}
+                  </div>
+                  <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">Équipement concerné *</label>
                     <ListeRecherche
                       id={`depannage-equipement-${n + 2}`}
                       valeur={a.equipementId}
-                      onChange={(id) => majAutre(a.cle, { equipementId: id })}
+                      onChange={(id) => choisirEquipementAutre(a, id)}
                       disabled={chargementEquipements}
                       placeholder={chargementEquipements ? "Chargement..." : "Tape pour chercher"}
                       vide="Aucun équipement trouvé"

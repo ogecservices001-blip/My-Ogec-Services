@@ -374,7 +374,7 @@ function BiDocument({
             <Section titre="OBSERVATIONS" />
             {bon.obs_tech && <Kv k="Technicien" v={bon.obs_tech} />}
             {bon.obs_client && <Kv k="Client" v={bon.obs_client} />}
-            {bon.obs_bureau && <Kv k="OGEC Services" v={bon.obs_bureau} />}
+            {bon.obs_bureau && <Kv k="OGEC Services" v={bon.obs_bureau} accent />}
           </View>
         )}
 

@@ -569,7 +569,7 @@ function VueLectureSeule({
       )}
       {bon.obs_bureau && (
         <Section titre="Observation du bureau (OGEC Services)">
-          <p className="text-sm text-slate-700">{bon.obs_bureau}</p>
+          <p className="text-sm font-semibold text-blue-800">{bon.obs_bureau}</p>
         </Section>
       )}
     </>

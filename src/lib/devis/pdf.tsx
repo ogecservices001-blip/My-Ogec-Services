@@ -3,7 +3,7 @@ import { libelleValidite } from "@/lib/devis/suivi-commercial";
 import { delaiAppro } from "./constants";
 import path from "path";
 import { Document, Page, View, Text, Image, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { Tables } from "@/lib/types";
 import { OGEC, ATTESTATION_CAPACITE } from "../commandes-fournisseur/constants";
 import {
@@ -51,7 +51,6 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontFamily: "Helvetica",
   },
-  pageNumber: { position: "absolute", bottom: 14, right: 14, fontSize: 8, fontFamily: "Helvetica" },
   headerRow: { flexDirection: "row", alignItems: "flex-start" },
   headerGauche: { flex: 1, paddingLeft: 34 },
   logoBloc: { width: 190, alignItems: "center", marginBottom: 8 },
@@ -140,11 +139,11 @@ function Kv({ k, v }: { k: string; v: string }) {
   );
 }
 
-function LigneTexte({ texte, montant, droite, gras }: { texte: string; montant?: string; droite?: boolean; gras?: boolean }) {
+function LigneTexte({ texte, montant, droite, gras, chapitre }: { texte: string; montant?: string; droite?: boolean; gras?: boolean; chapitre?: boolean }) {
   return (
     <View style={styles.tableRow} wrap={false}>
       <Text style={styles.tdInd} />
-      <Text style={[styles.tdDesignation, ...(gras ? [styles.titreSection] : []), ...(droite ? [{ textAlign: "right" as const }] : [])]}>
+      <Text style={[styles.tdDesignation, ...(gras ? [styles.titreSection] : []), ...(droite ? [{ textAlign: "right" as const }] : []), ...(chapitre ? [{ fontSize: 8.5 }] : [])]}>
         {texte}
       </Text>
       <Text style={styles.tdUnite} />
@@ -242,7 +241,7 @@ function DevisDocument({
           {paves.map((pave, p) => (
             <View key={p}>
               {titreChapitre(pave) ? (
-                <LigneTexte texte={`${p + 1} – ${titreChapitre(pave).toUpperCase()}`} gras />
+                <LigneTexte texte={`${p + 1} – ${titreChapitre(pave).toUpperCase()}`} gras chapitre />
               ) : (
                 plusieursPaves && <LigneTexte texte={[equipementClient(pave), pave.libelle].filter(Boolean).join(" — ")} gras />
               )}
@@ -343,11 +342,6 @@ function DevisDocument({
         <Text style={styles.footerSociete} fixed>
           Omnium Genie Climatique Services  SIRET : {OGEC.siret.replace(/\s/g, "")}
         </Text>
-        <Text
-          style={styles.pageNumber}
-          fixed
-          render={({ pageNumber, totalPages }) => `Page ${pageNumber} /${totalPages}`}
-        />
       </Page>
     </Document>
   );
@@ -426,7 +420,6 @@ export async function genererPdfDevis(params: {
   const commande = params.commandeClient ?? [];
 
   const cgvBytes = await chargerCgv();
-  if (!cgvBytes && bons.length === 0 && commande.length === 0) return devisBytes;
 
   const document = await PDFDocument.load(devisBytes);
   for (const c of commande) await ajouterCommande(document, c);
@@ -437,6 +430,14 @@ export async function genererPdfDevis(params: {
     const pagesBi = (await PDFDocument.load(b.bi)).getPageCount();
     await ajouterPages(document, b.avecPhotos, pagesBi);
   }
+
+  const police = await document.embedFont(StandardFonts.Helvetica);
+  const pages = document.getPages();
+  pages.forEach((page, i) => {
+    const texte = `Page ${i + 1} / ${pages.length}`;
+    const largeur = police.widthOfTextAtSize(texte, 8);
+    page.drawText(texte, { x: page.getWidth() - 14 - largeur, y: 16, size: 8, font: police });
+  });
 
   return Buffer.from(await document.save());
 }

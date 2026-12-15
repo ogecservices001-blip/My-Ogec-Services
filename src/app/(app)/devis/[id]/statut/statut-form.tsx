@@ -68,6 +68,7 @@ export function StatutDevisForm({
   const router = useRouter();
   const [modification, setModification] = useState(false);
   const [mode, setMode] = useState<Mode>("choix");
+  const [messageCommande, setMessageCommande] = useState<string | null>(null);
   const [dateCommande, setDateCommande] = useState(devis.date_commande_client);
   const [reference, setReference] = useState(devis.reference_client || "BPA par mail");
   const [fichiersCommande, setFichiersCommande] = useState<File[]>([]);
@@ -258,7 +259,11 @@ export function StatutDevisForm({
           return;
         }
       }
-      router.push("/devis");
+      const n = fichiersCommande.length;
+      setMessageCommande(n === 0 ? "Commande validée." : `Commande validée, ${n} fichier${n > 1 ? "s" : ""} enregistré${n > 1 ? "s" : ""}.`);
+      setFichiersCommande([]);
+      setLectureCommande(null);
+      setMode("choix");
       router.refresh();
     });
   }
@@ -502,6 +507,8 @@ export function StatutDevisForm({
         devisId={devis.id}
         fichiers={fichiersCommandeClient(devis.commande_client)}
         commandeEnregistree={Boolean(devis.date_commande_client)}
+        formulaireOuvert={mode === "commander"}
+        message={messageCommande}
         actions={
           realise ? (
             <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Paperclip, ScanText, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, Paperclip, ScanText, Trash2 } from "lucide-react";
+import { formaterDate } from "@/lib/format";
 import type { FichierCommandeClient } from "@/lib/devis/commande-client";
 import {
   ajouterFichiersCommandeClient,
@@ -112,9 +113,11 @@ export function ChoixFichiersCommande({
   const [retenus, setRetenus] = useState<Set<string>>(new Set());
   const [lectureEnCours, startLecture] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [choisis, setChoisis] = useState<File[]>([]);
 
   function choisir(fichiers: File[]) {
     onChange(fichiers);
+    setChoisis(fichiers);
     setLecture(null);
     onLecture(null);
     setErreur(null);
@@ -153,6 +156,19 @@ export function ChoixFichiersCommande({
         onChange={(e) => choisir(Array.from(e.target.files ?? []))}
         className="w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-slate-700"
       />
+      {choisis.length > 0 && (
+        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="flex items-center gap-1.5 font-semibold">
+            <CircleAlert className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+            Pas encore enregistré : clique sur « Valider la commande »
+          </p>
+          <ul className="mt-1 space-y-0.5 pl-6 text-xs">
+            {choisis.map((f, i) => (
+              <li key={i} className="truncate">{f.name}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {lectureEnCours && <p className="mt-2 text-xs text-violet-700">Lecture de la commande...</p>}
       {erreur && <p className="mt-2 text-xs text-red-600">{erreur}</p>}
       {lecture && <PanneauLecture lecture={lecture} retenus={retenus} onBasculer={basculer} />}
@@ -171,11 +187,15 @@ export function BlocCommandeClient({
   fichiers,
   commandeEnregistree,
   actions,
+  formulaireOuvert = false,
+  message,
 }: {
   devisId: string;
   fichiers: FichierCommandeClient[];
   commandeEnregistree: boolean;
   actions?: ReactNode;
+  formulaireOuvert?: boolean;
+  message?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -270,19 +290,21 @@ export function BlocCommandeClient({
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-sm font-bold text-slate-900">Commande client</h2>
+      {message && <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"><CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2.25} />{message}</p>}
       {actions && <div className="mb-4 border-b border-slate-100 pb-4">{actions}</div>}
+      <p className="mb-1.5 text-xs font-semibold text-slate-600">Fichiers enregistrés ({fichiers.length})</p>
       {fichiers.length === 0 ? (
-        <p className="mb-3 text-sm text-slate-400">Aucun fichier joint.</p>
+        <p className="mb-3 text-sm text-slate-400">Aucun fichier enregistré.</p>
       ) : (
         <ul className="mb-3 space-y-1.5">
           {fichiers.map((f) => (
             <li key={f.chemin} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
               <button type="button" onClick={() => ouvrir(f.chemin)} className="flex min-w-0 items-center gap-1.5 text-left font-medium text-slate-800 hover:underline">
-                <FileText className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={2} />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-green-600" strokeWidth={2.25} />
                 <span className="truncate">{f.nom}</span>
               </button>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-slate-400">{f.ajoute_le}</span>
+                <span className="text-xs text-slate-500">Enregistré le {formaterDate(f.ajoute_le)}</span>
                 <button type="button" onClick={() => lire(f.chemin)} disabled={pending} title="Lire la commande" className="text-violet-600 hover:text-violet-800 disabled:opacity-40">
                   <ScanText className="h-4 w-4" strokeWidth={2} />
                 </button>
@@ -319,12 +341,16 @@ export function BlocCommandeClient({
       )}
       {enregistre && <p className="mt-2 text-xs font-semibold text-brand-green-dark">Lecture enregistrée.</p>}
 
+      {!formulaireOuvert && (
+      <>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
         <Paperclip className="h-4 w-4" strokeWidth={2} />
         {pending ? "Envoi..." : "Joindre la commande du client"}
         <input ref={champ} type="file" multiple accept={ACCEPTE} className="hidden" disabled={pending} onChange={(e) => joindre(Array.from(e.target.files ?? []))} />
       </label>
       <p className="mt-2 text-xs text-slate-400">PDF, JPG ou PNG. Le bouton de lecture propose la date, le n° de commande et les infos du client.</p>
+      </>
+      )}
       {erreur && <p className="mt-2 text-sm text-red-600">{erreur}</p>}
     </div>
   );

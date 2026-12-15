@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Upload, Download, FileSignature, ClipboardList, Zap, Mails } from "lucide-react";
+import { Plus, Upload, Download, FileSignature, ClipboardList, Zap, Mails, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import { BoutonSupprimer } from "@/components/bouton-supprimer";
@@ -79,29 +79,38 @@ export default async function SitesDuClientPage({
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
           href={`/repertoire/clients/groupe/${nom}/devis?horsContrat=${horsContrat ? 1 : 0}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100"
         >
           <FileSignature className="h-4 w-4" strokeWidth={2} />
           Devis
         </Link>
         <Link
           href={`/repertoire/clients/groupe/${nom}/bon-intervention?horsContrat=${horsContrat ? 1 : 0}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100"
         >
           <ClipboardList className="h-4 w-4" strokeWidth={2} />
           Bon d&apos;intervention
         </Link>
         <Link
           href={`/repertoire/clients/groupe/${nom}/depannages?horsContrat=${horsContrat ? 1 : 0}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 shadow-sm transition hover:bg-orange-100"
         >
           <Zap className="h-4 w-4" strokeWidth={2} />
           Dépannages
         </Link>
         {isAdmin && (
           <Link
+            href={`/repertoire/clients/groupe/${nom}/interventions?horsContrat=${horsContrat ? 1 : 0}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100"
+          >
+            <CalendarDays className="h-4 w-4" strokeWidth={2} />
+            Interventions
+          </Link>
+        )}
+        {isAdmin && (
+          <Link
             href={`/repertoire/clients/groupe/${nom}/courriers?horsContrat=${horsContrat ? 1 : 0}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm transition hover:bg-teal-100"
           >
             <Mails className="h-4 w-4" strokeWidth={2} />
             Courrier / Échanges

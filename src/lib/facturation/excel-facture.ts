@@ -52,6 +52,8 @@ export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
     cellule.border = { ...cellule.border, bottom: { style: "hair" } };
   }
   ws.pageSetup.verticalCentered = false;
+  ws.headerFooter.oddFooter = '&C&"Arial"&9Page &P/&N';
+  ws.pageSetup.margins = { ...ws.pageSetup.margins!, footer: 0.2 };
   let hauteurFacture = 0;
   for (let ligne = 2; ligne <= 62; ligne++) hauteurFacture += ws.getRow(ligne).height ?? 15;
   for (let ligne = 86; ligne <= 112; ligne++) ws.getRow(ligne).height = (hauteurFacture * 0.93) / 27;

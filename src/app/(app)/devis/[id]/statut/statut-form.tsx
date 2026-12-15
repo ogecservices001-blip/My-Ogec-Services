@@ -609,7 +609,7 @@ export function StatutDevisForm({
         {paves.map((pave, i) => (
           <div key={i} className="mb-3">
             <label className="mb-1 block text-xs font-medium text-slate-600">
-              Équipement concerné (facultatif){paves.length > 1 && pave.libelle ? ` — ${pave.libelle.slice(0, 50)}` : ""}
+              Équipement concerné (facultatif){pave.chapitre?.trim() ? ` — Chapitre ${i + 1} : ${pave.chapitre.trim()}` : paves.length > 1 && pave.libelle ? ` — ${pave.libelle.slice(0, 50)}` : ""}
             </label>
             <ListeRecherche
               valeur={equipementIds[i]}

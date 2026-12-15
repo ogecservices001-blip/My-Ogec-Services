@@ -17,7 +17,7 @@ import {
   type LigneDevis,
   type CoutRevient,
 } from "./pricing";
-import { pavesDuDevis } from "./paves";
+import { pavesDuDevis, type PaveDevis } from "./paves";
 import { initialesDe } from "./numerotation";
 
 type Devis = Tables<"devis">;
@@ -183,7 +183,9 @@ function DevisDocument({
   const equipementClient = (p: { equipementNom: string; localisation: string }) =>
     [p.equipementNom.split(" — ")[0].trim(), p.localisation.trim()].filter(Boolean).join(" — ");
   const nomsEquipements = paves.map(equipementClient).filter(Boolean).join(", ");
-  const libelleDevis = plusieursPaves ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
+  const titreChapitre = (p: PaveDevis) => (p.equipementId ? "" : (p.chapitre ?? "").trim());
+  const sansEquipement = paves.every((p) => !p.equipementId);
+  const libelleDevis = plusieursPaves && !sansEquipement ? nomsEquipements || "Plusieurs équipements" : devis.libelle;
   const objet = [site?.site, libelleDevis].filter(Boolean).join(" - ");
   const paveUnique = plusieursPaves ? null : paves[0];
   const equipementTitre = paveUnique
@@ -239,8 +241,10 @@ function DevisDocument({
         <View style={avecRemise ? { minHeight: HAUTEUR_MIN_CORPS - 2 * HAUTEUR_LIGNE_TOTAL } : styles.corps}>
           {paves.map((pave, p) => (
             <View key={p}>
-              {plusieursPaves && (
-                <LigneTexte texte={[equipementClient(pave), pave.libelle].filter(Boolean).join(" — ")} gras />
+              {titreChapitre(pave) ? (
+                <LigneTexte texte={`${p + 1} – ${titreChapitre(pave).toUpperCase()}`} gras />
+              ) : (
+                plusieursPaves && <LigneTexte texte={[equipementClient(pave), pave.libelle].filter(Boolean).join(" — ")} gras />
               )}
               {pave.lignes.map((l, i) => {
                 const estTitre = !l.quantite.trim();

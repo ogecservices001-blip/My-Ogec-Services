@@ -9,6 +9,7 @@ export type PaveDevis = {
   localisation: string;
   libelle: string;
   nature: string;
+  chapitre?: string;
   lignes: LigneDevis[];
 };
 

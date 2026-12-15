@@ -65,6 +65,7 @@ function nettoyerPaves(paves: PaveDevis[]): PaveDevis[] {
     ...p,
     localisation: p.localisation.trim(),
     libelle: p.libelle.trim(),
+    chapitre: p.equipementId ? "" : (p.chapitre ?? "").trim(),
     lignes: p.lignes.filter((l) => l.designation.trim()),
   }));
 }

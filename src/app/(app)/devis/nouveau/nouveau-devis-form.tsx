@@ -193,7 +193,7 @@ export function NouveauDevisForm({
   function ajouterPave() {
     const cle = prochaineCle.current;
     prochaineCle.current += 1;
-    setPaves((prev) => [...prev, paveVide(cle)]);
+    setPaves((prev) => [...prev, { ...paveVide(cle), libelle: prev[0]?.libelle ?? "", nature: prev[0]?.nature ?? "" }]);
   }
 
   function majCout(champ: keyof CoutRevient, valeur: string) {
@@ -277,6 +277,7 @@ export function NouveauDevisForm({
       localisation: p.localisation,
       libelle: p.libelle,
       nature: p.nature,
+      chapitre: p.equipementId ? "" : (p.chapitre ?? "").trim(),
       lignes: p.lignes,
     }));
   }
@@ -868,7 +869,9 @@ function BlocPave({
     <div className="mb-4 space-y-4 rounded-2xl bg-white p-5 shadow-sm">
       {nombrePaves > 1 && (
         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h2 className="text-sm font-bold text-slate-900">Équipement {numero}</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            {equipementId ? `Équipement ${numero}` : `Chapitre ${numero}${pave.chapitre?.trim() ? ` — ${pave.chapitre.trim()}` : ""}`}
+          </h2>
           <button type="button" onClick={onRetirer} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800">
             <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
             Retirer ce pavé
@@ -933,6 +936,18 @@ function BlocPave({
         <label className={ETIQUETTE}>Libellé du devis *</label>
         <input id={`pave-${pave.cle}-libelle`} value={pave.libelle} onChange={(e) => onChange({ libelle: e.target.value })} className={CHAMP} />
       </div>
+
+      {!equipementId && (
+        <div>
+          <label className={ETIQUETTE}>Titre du chapitre (imprimé en gras sur le devis)</label>
+          <input
+            value={pave.chapitre ?? ""}
+            onChange={(e) => onChange({ chapitre: e.target.value })}
+            placeholder="Ex : Dépose, Fourniture et pose, Mise en service"
+            className={CHAMP}
+          />
+        </div>
+      )}
 
       <div>
         <label className={ETIQUETTE}>Nature *</label>

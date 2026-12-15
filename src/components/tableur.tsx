@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Filter, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Filter, GripVertical } from "lucide-react";
 
 export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean; retourLigne?: boolean };
 
@@ -12,6 +12,40 @@ export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean
 export type ValeurCellule = string | number | null | undefined;
 
 const SANS_FILTRE = "__sans_filtre__";
+
+export type SensTri = "asc" | "desc";
+
+function cleTri(v: string): { type: 0 | 1; n: number; t: string } {
+  const t = v.trim();
+  const fr = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(t);
+  if (fr) return { type: 0, n: Number(fr[3]) * 1e8 + Number(fr[2]) * 1e6 + Number(fr[1]) * 1e4 + Number(fr[4] ?? 0) * 100 + Number(fr[5] ?? 0), t };
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t);
+  if (iso) return { type: 0, n: Number(iso[1]) * 1e8 + Number(iso[2]) * 1e6 + Number(iso[3]) * 1e4 + Number(iso[4] ?? 0) * 100 + Number(iso[5] ?? 0), t };
+  const nombre = t.replace(/[\s\u00a0\u202f]/g, "").replace(/(€|HT|TTC|h|%)+$/i, "").replace(",", ".");
+  if (/^[-+]?\d+(\.\d+)?$/.test(nombre)) return { type: 0, n: Number(nombre), t };
+  return { type: 1, n: 0, t };
+}
+
+export function comparerValeurs(a: string | null, b: string | null, sens: SensTri): number {
+  const videA = a === null || a.trim() === "";
+  const videB = b === null || b.trim() === "";
+  if (videA || videB) return videA === videB ? 0 : videA ? 1 : -1;
+  const ka = cleTri(a);
+  const kb = cleTri(b);
+  const r = ka.type !== kb.type ? ka.type - kb.type : ka.type === 0 ? ka.n - kb.n : ka.t.localeCompare(kb.t, "fr", { numeric: true, sensitivity: "base" });
+  return sens === "asc" ? r : -r;
+}
+
+export function suivantTri(actuel: { col: number; sens: SensTri } | null, col: number): { col: number; sens: SensTri } | null {
+  if (!actuel || actuel.col !== col) return { col, sens: "asc" };
+  return actuel.sens === "asc" ? { col, sens: "desc" } : null;
+}
+
+export function IconeTri({ sens }: { sens: SensTri | null }) {
+  if (sens === "asc") return <ArrowUp className="h-3 w-3 shrink-0 text-brand-green" strokeWidth={2.5} />;
+  if (sens === "desc") return <ArrowDown className="h-3 w-3 shrink-0 text-brand-green" strokeWidth={2.5} />;
+  return <ArrowUpDown className="h-3 w-3 shrink-0 text-slate-300" strokeWidth={2} />;
+}
 
 /// Clé de rangement de l'ordre des colonnes — dérivée des titres (un
 /// tableau différent, ex. Clients vs Fournisseurs, a un ordre
@@ -78,6 +112,7 @@ export function Tableur({
 }) {
   const [filtres, setFiltres] = useState<Record<number, Set<string>>>({});
   const [colonneOuverte, setColonneOuverte] = useState<number | null>(null);
+  const [tri, setTri] = useState<{ col: number; sens: SensTri } | null>(null);
 
   /// Ordre d'affichage des colonnes (index réels dans `colonnes`) —
   /// déplaçable par glisser-déposer sur l'en-tête, comme chez Olivier.
@@ -163,12 +198,20 @@ export function Tableur({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colonnes, lignes, valeurs, filtres]);
 
+  const triables = useMemo(
+    () => colonnes.map((_, c) => lignes.some((_, r) => valeurDe(r, c) !== null)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [colonnes, lignes, valeurs],
+  );
+
   const lignesFiltrees = useMemo(() => {
-    return lignes
+    const liste = lignes
       .map((cellules, r) => ({ cellules, r }))
       .filter(({ r }) => ligneRespecteFiltres(r));
+    if (tri) liste.sort((a, b) => comparerValeurs(valeurDe(a.r, tri.col), valeurDe(b.r, tri.col), tri.sens) || a.r - b.r);
+    return liste;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lignes, valeurs, filtres]);
+  }, [lignes, valeurs, filtres, tri]);
   const piedAffiche = piedSelon ? piedSelon(lignesFiltrees.map(({ r }) => r)) : pied;
 
   function basculerValeur(c: number, valeur: string) {
@@ -245,7 +288,19 @@ export function Tableur({
                   >
                     <span className="inline-flex cursor-grab items-center gap-1 active:cursor-grabbing">
                       <GripVertical className="h-3 w-3 shrink-0 text-slate-300" strokeWidth={2} />
-                      {col.titre}
+                      {triables[c] && col.titre ? (
+                        <button
+                          type="button"
+                          onClick={() => setTri(suivantTri(tri, c))}
+                          title="Trier"
+                          className="inline-flex items-center gap-1 uppercase hover:text-slate-800"
+                        >
+                          {col.titre}
+                          <IconeTri sens={tri?.col === c ? tri.sens : null} />
+                        </button>
+                      ) : (
+                        col.titre
+                      )}
                       {options && (
                         <button
                           type="button"
@@ -261,6 +316,28 @@ export function Tableur({
                       <>
                         <div className="fixed inset-0 z-10" onClick={() => setColonneOuverte(null)} />
                         <div className="absolute left-0 top-full z-20 mt-1 max-h-64 w-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 normal-case shadow-lg">
+                          <div className="mb-1 flex flex-col gap-0.5 border-b border-slate-100 pb-1.5 text-xs font-semibold text-slate-700">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTri({ col: c, sens: "asc" });
+                                setColonneOuverte(null);
+                              }}
+                              className="flex items-center gap-1.5 rounded px-1 py-1 text-left hover:bg-slate-50"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.25} /> Trier A → Z (croissant)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTri({ col: c, sens: "desc" });
+                                setColonneOuverte(null);
+                              }}
+                              className="flex items-center gap-1.5 rounded px-1 py-1 text-left hover:bg-slate-50"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.25} /> Trier Z → A (décroissant)
+                            </button>
+                          </div>
                           <div className="mb-1 flex gap-2 border-b border-slate-100 pb-1.5 text-[11px] font-semibold text-brand-green">
                             <button type="button" onClick={() => toutCocher(c)} className="hover:underline">
                               Tout
@@ -292,8 +369,8 @@ export function Tableur({
             </tr>
           </thead>
           <tbody>
-            {lignesFiltrees.map(({ cellules }, r) => (
-              <tr key={r} className={r % 2 === 1 ? "bg-slate-50/50" : ""}>
+            {lignesFiltrees.map(({ cellules, r: origine }, r) => (
+              <tr key={origine} className={r % 2 === 1 ? "bg-slate-50/50" : ""}>
                 {ordre.map((c, position) => {
                   const collee = colonnes[c]?.titre === "" && position === ordre.length - 1;
                   return (
@@ -329,7 +406,30 @@ export function Tableur({
       </div>
 
       <div className="space-y-2.5 md:hidden">
-        {lignesFiltrees.map(({ cellules }, r) => (
+        {lignes.length > 1 && triables.some(Boolean) && (
+          <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs shadow-sm">
+            <span className="shrink-0 font-semibold text-slate-500">Trier par</span>
+            <select
+              value={tri ? `${tri.col}|${tri.sens}` : ""}
+              onChange={(e) => {
+                const [col, sens] = e.target.value.split("|");
+                setTri(e.target.value ? { col: Number(col), sens: sens as SensTri } : null);
+              }}
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+            >
+              <option value="">Ordre d&apos;origine</option>
+              {colonnes.map((col, c) =>
+                triables[c] && col.titre ? (
+                  <optgroup key={c} label={col.titre}>
+                    <option value={`${c}|asc`}>{col.titre} ↑ croissant</option>
+                    <option value={`${c}|desc`}>{col.titre} ↓ décroissant</option>
+                  </optgroup>
+                ) : null,
+              )}
+            </select>
+          </div>
+        )}
+        {lignesFiltrees.map(({ cellules, r }) => (
           <CarteLigne key={r} colonnes={colonnes} cellules={cellules} />
         ))}
         {piedAffiche && <CartePied colonnes={colonnes} pied={piedAffiche} />}

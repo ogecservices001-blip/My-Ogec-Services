@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonCouper } from "./bouton-couper";
+import { Tableur } from "@/components/tableur";
 
 const quand = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("fr-FR", { timeZone: "Indian/Reunion", dateStyle: "short", timeStyle: "short" }) : "—";
@@ -28,49 +29,26 @@ export default async function AccesClientsPage() {
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full min-w-[760px] border-collapse text-sm">
-          <thead>
-            <tr className="text-left text-xs font-bold uppercase tracking-wide text-slate-500">
-              <th className="border-b border-slate-200 px-4 py-2">Client — Site</th>
-              <th className="border-b border-slate-200 px-4 py-2">Contact</th>
-              <th className="border-b border-slate-200 px-4 py-2">Invité le</th>
-              <th className="border-b border-slate-200 px-4 py-2">Dernière connexion</th>
-              <th className="border-b border-slate-200 px-4 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {actifs.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                  Aucun accès ouvert pour l&apos;instant.
-                </td>
-              </tr>
-            )}
-            {actifs.map((a) => {
-              const s = siteParId.get(a.site_id);
-              return (
-                <tr key={a.id} className="border-b border-slate-100">
-                  <td className="px-4 py-2">
-                    <Link href={`/repertoire/clients/${a.site_id}`} className="font-semibold text-slate-800 hover:underline">
-                      {[s?.nom, s?.site].filter(Boolean).join(" — ") || "Site"}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-slate-700">
-                    {a.nom ? `${a.nom} · ` : ""}
-                    {a.email}
-                  </td>
-                  <td className="px-4 py-2 text-slate-500">{quand(a.invite_le)}</td>
-                  <td className="px-4 py-2 text-slate-500">{a.derniere_connexion ? quand(a.derniere_connexion) : "Jamais"}</td>
-                  <td className="px-4 py-2 text-right">
-                    <BoutonCouper siteId={a.site_id} email={a.email} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <Tableur
+        colonnes={[{ titre: "Client — Site" }, { titre: "Contact" }, { titre: "Invité le" }, { titre: "Dernière connexion" }, { titre: "" }]}
+        vide="Aucun accès ouvert pour l'instant."
+        lignes={actifs.map((a) => {
+          const s = siteParId.get(a.site_id);
+          return [
+            <Link key="site" href={`/repertoire/clients/${a.site_id}`} className="font-semibold text-slate-800 hover:underline">
+              {[s?.nom, s?.site].filter(Boolean).join(" — ") || "Site"}
+            </Link>,
+            `${a.nom ? `${a.nom} · ` : ""}${a.email}`,
+            quand(a.invite_le),
+            a.derniere_connexion ? quand(a.derniere_connexion) : "Jamais",
+            <BoutonCouper key="couper" siteId={a.site_id} email={a.email} />,
+          ];
+        })}
+        valeurs={actifs.map((a) => {
+          const s = siteParId.get(a.site_id);
+          return [[s?.nom, s?.site].filter(Boolean).join(" — ") || "Site", null, null, null, null];
+        })}
+      />
 
       {coupes.length > 0 && (
         <p className="text-xs text-slate-400">

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { LigneCa } from "@/lib/facturation/ca-facturable";
+import { Tableur } from "@/components/tableur";
 
 const NOMS_MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
@@ -34,6 +35,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
   );
   const totalAnnee = parMois.reduce((t, m) => t + m.total, 0);
   const detail = parMois.find((m) => m.mm === moisOuvert);
+  const lignesDetail = detail ? [...detail.lignes].sort((a, b) => b.montant - a.montant) : [];
 
   return (
     <div className="space-y-5">
@@ -105,26 +107,31 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
             {detail.nom} {annee} — {detail.lignes.length ? eur(detail.total) : "rien à facturer"}
           </p>
           {detail.lignes.length > 0 && (
-            <div className="divide-y divide-slate-100">
-              {detail.lignes
-                .slice()
-                .sort((a, b) => b.montant - a.montant)
-                .map((l) => (
-                  <Link key={`${l.type}-${l.id}`} href={l.href} className="flex items-center gap-3 py-2 text-sm hover:bg-slate-50">
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
-                    >
-                      {l.type === "devis" ? "Devis" : "BI"}
-                    </span>
-                    <span className="w-40 shrink-0 truncate font-semibold text-slate-800">{l.numero}</span>
-                    <span className="min-w-0 flex-1 truncate text-slate-600">
-                      {[l.client, l.site].filter(Boolean).join(" — ")}
-                      {l.libelle ? ` · ${l.libelle}` : ""}
-                    </span>
-                    <span className="shrink-0 font-semibold text-slate-900">{eur(l.montant)}</span>
-                  </Link>
-                ))}
-            </div>
+            <Tableur
+              colonnes={[{ titre: "Type" }, { titre: "N°" }, { titre: "Client — Site" }, { titre: "Libellé", retourLigne: true }, { titre: "Montant HT", droite: true }]}
+              lignes={lignesDetail.map((l) => [
+                <span
+                  key="type"
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
+                >
+                  {l.type === "devis" ? "Devis" : "BI"}
+                </span>,
+                <Link key="numero" href={l.href} className="font-semibold text-slate-800 hover:underline">
+                  {l.numero}
+                </Link>,
+                [l.client, l.site].filter(Boolean).join(" — "),
+                l.libelle ?? "",
+                eur(l.montant),
+              ])}
+              valeurs={lignesDetail.map((l) => [l.type === "devis" ? "Devis" : "BI", l.numero, null, null, l.montant])}
+              piedSelon={(affichees) => [
+                `Total (${affichees.length})`,
+                "",
+                "",
+                "",
+                eur(affichees.reduce((t, i) => t + lignesDetail[i].montant, 0)),
+              ]}
+            />
           )}
         </div>
       )}

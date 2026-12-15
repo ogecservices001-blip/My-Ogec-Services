@@ -1,7 +1,8 @@
 "use client";
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { IconeTri, comparerValeurs, suivantTri, type SensTri } from "@/components/tableur";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import type { LigneAuditHeures } from "./calcul";
@@ -43,6 +44,15 @@ function Consommation({ realise, programme, contrat }: { realise: number; progra
 }
 
 type Ligne = LigneAuditHeures;
+
+function BoutonTri({ libelle, col, tri, onTri, droite }: { libelle: string; col: number; tri: { col: number; sens: SensTri } | null; onTri: (c: number) => void; droite?: boolean }) {
+  return (
+    <button type="button" onClick={() => onTri(col)} title="Trier" className={`inline-flex items-center gap-1 hover:opacity-70 ${droite ? "flex-row-reverse" : ""}`}>
+      {libelle}
+      <IconeTri sens={tri?.col === col ? tri.sens : null} />
+    </button>
+  );
+}
 const COLONNES_SOMME = [
   "progTech",
   "progAssistant",
@@ -97,8 +107,19 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
 
   // Sites d'un même client à la suite (tri par n° de client) : sous-total
   // dès qu'il en a plusieurs.
+  const [tri, setTri] = useState<{ col: number; sens: SensTri } | null>(null);
+  const valeurTri = (l: Ligne, col: number): string | null => {
+    if (col === 0) return l.numero || null;
+    if (col === 1) return [l.clientNom, l.clientSite].filter(Boolean).join(" — ");
+    if (col === 2) return l.contratTech > 0 ? String(l.realTech / l.contratTech) : null;
+    return String(l[COLONNES_SOMME[col - 3]]);
+  };
   const groupes = useMemo(() => {
     const liste: { client: string; lignes: Ligne[]; total: Record<ColonneSomme, number> }[] = [];
+    if (tri) {
+      const triees = [...filtrees].sort((a, b) => comparerValeurs(valeurTri(a, tri.col), valeurTri(b, tri.col), tri.sens));
+      return [{ client: "", lignes: triees, total: sommer([]) }];
+    }
     for (const l of filtrees) {
       const dernier = liste[liste.length - 1];
       if (dernier && dernier.client === l.clientNom) dernier.lignes.push(l);
@@ -106,7 +127,8 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
     }
     for (const g of liste) g.total = sommer(g.lignes);
     return liste;
-  }, [filtrees]);
+  }, [filtrees, tri]);
+  const onTri = (c: number) => setTri(suivantTri(tri, c));
   const depasses = filtrees.filter((l) => l.contratTech > 0 && l.realTech > l.contratTech).length;
   const surProgrammes = filtrees.filter(
     (l) => l.contratTech > 0 && l.realTech <= l.contratTech && l.realTech + l.programmeesTech > l.contratTech,
@@ -151,7 +173,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
         </div>
       </div>
       <p className="mb-4 text-sm text-slate-500">
-        {filtrees.length} site(s) — heures de l&apos;année {annee} (visites rattachées à leur année de contrat) — classé par numéro de client et de site
+        {filtrees.length} site(s) — heures de l&apos;année {annee} (visites rattachées à leur année de contrat) — {tri ? "trié par la colonne choisie (3e clic : retour au classement par client)" : "classé par numéro de client et de site"}
         {depasses > 0 && <span className="ml-2 font-semibold text-red-600">· {depasses} en dépassement</span>}
         {surProgrammes > 0 && <span className="ml-2 font-semibold text-orange-600">· {surProgrammes} sur-programmé(s)</span>}
       </p>
@@ -166,13 +188,13 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
             <thead>
               <tr>
                 <th rowSpan={2} className="sticky left-0 border-b border-slate-200 bg-white px-2 py-2 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
-                  N°
+                  <BoutonTri libelle="N°" col={0} tri={tri} onTri={onTri} />
                 </th>
                 <th rowSpan={2} className="border-b border-slate-200 bg-white px-2 py-2 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Client — Site
+                  <BoutonTri libelle="Client — Site" col={1} tri={tri} onTri={onTri} />
                 </th>
                 <th rowSpan={2} className="border-b border-slate-200 bg-white px-2 py-2 text-center text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Consommé
+                  <BoutonTri libelle="Consommé" col={2} tri={tri} onTri={onTri} />
                 </th>
                 <Entete titre="À programmer" teinte="bg-amber-50 text-amber-700" />
                 <Entete titre="Programmées" teinte="bg-indigo-50 text-indigo-700" />
@@ -181,16 +203,16 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                 <Entete titre="Heure exécution" teinte="bg-violet-50 text-violet-700" />
               </tr>
               <tr>
-                <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700">Tech</th>
-                <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700">Assist.</th>
-                <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700">Tech</th>
-                <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700">Assist.</th>
-                <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark">Tech</th>
-                <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark">Assist.</th>
-                <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-right text-[11px] font-semibold text-slate-600">Tech</th>
-                <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-right text-[11px] font-semibold text-slate-600">Assist.</th>
-                <th className="border-b border-slate-200 bg-violet-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-violet-700">Tech</th>
-                <th className="border-b border-slate-200 bg-violet-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-violet-700">Assist.</th>
+                <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700"><BoutonTri libelle="Tech" col={3} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-amber-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-amber-700"><BoutonTri libelle="Assist." col={4} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700"><BoutonTri libelle="Tech" col={5} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-indigo-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-indigo-700"><BoutonTri libelle="Assist." col={6} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark"><BoutonTri libelle="Tech" col={7} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-green-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-brand-green-dark"><BoutonTri libelle="Assist." col={8} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-right text-[11px] font-semibold text-slate-600"><BoutonTri libelle="Tech" col={9} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-right text-[11px] font-semibold text-slate-600"><BoutonTri libelle="Assist." col={10} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-violet-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-violet-700"><BoutonTri libelle="Tech" col={11} tri={tri} onTri={onTri} droite /></th>
+                <th className="border-b border-slate-200 bg-violet-50/60 px-2 py-1.5 text-right text-[11px] font-semibold text-violet-700"><BoutonTri libelle="Assist." col={12} tri={tri} onTri={onTri} droite /></th>
               </tr>
             </thead>
             <tbody>
@@ -218,7 +240,7 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
                   <td className="border-b border-slate-100 bg-violet-50/40 px-2 py-2 text-right text-violet-700">{fmtH(l.executionAssistant)}</td>
                 </tr>
                 )),
-                ...(g.lignes.length > 1
+                ...(!tri && g.lignes.length > 1
                   ? [
                       <tr key={`total-${g.client}`} className="bg-slate-100/70 font-semibold text-slate-800">
                         <td className="sticky left-0 border-b border-slate-200 bg-slate-100 px-3 py-1.5" colSpan={2}>

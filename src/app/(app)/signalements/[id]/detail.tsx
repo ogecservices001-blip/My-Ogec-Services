@@ -7,16 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { TypeBadge } from "@/components/signalements/type-badge";
 import type { Signalement, SignalementHistorique } from "@/lib/types";
 import { marquerSignalement } from "../actions";
-
-function formaterDateHeure(iso: string): string {
-  return new Date(iso).toLocaleString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { formaterDateHeure } from "@/lib/format";
 
 export function DetailSignalement({
   signalement,

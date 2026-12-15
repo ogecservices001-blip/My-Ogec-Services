@@ -13,15 +13,10 @@ import { adressesDemande } from "@/lib/depannage/adresses";
 import { envoyerConfirmation, marquerWhatsappEnvoye, prendreDepannage } from "./actions";
 import type { DevisEnCours } from "@/lib/devis/en-cours";
 import { LABEL_STATUT_DEVIS } from "@/app/(app)/devis/statut";
-import { telInternational } from "@/lib/format";
+import { telInternational, formaterDateHeure } from "@/lib/format";
 
 function deuxChiffres(n: number): string {
   return String(n).padStart(2, "0");
-}
-
-function formaterDateHeure(iso: string): string {
-  const d = new Date(iso);
-  return `${deuxChiffres(d.getDate())}/${deuxChiffres(d.getMonth() + 1)}/${d.getFullYear()} ${deuxChiffres(d.getHours())}:${deuxChiffres(d.getMinutes())}`;
 }
 
 function formaterDelaiEntre(debut: string, fin: string | null): string {

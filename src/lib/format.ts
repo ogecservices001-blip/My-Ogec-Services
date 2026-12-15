@@ -10,6 +10,17 @@ export function formaterDate(valeur: string): string {
   return `${jour}/${mois}/${annee}`;
 }
 
+export function formaterDateHeure(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("fr-FR", { timeZone: "Indian/Reunion", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+}
+
 export function isoDepuisDateSaisie(valeur: string): string {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(valeur.trim());
   if (!match) return valeur;

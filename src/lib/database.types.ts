@@ -315,9 +315,9 @@ export type Database = {
           numero: string
           numero_devis: string
           numero_provisoire: boolean
+          obs_bureau: string
           obs_client: string
           obs_tech: string
-          obs_bureau: string
           pdf_storage_path: string
           photos: NonNullable<Json>
           pole: string
@@ -395,9 +395,9 @@ export type Database = {
           numero?: string
           numero_devis?: string
           numero_provisoire?: boolean
+          obs_bureau?: string
           obs_client?: string
           obs_tech?: string
-          obs_bureau?: string
           pdf_storage_path?: string
           photos?: NonNullable<Json>
           pole?: string
@@ -474,9 +474,9 @@ export type Database = {
           numero?: string
           numero_devis?: string
           numero_provisoire?: boolean
+          obs_bureau?: string
           obs_client?: string
           obs_tech?: string
-          obs_bureau?: string
           pdf_storage_path?: string
           photos?: NonNullable<Json>
           pole?: string
@@ -715,12 +715,12 @@ export type Database = {
       }
       commandes_fournisseur: {
         Row: {
-          ar_fichiers: Json
-          annee_chrono: string
-          code_fournisseur: string
           adresse_livraison: string
+          annee_chrono: string
+          ar_fichiers: NonNullable<Json>
           ar_fournisseur: string
           chrono_fournisseur: number
+          code_fournisseur: string
           conditions_paiement: string
           created_at: string
           date_commande: string
@@ -748,12 +748,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          ar_fichiers?: Json
-          annee_chrono?: string
-          code_fournisseur?: string
           adresse_livraison?: string
+          annee_chrono?: string
+          ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
           chrono_fournisseur?: number
+          code_fournisseur?: string
           conditions_paiement?: string
           created_at?: string
           date_commande?: string
@@ -780,12 +780,12 @@ export type Database = {
           validite_offre?: string
         }
         Update: {
-          ar_fichiers?: Json
-          annee_chrono?: string
-          code_fournisseur?: string
           adresse_livraison?: string
+          annee_chrono?: string
+          ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
           chrono_fournisseur?: number
+          code_fournisseur?: string
           conditions_paiement?: string
           created_at?: string
           date_commande?: string
@@ -1086,14 +1086,14 @@ export type Database = {
           email: string
           email_prise_en_compte_envoye_le: string | null
           equipement_id: string | null
-          equipements_supplementaires: string[]
-          motifs_supplementaires: string[]
           equipement_nom: string
+          equipements_supplementaires: string[]
           id: string
           intervenant_id: string | null
           legacy_id: string | null
           lieu_panne: string
           message: string
+          motifs_supplementaires: string[]
           numero: string
           numero_demande_client: string
           site_id: string | null
@@ -1113,14 +1113,14 @@ export type Database = {
           email?: string
           email_prise_en_compte_envoye_le?: string | null
           equipement_id?: string | null
-          equipements_supplementaires?: string[]
-          motifs_supplementaires?: string[]
           equipement_nom?: string
+          equipements_supplementaires?: string[]
           id?: string
           intervenant_id?: string | null
           legacy_id?: string | null
           lieu_panne?: string
           message?: string
+          motifs_supplementaires?: string[]
           numero?: string
           numero_demande_client?: string
           site_id?: string | null
@@ -1139,14 +1139,14 @@ export type Database = {
           email?: string
           email_prise_en_compte_envoye_le?: string | null
           equipement_id?: string | null
-          equipements_supplementaires?: string[]
-          motifs_supplementaires?: string[]
           equipement_nom?: string
+          equipements_supplementaires?: string[]
           id?: string
           intervenant_id?: string | null
           legacy_id?: string | null
           lieu_panne?: string
           message?: string
+          motifs_supplementaires?: string[]
           numero?: string
           numero_demande_client?: string
           site_id?: string | null
@@ -1306,11 +1306,10 @@ export type Database = {
       }
       devis: {
         Row: {
-          fourniture_stock_comptoir: boolean
-          commande_fournisseur_terminee: boolean
           annule: boolean
           bi_reference_historique: string
           commande_client: NonNullable<Json>
+          commande_fournisseur_terminee: boolean
           cout_revient: NonNullable<Json>
           created_at: string
           date_commande_client: string
@@ -1318,7 +1317,7 @@ export type Database = {
           date_mise_a_disposition_fourniture: string
           debours_materiel_prevu: number | null
           delai_approvisionnement: string
-          note: string
+          devis_fournisseurs: NonNullable<Json>
           ecart_commande_confirme: boolean
           email_responsable_contrat: string
           envoyee_le: string
@@ -1327,6 +1326,7 @@ export type Database = {
           facturable_par_bi: string
           facture_le: string | null
           facture_numero: string
+          fourniture_stock_comptoir: boolean
           heures_prevues: number | null
           id: string
           indice_revision: string
@@ -1340,6 +1340,7 @@ export type Database = {
           montant_commande: number | null
           motif_perte: string
           nature: string
+          note: string
           numero: string
           paves: NonNullable<Json>
           perdu_le: string | null
@@ -1359,11 +1360,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          fourniture_stock_comptoir?: boolean
-          commande_fournisseur_terminee?: boolean
           annule?: boolean
           bi_reference_historique?: string
           commande_client?: NonNullable<Json>
+          commande_fournisseur_terminee?: boolean
           cout_revient?: NonNullable<Json>
           created_at?: string
           date_commande_client?: string
@@ -1371,7 +1371,7 @@ export type Database = {
           date_mise_a_disposition_fourniture?: string
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
-          note?: string
+          devis_fournisseurs?: NonNullable<Json>
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string
           envoyee_le?: string
@@ -1380,6 +1380,7 @@ export type Database = {
           facturable_par_bi?: string
           facture_le?: string | null
           facture_numero?: string
+          fourniture_stock_comptoir?: boolean
           heures_prevues?: number | null
           id?: string
           indice_revision?: string
@@ -1393,6 +1394,7 @@ export type Database = {
           montant_commande?: number | null
           motif_perte?: string
           nature?: string
+          note?: string
           numero?: string
           paves?: NonNullable<Json>
           perdu_le?: string | null
@@ -1411,11 +1413,10 @@ export type Database = {
           validite_mois?: number
         }
         Update: {
-          fourniture_stock_comptoir?: boolean
-          commande_fournisseur_terminee?: boolean
           annule?: boolean
           bi_reference_historique?: string
           commande_client?: NonNullable<Json>
+          commande_fournisseur_terminee?: boolean
           cout_revient?: NonNullable<Json>
           created_at?: string
           date_commande_client?: string
@@ -1423,7 +1424,7 @@ export type Database = {
           date_mise_a_disposition_fourniture?: string
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
-          note?: string
+          devis_fournisseurs?: NonNullable<Json>
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string
           envoyee_le?: string
@@ -1432,6 +1433,7 @@ export type Database = {
           facturable_par_bi?: string
           facture_le?: string | null
           facture_numero?: string
+          fourniture_stock_comptoir?: boolean
           heures_prevues?: number | null
           id?: string
           indice_revision?: string
@@ -1445,6 +1447,7 @@ export type Database = {
           montant_commande?: number | null
           motif_perte?: string
           nature?: string
+          note?: string
           numero?: string
           paves?: NonNullable<Json>
           perdu_le?: string | null
@@ -1524,34 +1527,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      factures_preparees: {
-        Row: {
-          cle: string
-          contenu: NonNullable<Json>
-          id: string
-          modifie_par: string
-          objets: NonNullable<Json>
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          cle: string
-          contenu?: NonNullable<Json>
-          id?: string
-          modifie_par?: string
-          objets?: NonNullable<Json>
-          updated_at?: string
-        }
-        Update: {
-          cle?: string
-          contenu?: NonNullable<Json>
-          id?: string
-          modifie_par?: string
-          objets?: NonNullable<Json>
-          updated_at?: string
-        }
-        Relationships: []
       }
       equipements: {
         Row: {
@@ -1636,12 +1611,40 @@ export type Database = {
           },
         ]
       }
+      factures_preparees: {
+        Row: {
+          cle: string
+          contenu: NonNullable<Json>
+          id: string
+          modifie_par: string
+          objets: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cle: string
+          contenu?: NonNullable<Json>
+          id?: string
+          modifie_par?: string
+          objets?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          cle?: string
+          contenu?: NonNullable<Json>
+          id?: string
+          modifie_par?: string
+          objets?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fournisseurs: {
         Row: {
-          code_commande: string
           adresse: string
           bic: string
           cgv_recues: string
+          code_commande: string
           code_postal: string
           commune: string
           complement_adresse: string
@@ -1669,10 +1672,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          code_commande?: string
           adresse?: string
           bic?: string
           cgv_recues?: string
+          code_commande?: string
           code_postal?: string
           commune?: string
           complement_adresse?: string
@@ -1699,10 +1702,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          code_commande?: string
           adresse?: string
           bic?: string
           cgv_recues?: string
+          code_commande?: string
           code_postal?: string
           commune?: string
           complement_adresse?: string

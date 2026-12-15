@@ -14,7 +14,10 @@ import {
   tauxTvaDefaut,
 } from "@/lib/commandes-fournisseur/constants";
 import { ligneVide, montantLigne, calculerTotaux, totalHT, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
-import { creerCommandeFournisseur, analyserDevisFournisseur } from "../actions";
+import { creerCommandeFournisseur, analyserDevisFournisseur, analyserDevisFournisseurStocke } from "../actions";
+import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
+import { formaterDate } from "@/lib/format";
+import { ouvrirFichier } from "@/app/(app)/devis/devis-fournisseurs";
 import { majSuiviFournitures } from "@/app/(app)/devis/actions";
 import { completerFicheFournisseurDepuisDevis } from "@/app/(app)/repertoire/fournisseurs/actions";
 
@@ -70,11 +73,13 @@ export function NouvelleCommandeForm({
   devis,
   site,
   fournisseurs,
+  devisFournisseurs = [],
 }: {
   /// null = commande de consommables pour le stock, sans affaire.
   devis: { id: string; numero: string; libelle: string } | null;
   site: { nom: string; site: string } | null;
   fournisseurs: Fournisseur[];
+  devisFournisseurs?: FichierDevisFournisseur[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -154,14 +159,27 @@ export function NouvelleCommandeForm({
     return fournisseurs.find((f) => correspond(f.nom) || correspond(f.raison_sociale_exacte));
   }
 
+  const [fichierLu, setFichierLu] = useState<string | null>(null);
+
   function analyserFichier() {
     const fichier = fichierRef.current?.files?.[0];
     if (!fichier) return;
-    setErreurAnalyse(null);
     const formData = new FormData();
     formData.set("fichier", fichier);
+    setFichierLu(null);
+    analyser(() => analyserDevisFournisseur(formData));
+  }
+
+  function analyserStocke(chemin: string) {
+    if (!devis) return;
+    setFichierLu(chemin);
+    analyser(() => analyserDevisFournisseurStocke(devis.id, chemin));
+  }
+
+  function analyser(lire: () => ReturnType<typeof analyserDevisFournisseur>) {
+    setErreurAnalyse(null);
     startAnalyse(async () => {
-      const res = await analyserDevisFournisseur(formData);
+      const res = await lire();
       if (!res.ok) {
         setErreurAnalyse(res.erreur);
         return;
@@ -485,6 +503,34 @@ export function NouvelleCommandeForm({
           Devis du fournisseur en PDF ou en photo — les articles détectés remplissent le tableau ci-dessous, à
           vérifier avant d&apos;enregistrer.
         </p>
+        {devisFournisseurs.length > 0 && (
+          <div className="mb-3 rounded-xl border border-green-200 bg-green-50 p-3">
+            <p className="mb-1.5 text-xs font-semibold text-brand-green-dark">Devis fournisseurs gardés sur le devis {devis?.numero}</p>
+            <ul className="space-y-1">
+              {devisFournisseurs.map((f) => (
+                <li key={f.chemin} className="flex flex-wrap items-center gap-2 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => ouvrirFichier(f.chemin, setErreurAnalyse)}
+                    className="min-w-0 flex-1 truncate text-left font-medium text-blue-700 hover:underline"
+                  >
+                    {f.nom}
+                  </button>
+                  <span className="text-xs text-slate-500">Enregistré le {formaterDate(f.ajoute_le)}</span>
+                  <button
+                    type="button"
+                    onClick={() => analyserStocke(f.chemin)}
+                    disabled={analyse}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-900 disabled:opacity-60"
+                  >
+                    <ScanLine className="h-3.5 w-3.5" strokeWidth={2} />
+                    {analyse && fichierLu === f.chemin ? "Lecture..." : "Lire ce devis"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fichierRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="text-sm text-slate-600" />
           <button
@@ -494,7 +540,7 @@ export function NouvelleCommandeForm({
             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-900 disabled:opacity-60"
           >
             <ScanLine className="h-3.5 w-3.5" strokeWidth={2} />
-            {analyse ? "Lecture..." : "Analyser"}
+            {analyse && !fichierLu ? "Lecture..." : "Analyser"}
           </button>
         </div>
         {erreurAnalyse && <p className="mt-2 text-xs text-red-600">{erreurAnalyse}</p>}

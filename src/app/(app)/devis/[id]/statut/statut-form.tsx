@@ -29,6 +29,8 @@ import { SuiviCommercial } from "./suivi-commercial";
 import { BlocCommandeClient, ChoixFichiersCommande, champsRetenus, ecartCommande, envoyerFichiersCommande } from "./commande-client";
 import { appliquerLectureCommande, confirmerEcartCommande, type LectureCommande } from "../../commande-client-actions";
 import { fichiersCommandeClient } from "@/lib/devis/commande-client";
+import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
+import { BlocDevisFournisseurs } from "../../devis-fournisseurs";
 import { remiseActive, remiseDuDevis } from "@/lib/devis/pricing";
 
 type Devis = Tables<"devis">;
@@ -601,6 +603,7 @@ export function StatutDevisForm({
           )
         }
       />
+      {isAdmin && <BlocDevisFournisseurs devisId={devis.id} fichiersInitiaux={fichiersDevisFournisseurs(devis.devis_fournisseurs)} />}
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         {paves.map((pave, i) => (

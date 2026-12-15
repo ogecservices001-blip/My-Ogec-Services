@@ -18,6 +18,8 @@ import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
 import { envoyerCommandeFournisseur } from "@/lib/commandes-fournisseur/email";
 import { extraireDevisFournisseur, type DevisExtraitResultat } from "@/lib/commandes-fournisseur/ocr";
+import { BUCKET_COMMANDES } from "@/lib/devis/commande-client";
+import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
 
 const ERREUR_DOUBLON = "23505";
 const ESSAIS_NUMERO = 5;
@@ -152,14 +154,34 @@ export async function analyserDevisFournisseur(
     return { ok: false, erreur: "Fichier non pris en charge — envoie un PDF ou une photo (PNG/JPEG)." };
   }
 
+  return lireDevisFournisseur(Buffer.from(await fichier.arrayBuffer()), fichier.type);
+}
+
+async function lireDevisFournisseur(
+  bytes: Buffer,
+  mimeType: string,
+): Promise<{ ok: true; resultat: DevisExtraitResultat } | { ok: false; erreur: string }> {
   try {
-    const bytes = Buffer.from(await fichier.arrayBuffer());
-    const resultat = await extraireDevisFournisseur({ bytes, mimeType: fichier.type });
+    const resultat = await extraireDevisFournisseur({ bytes, mimeType });
     if (resultat.lignes.length === 0) return { ok: false, erreur: "Aucun article détecté sur ce fichier." };
     return { ok: true, resultat };
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de la lecture automatique." };
   }
+}
+
+export async function analyserDevisFournisseurStocke(
+  devisId: string,
+  chemin: string,
+): Promise<{ ok: true; resultat: DevisExtraitResultat } | { ok: false; erreur: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data: devis } = await supabase.from("devis").select("devis_fournisseurs").eq("id", devisId).single();
+  const fichier = fichiersDevisFournisseurs(devis?.devis_fournisseurs).find((f) => f.chemin === chemin);
+  if (!fichier) return { ok: false, erreur: "Fichier introuvable sur ce devis." };
+  const { data } = await supabase.storage.from(BUCKET_COMMANDES).download(chemin);
+  if (!data) return { ok: false, erreur: "Impossible de récupérer le fichier." };
+  return lireDevisFournisseur(Buffer.from(await data.arrayBuffer()), fichier.type);
 }
 
 export type SuiviCommandeInput = {

@@ -9,6 +9,7 @@ import { chargerDevisAEtablir } from "@/lib/bi/devis-a-etablir";
 import { pavesDuDevis, type PaveDevis } from "@/lib/devis/paves";
 import { tauxHoraireDepuisArticles, type ArticlePU } from "@/lib/devis/referentiel-pu";
 import { NouveauDevisForm } from "./nouveau-devis-form";
+import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
 
 export default async function NouveauDevisPage({
   searchParams,
@@ -93,6 +94,7 @@ async function chargerBrouillon(supabase: Awaited<ReturnType<typeof createClient
     remise: remiseDuDevis(devis),
     delaiApprovisionnement: devis.delai_approvisionnement,
     note: devis.note,
+    devisFournisseurs: fichiersDevisFournisseurs(devis.devis_fournisseurs),
   };
 }
 

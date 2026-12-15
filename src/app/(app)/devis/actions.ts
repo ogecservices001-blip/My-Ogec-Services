@@ -115,7 +115,7 @@ export async function listerEquipementsDuSite(
 /// Crée un devis avec son numéro attribué au moment de l'enregistrement :
 /// si un autre devis a pris le même chrono entre-temps, la contrainte
 /// d'unicité refuse l'insertion et on réessaie avec le numéro suivant.
-export async function creerDevis(input: NouveauDevisInput): Promise<ActionResult & { numero?: string }> {
+export async function creerDevis(input: NouveauDevisInput): Promise<ActionResult & { numero?: string; id?: string }> {
   const profil = await requireAdmin();
   if (!input.siteId) return { ok: false, erreur: "Choisis un site." };
   const paves = nettoyerPaves(input.paves);
@@ -175,13 +175,13 @@ export async function creerDevis(input: NouveauDevisInput): Promise<ActionResult
     // Finalisation d'un brouillon ("Devis en cours") : on met à jour la
     // ligne existante plutôt que d'en créer une nouvelle, pour que le
     // numéro officiel lui soit attribué sans dupliquer le devis.
-    const { error } = input.brouillonId
-      ? await supabase.from("devis").update(donnees).eq("id", input.brouillonId)
-      : await supabase.from("devis").insert(donnees);
+    const { data: ligne, error } = input.brouillonId
+      ? await supabase.from("devis").update(donnees).eq("id", input.brouillonId).select("id").single()
+      : await supabase.from("devis").insert(donnees).select("id").single();
     if (!error) {
       revalidatePath("/devis");
       revalidatePath("/devis/en-cours");
-      return { ok: true, numero };
+      return { ok: true, numero, id: ligne?.id };
     }
     if (error.code !== ERREUR_DOUBLON) return { ok: false, erreur: error.message };
   }

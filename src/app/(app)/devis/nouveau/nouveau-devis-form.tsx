@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, BookmarkPlus, ListTree, Lock, Plus, Trash2, X } from "lucide-react";
+import { BlocDevisFournisseurs, ChoixDevisFournisseurs, envoyerDevisFournisseurs } from "../devis-fournisseurs";
+import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 import { apercuDevis, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
 import {
   ligneDevisVide,
@@ -76,6 +78,7 @@ type Brouillon = {
   remise?: RemiseDevis;
   delaiApprovisionnement?: string;
   note?: string;
+  devisFournisseurs?: FichierDevisFournisseur[];
 } | null;
 
 type Revision = { indiceSuivant: string; commande: boolean };
@@ -126,6 +129,8 @@ export function NouveauDevisForm({
   const [erreur, setErreur] = useState<string | null>(null);
   const [brouillonId, setBrouillonId] = useState(brouillon?.id ?? null);
   const [brouillonConfirme, setBrouillonConfirme] = useState(false);
+  const [fournisseursChoisis, setFournisseursChoisis] = useState<File[]>([]);
+  const [fournisseursEnregistres, setFournisseursEnregistres] = useState<FichierDevisFournisseur[]>(brouillon?.devisFournisseurs ?? []);
 
   const [type, setType] = useState<"" | "sous" | "hors">(brouillon?.type ?? prefill?.type ?? "");
   const [clientNom, setClientNom] = useState(brouillon?.clientNom ?? prefill?.clientNom ?? "");
@@ -334,6 +339,15 @@ export function NouveauDevisForm({
         setErreur(res.erreur);
         return;
       }
+      if (fournisseursChoisis.length > 0 && res.id) {
+        const envoi = await envoyerDevisFournisseurs(res.id, fournisseursChoisis);
+        if (!envoi.ok) {
+          window.alert(`Devis ${res.numero} enregistré, mais pas le devis fournisseur : ${envoi.erreur}\nAjoute-le depuis la page du devis.`);
+          router.push(`/devis/${res.id}/statut`);
+          router.refresh();
+          return;
+        }
+      }
       router.push("/devis");
       router.refresh();
     });
@@ -361,6 +375,14 @@ export function NouveauDevisForm({
       if (!res.ok) {
         setErreur(res.erreur);
         return;
+      }
+      if (fournisseursChoisis.length > 0 && res.id) {
+        const envoi = await envoyerDevisFournisseurs(res.id, fournisseursChoisis);
+        if (!envoi.ok) setErreur(`Devis fournisseur non enregistré : ${envoi.erreur}`);
+        else {
+          setFournisseursEnregistres(envoi.fichiers ?? []);
+          setFournisseursChoisis([]);
+        }
       }
       setBrouillonId(res.id ?? null);
       setBrouillonConfirme(true);
@@ -659,6 +681,12 @@ export function NouveauDevisForm({
           )}
         </div>
       </div>
+
+      {brouillonId ? (
+        <BlocDevisFournisseurs key={brouillonId} carte={false} devisId={brouillonId} fichiersInitiaux={fournisseursEnregistres} />
+      ) : (
+        <ChoixDevisFournisseurs choisis={fournisseursChoisis} onChange={setFournisseursChoisis} />
+      )}
 
       {erreur && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       {brouillonConfirme && (

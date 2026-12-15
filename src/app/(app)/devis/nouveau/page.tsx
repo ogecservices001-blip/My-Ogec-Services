@@ -32,6 +32,8 @@ export default async function NouveauDevisPage({
     brouillonId ? chargerBrouillon(supabase, brouillonId) : Promise.resolve(null),
     reviserId ? chargerBrouillon(supabase, reviserId) : Promise.resolve(null),
   ]);
+  const { data: rh } = await supabase.from("rh_parametres").select("panier_montant, panier_seuil_heures").eq("id", 1).maybeSingle();
+  const panier = { montant: Number(rh?.panier_montant ?? 0), seuilHeures: Number(rh?.panier_seuil_heures ?? 5) };
   const articles = ((articlesBruts as ArticlePU[] | null) ?? []).filter((a) => !estLigneRegieDefaut(a));
   const tauxReferentiel = tauxHoraireDepuisArticles(articles);
   if (revision) {
@@ -43,6 +45,7 @@ export default async function NouveauDevisPage({
           prefill={null}
           articles={articles}
           tauxReferentiel={tauxReferentiel}
+          panier={panier}
           brouillon={revision}
           revision={{ indiceSuivant: indiceSuivant(revision.indiceRevision), commande: revision.commande }}
         />
@@ -70,6 +73,7 @@ export default async function NouveauDevisPage({
         prefill={prefill}
         articles={articles}
         tauxReferentiel={tauxReferentiel}
+          panier={panier}
         brouillon={brouillon}
       />
     </ModalEcran>

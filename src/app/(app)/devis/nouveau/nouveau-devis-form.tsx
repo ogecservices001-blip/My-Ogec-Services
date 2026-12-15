@@ -13,6 +13,7 @@ import {
   ligneDevisVide,
   coutRevientDefaut,
   calculerPrixRevient,
+  calculerPaniers,
   prixUniteLigne,
   montantLigneDevis,
   totalHTLignes,
@@ -112,6 +113,7 @@ export function NouveauDevisForm({
   revision,
   articles,
   tauxReferentiel,
+  panier,
 }: {
   sites: SiteOption[];
   natures: Option[];
@@ -120,6 +122,7 @@ export function NouveauDevisForm({
   revision?: Revision;
   articles: ArticlePU[];
   tauxReferentiel: { taux: number; trouve: boolean };
+  panier: { montant: number; seuilHeures: number };
 }) {
   const [articlesConnus, setArticlesConnus] = useState<ArticlePU[]>(articles);
   const router = useRouter();
@@ -283,6 +286,7 @@ export function NouveauDevisForm({
       r3Encadrement: arrondi(0.025),
       r3GarantieSav: arrondi(0.025),
       r4Encadrement: arrondi(0.025),
+      ...(panier.montant > 0 ? { r3Paniers: String(calculerPaniers(prixRevient.heuresMO, prev.r3NbTechniciens, panier).montant) } : {}),
     }));
   }
 
@@ -607,7 +611,18 @@ export function NouveauDevisForm({
               <ChampCout label="Encadrement (€)" valeur={coutRevient.r3Encadrement} onChange={(v) => majCout("r3Encadrement", v)} />
               <ChampCout label="Essais (€)" valeur={coutRevient.r3Essais} onChange={(v) => majCout("r3Essais", v)} />
               <ChampCout label="Garantie S.A.V. (€)" valeur={coutRevient.r3GarantieSav} onChange={(v) => majCout("r3GarantieSav", v)} />
-              <ChampCout label="Paniers (€)" valeur={coutRevient.r3Paniers} onChange={(v) => majCout("r3Paniers", v)} />
+              <ChampCout label="Nb de techniciens (paniers)" valeur={coutRevient.r3NbTechniciens ?? "1"} onChange={(v) => majCout("r3NbTechniciens", v)} />
+              <div>
+                <ChampCout label="Paniers (€)" valeur={coutRevient.r3Paniers} onChange={(v) => majCout("r3Paniers", v)} />
+                {panier.montant > 0 && (() => {
+                  const c = calculerPaniers(prixRevient.heuresMO, coutRevient.r3NbTechniciens, panier);
+                  return (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Calcul : {c.jours} j × {c.techniciens} tech. = {c.paniers} panier{c.paniers > 1 ? "s" : ""} × {eur(panier.montant)} = {eur(c.montant)}
+                    </p>
+                  );
+                })()}
+              </div>
             </BlocCout>
 
             <BlocCout titre="R4 — Études">

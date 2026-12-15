@@ -39,6 +39,7 @@ export type CoutRevient = {
   r3Essais: string;
   r3GarantieSav: string;
   r3Paniers: string;
+  r3NbTechniciens?: string;
   r4SyntheseEtudes: string;
   r4TirageDePlans: string;
   r4DessinSousTraite: string;
@@ -74,6 +75,7 @@ export function coutRevientDefaut(): CoutRevient {
     r3Essais: "",
     r3GarantieSav: "",
     r3Paniers: "",
+    r3NbTechniciens: "1",
     r4SyntheseEtudes: "",
     r4TirageDePlans: "",
     r4DessinSousTraite: "",
@@ -96,6 +98,22 @@ export function coutRevientDefaut(): CoutRevient {
 function n(v: string | undefined): number {
   const x = parseFloat((v ?? "").trim().replace(",", "."));
   return Number.isFinite(x) ? x : 0;
+}
+
+export const HEURES_JOUR_CHANTIER = 7.5;
+
+export function calculerPaniers(
+  heuresMO: number,
+  nbTechniciens: string | undefined,
+  panier: { montant: number; seuilHeures: number },
+): { techniciens: number; jours: number; paniers: number; montant: number } {
+  const techniciens = Math.max(1, Math.round(n(nbTechniciens)) || 1);
+  const heuresParTechnicien = heuresMO / techniciens;
+  const joursPleins = Math.floor(heuresParTechnicien / HEURES_JOUR_CHANTIER + 1e-9);
+  const reste = heuresParTechnicien - joursPleins * HEURES_JOUR_CHANTIER;
+  const jours = joursPleins + (reste >= panier.seuilHeures - 1e-9 ? 1 : 0);
+  const paniers = jours * techniciens;
+  return { techniciens, jours, paniers, montant: Math.round(paniers * panier.montant * 100) / 100 };
 }
 
 export type CalculPrixRevient = {

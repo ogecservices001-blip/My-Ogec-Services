@@ -115,11 +115,11 @@ export function FormulaireFacture({
           <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">
             {lignesCa.length > 1 ? `Préparer une facture groupée (${lignesCa.length} BI)` : "Préparer la facture"}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-base font-medium text-blue-900">
             {lignesCa.map((l, i) => (
               <span key={l.id}>
                 {i > 0 ? ", " : ""}
-                <Link href={l.href} className="font-semibold text-slate-700 hover:underline">
+                <Link href={l.href} className="font-bold text-blue-800 hover:underline">
                   {l.numero}
                 </Link>
               </span>

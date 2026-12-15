@@ -42,9 +42,17 @@ export function suivantTri(actuel: { col: number; sens: SensTri } | null, col: n
 }
 
 export function IconeTri({ sens }: { sens: SensTri | null }) {
-  if (sens === "asc") return <ArrowUp className="h-3 w-3 shrink-0 text-brand-green" strokeWidth={2.5} />;
-  if (sens === "desc") return <ArrowDown className="h-3 w-3 shrink-0 text-brand-green" strokeWidth={2.5} />;
-  return <ArrowUpDown className="h-3 w-3 shrink-0 text-slate-300" strokeWidth={2} />;
+  if (sens)
+    return (
+      <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-brand-green p-0.5 text-white shadow-sm">
+        {sens === "asc" ? <ArrowUp className="h-3.5 w-3.5" strokeWidth={3} /> : <ArrowDown className="h-3.5 w-3.5" strokeWidth={3} />}
+      </span>
+    );
+  return (
+    <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-sky-100 p-0.5 text-sky-600">
+      <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={2.5} />
+    </span>
+  );
 }
 
 /// Clé de rangement de l'ordre des colonnes — dérivée des titres (un
@@ -282,7 +290,7 @@ export function Tableur({
                       col.droite ? "text-right" : "text-left"
                     } ${position > 0 ? "border-l border-slate-100" : ""} ${
                       colonneGlissee === c ? "opacity-40" : ""
-                    } ${colonneSurvolee === c && colonneGlissee !== c ? "bg-brand-green/5" : ""} ${
+                    } ${colonneSurvolee === c && colonneGlissee !== c ? "bg-brand-green/5" : ""} ${tri?.col === c ? "bg-green-50 text-brand-green-dark" : ""} ${
                       collee ? "sticky right-0 z-10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]" : ""
                     }`}
                   >
@@ -305,10 +313,10 @@ export function Tableur({
                         <button
                           type="button"
                           onClick={() => setColonneOuverte(colonneOuverte === c ? null : c)}
-                          className={`rounded p-0.5 normal-case transition ${actif ? "text-brand-green" : "text-slate-300 hover:text-slate-500"}`}
+                          className={`rounded-md p-0.5 normal-case shadow-sm transition ${actif ? "bg-orange-500 text-white" : "bg-orange-100 text-orange-600 hover:bg-orange-200"}`}
                           title="Filtrer"
                         >
-                          <Filter className="h-3 w-3" strokeWidth={2.5} fill={actif ? "currentColor" : "none"} />
+                          <Filter className="h-3.5 w-3.5" strokeWidth={2.5} fill={actif ? "currentColor" : "none"} />
                         </button>
                       )}
                     </span>

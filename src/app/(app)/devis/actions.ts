@@ -28,6 +28,8 @@ import {
 } from "@/lib/devis/pricing";
 import { aplatirPaves, pavesDuDevis, type PaveDevis } from "@/lib/devis/paves";
 import { genererPdfDevis } from "@/lib/devis/pdf";
+import { estLigneRegieDefaut } from "@/lib/facturation/tarif-regie";
+import { tauxHoraireDepuisArticles, type ArticlePU } from "@/lib/devis/referentiel-pu";
 import { genererPdfBiEtPhotos } from "@/lib/bi/archive";
 import { envoyerDevis } from "@/lib/devis/email";
 import { blocageFacturationDevis } from "@/lib/devis/facturation";
@@ -91,6 +93,14 @@ function verifierPaves(paves: PaveDevis[]): string | null {
     if (pave.lignes.length === 0) return "Ajoute au moins une ligne d'article sur chaque pavé.";
   }
   return null;
+}
+
+export async function chargerReferentielPU(): Promise<{ articles: ArticlePU[]; taux: { taux: number; trouve: boolean } }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data } = await supabase.from("referentiel_pu").select("*").order("ordre").order("created_at");
+  const articles = ((data as ArticlePU[] | null) ?? []).filter((a) => !estLigneRegieDefaut(a));
+  return { articles, taux: tauxHoraireDepuisArticles(articles) };
 }
 
 export async function listerEquipementsDuSite(

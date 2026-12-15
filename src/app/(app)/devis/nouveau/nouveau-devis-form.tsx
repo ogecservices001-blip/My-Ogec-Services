@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, BookmarkPlus, ListTree, Lock, Plus, Trash2, X } from "lucide-react";
 import { BlocDevisFournisseurs, ChoixDevisFournisseurs, envoyerDevisFournisseurs } from "../devis-fournisseurs";
 import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
-import { apercuDevis, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
+import { apercuDevis, chargerReferentielPU, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
 import {
   ligneDevisVide,
   coutRevientDefaut,
@@ -194,6 +194,63 @@ export function NouveauDevisForm({
     const cle = prochaineCle.current;
     prochaineCle.current += 1;
     setPaves((prev) => [...prev, { ...paveVide(cle), libelle: prev[0]?.libelle ?? "", nature: prev[0]?.nature ?? "" }]);
+  }
+
+  const [majPU, startMajPU] = useTransition();
+  const [messageMajPU, setMessageMajPU] = useState<{ titre: string; details: string[] } | null>(null);
+
+  function mettreAJourPU() {
+    setErreur(null);
+    setMessageMajPU(null);
+    startMajPU(async () => {
+      const { articles: frais, taux } = await chargerReferentielPU();
+      setArticlesConnus(frais);
+      const details: string[] = [];
+      let modifiees = 0;
+      let introuvables = 0;
+      const nombre = (v: string) => Number(String(v).replace(",", ".")) || 0;
+      const suivants = paves.map((p) => ({
+        ...p,
+        lignes: p.lignes.map((l) => {
+          if (!l.articleId) return l;
+          const a = frais.find((x) => x.id === l.articleId);
+          if (!a) {
+            introuvables += 1;
+            details.push(`Article supprimé du Référentiel, ligne inchangée : ${l.designation}`);
+            return l;
+          }
+          const nouvelle = {
+            ...l,
+            designation: designationArticlePU(a),
+            unite: uniteDevisDepuisArticle(a),
+            matiere: estLigneMainOeuvre(a) ? "0" : String(a.tarif_net_ht ?? 0),
+            moHeures: String(a.mo_heures ?? 0),
+          };
+          const changements: string[] = [];
+          if (nombre(nouvelle.matiere) !== nombre(l.matiere)) changements.push(`fourniture ${eur(nombre(l.matiere))} → ${eur(nombre(nouvelle.matiere))}`);
+          if (nombre(nouvelle.moHeures) !== nombre(l.moHeures)) changements.push(`MO ${formatNombrePU(nombre(l.moHeures))} h → ${formatNombrePU(nombre(nouvelle.moHeures))} h`);
+          if (nouvelle.unite !== l.unite) changements.push(`unité ${l.unite} → ${nouvelle.unite}`);
+          if (nouvelle.designation !== l.designation) changements.push("désignation");
+          if (changements.length === 0) return l;
+          modifiees += 1;
+          details.push(`${nouvelle.designation} : ${changements.join(", ")}`);
+          return nouvelle;
+        }),
+      }));
+      setPaves(suivants);
+      if (taux.trouve && nombre(coutRevient.r2TauxHoraire) !== taux.taux) {
+        details.unshift(`Taux horaire ${formatNombrePU(nombre(coutRevient.r2TauxHoraire))} → ${formatNombrePU(taux.taux)} €/h`);
+        setCoutRevient((prev) => ({ ...prev, r2TauxHoraire: String(taux.taux) }));
+        modifiees += 1;
+      }
+      setMessageMajPU({
+        titre:
+          modifiees === 0 && introuvables === 0
+            ? "Les P.U. sont déjà à jour."
+            : `${modifiees} mise${modifiees > 1 ? "s" : ""} à jour${introuvables ? `, ${introuvables} article${introuvables > 1 ? "s" : ""} introuvable${introuvables > 1 ? "s" : ""}` : ""} — vérifie puis enregistre.`,
+        details,
+      });
+    });
   }
 
   function majCout(champ: keyof CoutRevient, valeur: string) {
@@ -503,8 +560,8 @@ export function NouveauDevisForm({
 
       <div className="mb-4 rounded-2xl bg-white p-5 shadow-sm">
         <button type="button" onClick={() => setFeuilleDeVenteOuverte((v) => !v)} className="flex w-full items-center justify-between text-left">
-          <h2 className="text-sm font-bold text-slate-900">Feuille de vente — coût de revient, marge, prix de vente</h2>
-          <span className="text-xs font-semibold text-brand-green-dark">{feuilleDeVenteOuverte ? "Replier" : "Déplier"}</span>
+          <h2 className="text-lg font-bold text-blue-700">Feuille de vente — coût de revient, marge, prix de vente</h2>
+          <span className="text-sm font-bold text-red-600">{feuilleDeVenteOuverte ? "Replier" : "Déplier"}</span>
         </button>
 
         {feuilleDeVenteOuverte && (
@@ -690,6 +747,18 @@ export function NouveauDevisForm({
       )}
 
       {erreur && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      {messageMajPU && (
+        <div className="mb-4 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+          <p className="font-semibold">{messageMajPU.titre}</p>
+          {messageMajPU.details.length > 0 && (
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+              {messageMajPU.details.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {brouillonConfirme && (
         <p className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-brand-green-dark">
           Brouillon enregistré — retrouvable dans &quot;Devis en cours&quot;.
@@ -711,6 +780,17 @@ export function NouveauDevisForm({
         >
           Annuler
         </Link>
+        {!revision && (
+          <button
+            type="button"
+            onClick={mettreAJourPU}
+            disabled={majPU}
+            title="Reprend les prix et heures actuels du Référentiel PU sur les lignes issues du Référentiel"
+            className="rounded-xl border border-blue-300 bg-white px-5 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50 disabled:opacity-60"
+          >
+            {majPU ? "Mise à jour..." : "Mise à jour P.U."}
+          </button>
+        )}
         {!revision && (
           <button
             onClick={enregistrerBrouillon}

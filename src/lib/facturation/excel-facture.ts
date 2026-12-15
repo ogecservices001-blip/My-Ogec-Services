@@ -52,6 +52,15 @@ export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
     cellule.border = { ...cellule.border, bottom: { style: "hair" } };
   }
   ws.pageSetup.verticalCentered = false;
+  let hauteurFacture = 0;
+  for (let ligne = 2; ligne <= 62; ligne++) hauteurFacture += ws.getRow(ligne).height ?? 15;
+  for (let ligne = 86; ligne <= 112; ligne++) ws.getRow(ligne).height = (hauteurFacture * 0.93) / 27;
+  const clause = ws.getCell("B87");
+  clause.alignment = { ...clause.alignment, vertical: "middle" };
+  for (const ligne of [12, 13]) {
+    ws.unMergeCells(`C${ligne}:D${ligne}`);
+    ws.mergeCells(`C${ligne}:E${ligne}`);
+  }
   const policeLigne = { ...ws.getCell("C28").font };
   const policeCellule = (adresse: string, font: Partial<ExcelJS.Font>) => {
     const cell = ws.getCell(adresse);

@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Zap,
   Mails,
+  CalendarDays,
   type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -161,7 +162,7 @@ export default async function SiteDetailPage({
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
           href={`/repertoire/clients/${id}/equipements`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
         >
           <Wrench className="h-4 w-4" strokeWidth={2} />
           Équipements Clients
@@ -169,7 +170,7 @@ export default async function SiteDetailPage({
         {isAdmin && (
           <Link
             href={`/repertoire/clients/${id}/modifier`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
           >
             <Pencil className="h-4 w-4" strokeWidth={2} />
             Modifier
@@ -180,33 +181,43 @@ export default async function SiteDetailPage({
             choix={choixContact}
             parDefaut={choixContact.find((c) => c.valeur.startsWith("site") && c.actuel && contactVide(c.actuel))?.valeur ?? "site1"}
             enregistrer={enregistrerContactSite.bind(null, id)}
+            classeBouton="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100"
           />
         )}
         <Link
           href={`/repertoire/clients/${id}/devis`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100"
         >
           <FileSignature className="h-4 w-4" strokeWidth={2} />
           Devis
         </Link>
         <Link
           href={`/repertoire/clients/${id}/bon-intervention`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100"
         >
           <ClipboardList className="h-4 w-4" strokeWidth={2} />
           Bon d&apos;intervention
         </Link>
         <Link
           href={`/repertoire/clients/${id}/depannages`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 shadow-sm transition hover:bg-orange-100"
         >
           <Zap className="h-4 w-4" strokeWidth={2} />
           Dépannages
         </Link>
         {isAdmin && (
           <Link
+            href={`/repertoire/clients/${id}/interventions`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100"
+          >
+            <CalendarDays className="h-4 w-4" strokeWidth={2} />
+            Interventions
+          </Link>
+        )}
+        {isAdmin && (
+          <Link
             href={`/repertoire/clients/${id}/courriers`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm transition hover:bg-teal-100"
           >
             <Mails className="h-4 w-4" strokeWidth={2} />
             Courrier / Échanges

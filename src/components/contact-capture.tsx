@@ -22,13 +22,13 @@ type Props = {
 
 /// `lireChoix` : emplacements lus à l'ouverture, pour un formulaire en cours
 /// de saisie (rien n'est encore en base).
-type PropsBouton = Omit<Props, "choix"> & ({ choix: ChoixEmplacementContact[]; lireChoix?: undefined } | { choix?: undefined; lireChoix: () => ChoixEmplacementContact[] });
+type PropsBouton = Omit<Props, "choix"> & { classeBouton?: string } & ({ choix: ChoixEmplacementContact[]; lireChoix?: undefined } | { choix?: undefined; lireChoix: () => ChoixEmplacementContact[] });
 
 const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 const ETIQUETTE = "mb-1 block text-xs font-medium text-slate-600";
 const VIDE: ContactSite = { nom: "", fixe: "", portable: "", courriel: "" };
 
-export function BoutonContactCapture({ choix, lireChoix, ...props }: PropsBouton) {
+export function BoutonContactCapture({ choix, lireChoix, classeBouton, ...props }: PropsBouton) {
   const [ouvert, setOuvert] = useState(false);
   const [lus, setLus] = useState<ChoixEmplacementContact[]>([]);
   const choixCourants = choix ?? lus;
@@ -42,7 +42,7 @@ export function BoutonContactCapture({ choix, lireChoix, ...props }: PropsBouton
           if (lireChoix) setLus(lireChoix());
           setOuvert(true);
         }}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+        className={classeBouton ?? "inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"}
       >
         <ScanText className="h-4 w-4" strokeWidth={2} />
         Ajouter un contact depuis une capture

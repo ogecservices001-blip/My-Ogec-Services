@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   companySub: { fontSize: 9.5, fontFamily: "Helvetica-Oblique", marginBottom: 4 },
   kvBox: { width: 287 },
   kvRow: { flexDirection: "row", paddingVertical: 2 },
-  kvKey: { width: 92, fontSize: 12, fontFamily: "Times-BoldItalic", textDecoration: "underline" },
+  kvKey: { width: 92, fontSize: 12, fontFamily: "Times-BoldItalic" },
   kvVal: { flex: 1, fontSize: 10, fontFamily: "Helvetica", paddingTop: 1.5 },
   titleBox: {
     marginTop: 12,

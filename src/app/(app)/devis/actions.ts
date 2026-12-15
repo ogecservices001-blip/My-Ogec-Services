@@ -509,12 +509,14 @@ export async function envoyerDevisParEmail(
   const pdfBytes = await genererPdfDevis({ devis, site: site ?? null });
 
   const piecesJointes: { filename: string; content: Buffer; contentType: string }[] = [];
+  let biJoint: { numero: string; date: string | null } | null = null;
   const numeroBi = (devis.signalement_bi ?? "").split("|")[0].trim();
   if (joindreBi && numeroBi) {
     const { data: bon } = await supabase.from("bons_intervention").select("*").eq("numero", numeroBi).maybeSingle();
     if (!bon) return { ok: false, erreur: `BI ${numeroBi} introuvable : décoche-le pour envoyer le devis.` };
     const { bi, avecPhotos } = await genererPdfBiEtPhotos(supabase, bon);
     piecesJointes.push({ filename: `${bon.numero}.pdf`, content: avecPhotos ?? bi, contentType: "application/pdf" });
+    biJoint = { numero: bon.numero, date: bon.date_intervention };
   }
   for (const f of pieces?.getAll("fichiers") ?? []) {
     if (!(f instanceof File) || f.size === 0) continue;
@@ -522,7 +524,7 @@ export async function envoyerDevisParEmail(
   }
 
   try {
-    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes, piecesJointes });
+    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes, piecesJointes, biJoint });
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi." };
   }

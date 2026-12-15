@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { Tables } from "@/lib/types";
+import { formaterDate } from "@/lib/format";
 
 type Devis = Tables<"devis">;
 
@@ -14,14 +15,16 @@ export async function envoyerDevis(params: {
   destinataire: string | string[];
   pdfBytes: Buffer;
   piecesJointes?: { filename: string; content: Buffer; contentType: string }[];
+  biJoint?: { numero: string; date: string | null } | null;
 }): Promise<void> {
-  const { devis, site, destinataire, pdfBytes, piecesJointes = [] } = params;
+  const { devis, site, destinataire, pdfBytes, piecesJointes = [], biJoint } = params;
   const motDePasse = process.env.GMAIL_APP_PASSWORD;
   if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
 
   const html = `
     <p>Bonjour,</p>
-    <p>Veuillez trouver ci-joint notre devis ${devis.numero}${site ? ` concernant ${[site.nom, site.site].filter(Boolean).join(" — ")}` : ""}.</p>
+    <p>Veuillez trouver ci-joint notre devis ${devis.numero}${site ? ` concernant ${[site.nom, site.site].filter(Boolean).join(" — ")}` : ""}.</p>${biJoint ? `
+    <p>Ce devis fait suite à notre intervention${biJoint.date ? ` du ${formaterDate(biJoint.date)}` : ""} (bon d'intervention ${biJoint.numero} joint, avec les photos).</p>` : ""}
     <p>Nous restons à votre disposition pour toute question.</p>
     <p>Cordialement,<br/>${devis.redacteur}<br/>OGEC Services</p>
   `;

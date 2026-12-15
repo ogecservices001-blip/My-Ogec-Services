@@ -59,6 +59,7 @@ export function Tableur({
   lignes,
   valeurs,
   pied,
+  piedSelon,
   vide = "Aucune ligne",
   largeurMin = 700,
 }: {
@@ -71,6 +72,7 @@ export function Tableur({
   /// ou un nombre, sinon la colonne n'a simplement pas de filtre.
   valeurs?: ValeurCellule[][];
   pied?: ReactNode[];
+  piedSelon?: (lignesAffichees: number[]) => ReactNode[];
   vide?: string;
   largeurMin?: number;
 }) {
@@ -167,6 +169,7 @@ export function Tableur({
       .filter(({ r }) => ligneRespecteFiltres(r));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lignes, valeurs, filtres]);
+  const piedAffiche = piedSelon ? piedSelon(lignesFiltrees.map(({ r }) => r)) : pied;
 
   function basculerValeur(c: number, valeur: string) {
     setFiltres((prev) => {
@@ -311,12 +314,12 @@ export function Tableur({
               </tr>
             ))}
           </tbody>
-          {pied && (
+          {piedAffiche && (
             <tfoot>
               <tr className="bg-slate-100 font-bold text-slate-900">
                 {ordre.map((c) => (
                   <td key={c} className={`px-2 py-2 ${colonnes[c]?.droite ? "text-right" : ""}`}>
-                    {pied[c]}
+                    {piedAffiche[c]}
                   </td>
                 ))}
               </tr>
@@ -329,7 +332,7 @@ export function Tableur({
         {lignesFiltrees.map(({ cellules }, r) => (
           <CarteLigne key={r} colonnes={colonnes} cellules={cellules} />
         ))}
-        {pied && <CartePied colonnes={colonnes} pied={pied} />}
+        {piedAffiche && <CartePied colonnes={colonnes} pied={piedAffiche} />}
       </div>
     </>
   );

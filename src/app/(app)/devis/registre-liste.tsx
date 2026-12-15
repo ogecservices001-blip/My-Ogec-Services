@@ -59,8 +59,6 @@ const LABEL_STATUT = (d: DevisRegistreLigne) => LABEL_STATUT_DEVIS[calculerStatu
 /// + Statut — via le composant Tableur partagé (tableau bureau, cartes
 /// mobile, cohérent avec le reste de l'appli).
 export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistreLigne[]; isAdmin: boolean }) {
-  const totalMontant = lignes.filter((l) => !l.annule).reduce((s, l) => s + (l.montant ?? 0), 0);
-
   return (
     <Tableur
       colonnes={[
@@ -109,7 +107,14 @@ export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistr
         <PastillePlanification key="planification" etat={d.planification} />,
         <PastilleCommandeFournisseur key="commande-fournisseur" etat={d.commandeFournisseur} />,
       ])}
-      pied={isAdmin ? ["Total", "", "", "", "", "", "", eur(totalMontant), "", "", ""] : undefined}
+      piedSelon={
+        isAdmin
+          ? (affichees) => {
+              const total = affichees.reduce((s, i) => s + (lignes[i].annule ? 0 : (lignes[i].montant ?? 0)), 0);
+              return [`Total (${affichees.length} devis)`, "", "", "", "", "", "", eur(total), "", "", ""];
+            }
+          : undefined
+      }
       valeurs={lignes.map((d) => {
         // Statut affiché en pastille : son libellé sert de valeur de filtre.
         const v: (string | undefined)[] = [d.numero || "(sans référence)", d.clientNom, d.clientSite];

@@ -56,7 +56,7 @@ export const TEINTE_STATUT_DEVIS: Record<StatutDevis, string> = {
   perdu: "bg-rose-100 text-rose-700",
   commande: "bg-green-100 text-brand-green-dark",
   realise: "bg-blue-100 text-blue-700",
-  facturable: "bg-teal-100 text-teal-700",
+  facturable: "bg-violet-100 text-violet-800",
   facture: "bg-emerald-600 text-white",
   annule: "bg-red-100 text-red-700",
 };

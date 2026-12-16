@@ -8,7 +8,7 @@ import { formaterDate } from "@/lib/format";
 import type { PeriodeAbsence } from "@/lib/rh/absences-techniciens";
 import { supprimerPeriodeAbsence } from "./actions";
 
-type Periode = PeriodeAbsence & { motif: string };
+type Periode = PeriodeAbsence & { motif: string; decompte: number | null };
 
 function BoutonSupprimer({ periode }: { periode: Periode }) {
   const router = useRouter();
@@ -37,13 +37,14 @@ function BoutonSupprimer({ periode }: { periode: Periode }) {
 export function ListePeriodes({ periodes }: { periodes: Periode[] }) {
   return (
     <Tableur
-      colonnes={[{ titre: "Technicien" }, { titre: "Motif" }, { titre: "Du" }, { titre: "Au" }, { titre: "Jours", droite: true }, { titre: "Heures", droite: true }, { titre: "Observation", retourLigne: true }, { titre: "" }]}
+      colonnes={[{ titre: "Technicien" }, { titre: "Motif" }, { titre: "Du" }, { titre: "Au" }, { titre: "Jours planning", droite: true }, { titre: "Jours ouvrables décomptés", droite: true }, { titre: "Heures", droite: true }, { titre: "Observation", retourLigne: true }, { titre: "" }]}
       lignes={periodes.map((p) => [
         p.technicien,
         p.motif,
         formaterDate(p.debut),
         formaterDate(p.fin),
         p.jours,
+        p.decompte ?? "—",
         p.heures.toLocaleString("fr-FR"),
         p.observations,
         <BoutonSupprimer key="suppr" periode={p} />,

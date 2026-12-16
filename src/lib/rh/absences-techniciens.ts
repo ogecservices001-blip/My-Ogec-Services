@@ -63,3 +63,17 @@ export function regrouperPeriodes(
   }
   return periodes.sort((a, b) => b.debut.localeCompare(a.debut) || a.technicien.localeCompare(b.technicien));
 }
+
+export function joursOuvrablesDecomptes(debut: string, fin: string, feries: Set<string>): number {
+  let reprise = ajouterJours(fin, 1);
+  for (let i = 0; i < 30; i++) {
+    const j = jourSemaineUTC(reprise);
+    if (j !== 0 && j !== 6 && !feries.has(reprise)) break;
+    reprise = ajouterJours(reprise, 1);
+  }
+  let n = 0;
+  for (let d = debut; d < reprise; d = ajouterJours(d, 1)) {
+    if (jourSemaineUTC(d) !== 0 && !feries.has(d)) n++;
+  }
+  return n;
+}

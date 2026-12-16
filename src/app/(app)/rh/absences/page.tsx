@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { regrouperPeriodes, type JourAbsence } from "@/lib/rh/absences-techniciens";
+import { joursOuvrablesDecomptes, regrouperPeriodes, type JourAbsence } from "@/lib/rh/absences-techniciens";
 import { DeclarationForm } from "./declaration-form";
 import { ListePeriodes } from "./liste-periodes";
 
@@ -54,10 +54,14 @@ export default async function AbsencesTechniciensPage({ searchParams }: { search
       parTechnicien.set(t.technicien_id, entree);
     }
   }
-  const periodes = regrouperPeriodes(parTechnicien, new Set((feries ?? []).map((f) => f.date))).map((p) => ({
-    ...p,
-    motif: libelleMotif.get(p.posteId) ?? "Absence",
-  }));
+  const setFeries = new Set((feries ?? []).map((f) => f.date));
+  const periodes = regrouperPeriodes(parTechnicien, setFeries).map((p) => {
+    const motif = libelleMotif.get(p.posteId) ?? "Absence";
+    return { ...p, motif, decompte: motif === "Congés payés" ? joursOuvrablesDecomptes(p.debut, p.fin, setFeries) : null };
+  });
+  const totalCp = new Map<string, number>();
+  for (const p of periodes) if (p.decompte !== null) totalCp.set(p.technicien, (totalCp.get(p.technicien) ?? 0) + p.decompte);
+  const totaux = [...totalCp.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 
   const annees = [anneeCourante - 1, anneeCourante, anneeCourante + 1];
   const lien = (a: number, t: string) => `/rh/absences?annee=${a}${t ? `&tech=${t}` : ""}`;
@@ -93,6 +97,19 @@ export default async function AbsencesTechniciensPage({ searchParams }: { search
           </Link>
         ))}
       </div>
+
+      {totaux.length > 0 && (
+        <div className="mb-3 rounded-2xl bg-white p-4 shadow-sm">
+          <p className="mb-2 text-sm font-bold text-slate-800">Congés payés décomptés en {annee} (jours ouvrables)</p>
+          <div className="flex flex-wrap gap-2">
+            {totaux.map(([nom, n]) => (
+              <span key={nom} className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1 text-sm text-rose-900">
+                {nom} : <strong>{n.toLocaleString("fr-FR")} j</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <ListePeriodes periodes={periodes} />
     </div>

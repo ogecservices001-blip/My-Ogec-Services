@@ -219,6 +219,7 @@ export function construireModules(isAdmin: boolean): Module[] {
               { nom: "Salariés", href: "/rh/referentiel/salaries" },
               { nom: "Motifs d'absence", href: "/rh/referentiel/absences" },
               { nom: "Jours fériés", href: "/rh/referentiel/jours-feries" },
+              { nom: "Modalités de décompte des congés", href: "/rh/decompte-conges" },
             ],
           },
         ]

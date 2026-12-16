@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search, Phone, Upload, Download, KeyRound } from "lucide-react";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import type { Profil } from "@/lib/types";
-import { telInternational } from "@/lib/format";
+import { formaterDateHeure, telInternational } from "@/lib/format";
 import { recupererMotDePasse } from "./mdp-actions";
 
 const COLONNES: ColonneTableur[] = [
@@ -17,14 +17,28 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Commune" },
   { titre: "Véhicule" },
 ];
-const COLONNES_ADMIN: ColonneTableur[] = [...COLONNES, { titre: "" }];
+const COLONNES_ADMIN: ColonneTableur[] = [...COLONNES, { titre: "Dernière connexion" }, { titre: "" }];
+
+type Connexion = { derniere: string | null; appareil: string | null };
+
+function typeAppareil(ua: string | null): string {
+  const v = ua ?? "";
+  if (!v) return "";
+  if (/android/i.test(v)) return "Téléphone Android";
+  if (/iphone|ipad/i.test(v)) return "iPhone";
+  if (/windows|macintosh|linux|cros/i.test(v)) return "PC";
+  if (/node|undici|deno/i.test(v)) return "Vérification bureau";
+  return "Autre appareil";
+}
 
 export function CollaborateursListe({
   profils,
   isAdmin,
+  dernieresConnexions = {},
 }: {
   profils: Profil[];
   isAdmin: boolean;
+  dernieresConnexions?: Record<string, Connexion>;
 }) {
   const [recherche, setRecherche] = useState("");
   const [mdpVisibles, setMdpVisibles] = useState<Record<string, string>>({});
@@ -88,7 +102,7 @@ export function CollaborateursListe({
         lignes={filtres.map((p) => {
           const base = [
             isAdmin ? (
-              <Link key="nom" href={`/repertoire/collaborateurs/${p.id}/modifier`} className="font-bold text-slate-900 hover:underline">
+              <Link key="nom" href={`/repertoire/collaborateurs/${p.id}/modifier`} className="font-bold text-blue-700 hover:underline">
                 {p.name}
               </Link>
             ) : (
@@ -113,8 +127,19 @@ export function CollaborateursListe({
             p.vehicule,
           ];
           if (!isAdmin) return base;
+          const connexion = dernieresConnexions[p.id];
           return [
             ...base,
+            !connexion ? (
+              <span key="cnx" className="text-xs text-slate-400">Pas de compte</span>
+            ) : connexion.derniere ? (
+              <span key="cnx" className="flex flex-col">
+                <span className="text-sm text-slate-800">{formaterDateHeure(connexion.derniere)}</span>
+                {typeAppareil(connexion.appareil) && <span className="text-xs text-slate-500">{typeAppareil(connexion.appareil)}</span>}
+              </span>
+            ) : (
+              <span key="cnx" className="text-xs font-semibold text-orange-600">Jamais connecté</span>
+            ),
             mdpVisibles[p.id] === undefined ? (
               <button
                 key="mdp"
@@ -134,7 +159,18 @@ export function CollaborateursListe({
             ),
           ];
         })}
-        valeurs={filtres.map((p) => [p.name, p.qualite, p.portable, p.email_pro, p.email_perso, p.commune_habitation, p.vehicule])}
+        valeurs={filtres.map((p) => [
+          p.name,
+          p.qualite,
+          p.portable,
+          p.email_pro,
+          p.email_perso,
+          p.commune_habitation,
+          p.vehicule,
+          ...(isAdmin
+            ? [dernieresConnexions[p.id]?.derniere ? formaterDateHeure(dernieresConnexions[p.id].derniere as string) : dernieresConnexions[p.id] ? "Jamais connecté" : "Pas de compte"]
+            : []),
+        ])}
         vide="Aucun collaborateur trouvé"
       />
     </div>

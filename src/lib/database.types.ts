@@ -3384,6 +3384,14 @@ export type Database = {
         Returns: number
       }
       cerfa_prochain_chrono: { Args: { p_annee: number }; Returns: number }
+      dernieres_connexions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appareil: string
+          derniere: string
+          user_id: string
+        }[]
+      }
       est_technicien_du_creneau: {
         Args: { p_creneau_id: string }
         Returns: boolean

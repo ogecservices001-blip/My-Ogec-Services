@@ -27,6 +27,7 @@ import { calculerEcheance, MOIS_PREAVIS, type SiteContrat } from "@/lib/repertoi
 import { chargerSuiviDesenfumage } from "@/lib/gmao/desenfumage";
 import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
+import { interventionsSansDemande } from "@/lib/planning/sans-demande";
 
 const JOURS_BROUILLON_OUBLIE = 3;
 const MAX_LIGNES = 5;
@@ -85,8 +86,8 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       .order("created_at", { ascending: true }),
     supabase
       .from("demandes_validation_client")
-      .select("id, client_nom, site, statut, traite_le, jours, envoye_le")
-      .in("statut", ["attente", "autre_date"]),
+      .select("id, client_nom, site, statut, traite_le, jours, envoye_le, motif_remplacement")
+      .in("statut", ["attente", "autre_date", "remplacee"]),
     supabase
       .from("bons_intervention")
       .select("id, pole, client_nom, site, created_by, updated_at")
@@ -226,14 +227,17 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   });
 
   // ---------- Créneaux non validés par le client ----------
-  const lignesRdv: Ligne[] = (demandesRdv ?? [])
+  const ordreRdv = (d: { statut: string }) => (d.statut === "autre_date" ? 0 : d.statut === "remplacee" ? 1 : 2);
+  const lignesDemandesRdv: Ligne[] = (demandesRdv ?? [])
+    .filter((d) => d.statut !== "remplacee" || ["modification", "replanification"].includes(d.motif_remplacement))
     .map((d) => {
       const jours = (d.jours as { date: string }[] | null) ?? [];
       const premier = jours[0]?.date ?? "";
-      return { d, premier };
+      const derniere = jours[jours.length - 1]?.date ?? "";
+      return { d, premier, derniere };
     })
-    .filter(({ d, premier }) => (d.statut === "autre_date" ? !d.traite_le : !premier || premier >= jour))
-    .sort((a, b) => (a.d.statut === b.d.statut ? a.premier.localeCompare(b.premier) : a.d.statut === "autre_date" ? -1 : 1))
+    .filter(({ d, derniere }) => (d.statut === "autre_date" ? !d.traite_le : !derniere || derniere >= jour))
+    .sort((a, b) => ordreRdv(a.d) - ordreRdv(b.d) || a.premier.localeCompare(b.premier))
     .map(({ d, premier }) => ({
       id: d.id,
       href: "/planning/point-rdv-client",
@@ -241,9 +245,19 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       detail:
         d.statut === "autre_date"
           ? "Le client propose une autre date : à traiter"
-          : `Sans réponse du client${premier ? ` · intervention le ${formaterJourCourt(premier)}` : ""}`,
-      alerte: d.statut === "autre_date",
+          : d.statut === "remplacee"
+            ? `Date modifiée : à re-proposer au client${premier ? ` · intervention le ${formaterJourCourt(premier)}` : ""}`
+            : `En attente de réponse du client${premier ? ` · intervention le ${formaterJourCourt(premier)}` : ""}`,
+      alerte: d.statut !== "attente",
     }));
+  const lignesSansDemande: Ligne[] = (await interventionsSansDemande(supabase, jour)).map((i) => ({
+    id: i.cle,
+    href: "/planning/point-rdv-client",
+    titre: clientSite(i.client_nom, i.site),
+    detail: `Pas encore demandé au client${i.jours[0] ? ` · intervention le ${formaterJourCourt(i.jours[0].date)}` : ""}`,
+    alerte: true,
+  }));
+  const lignesRdv: Ligne[] = [...lignesDemandesRdv.filter((l) => l.alerte), ...lignesSansDemande, ...lignesDemandesRdv.filter((l) => !l.alerte)];
 
   // ---------- Échéances de contrat ----------
   const lignesEcheances: Ligne[] = ((sitesContrat ?? []) as SiteContrat[])

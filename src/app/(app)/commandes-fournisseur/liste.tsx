@@ -41,7 +41,7 @@ type FiltreType = "" | "affaire" | "consommables";
 
 function celluleLivraison(c: CommandeResume, aujourdhui: string) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? c.dateLivraison.slice(0, 10) : "";
-  if (c.livre) return <span className="text-slate-600">{date ? formaterDate(date) : "—"}</span>;
+  if (c.livre) return <span className="text-slate-600">Livré</span>;
   if (!date) return <span className="font-semibold text-orange-600">À préciser</span>;
   if (date < aujourdhui) return <span className="font-semibold text-red-600">{formaterDate(date)}</span>;
   return <span className="font-semibold text-orange-600">{formaterDate(date)}</span>;
@@ -151,7 +151,13 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
                 À envoyer
               </span>
             ),
-            c.livre ? "Oui" : "Non",
+            c.livre ? (
+              <span key="livre" className="font-semibold text-blue-900">
+                Oui
+              </span>
+            ) : (
+              "Non"
+            ),
           ];
         })}
         valeurs={filtres.map((c) => [c.numero])}

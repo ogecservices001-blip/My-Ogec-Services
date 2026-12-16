@@ -187,7 +187,19 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
             ),
           ];
         })}
-        valeurs={filtres.map((c) => [c.numero])}
+        valeurs={filtres.map((c) => {
+          const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? formaterDate(c.dateLivraison.slice(0, 10)) : "";
+          return [
+            c.numero,
+            null,
+            null,
+            null,
+            c.livre ? "Livré" : date || "À préciser",
+            null,
+            c.envoyeeLe || "À envoyer",
+            c.livre ? "Oui" : "Non",
+          ];
+        })}
         piedSelon={piedSelon}
         vide="Aucune commande fournisseur pour l'instant"
       />

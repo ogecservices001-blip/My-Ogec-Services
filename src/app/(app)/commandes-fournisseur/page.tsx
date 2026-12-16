@@ -1,6 +1,7 @@
 import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CommandesFournisseurListe, type CommandeResume } from "./liste";
+import { aujourdhuiReunion } from "@/lib/devis/suivi-commercial";
 
 export default async function CommandesFournisseurPage() {
   await requireAdminOuAccueil();
@@ -36,9 +37,10 @@ export default async function CommandesFournisseurPage() {
       lignes: c.lignes,
       tauxTva: c.taux_tva,
       livre: c.livre,
+      dateLivraison: c.date_livraison_prevue ?? "",
       envoyeeLe: c.envoyee_le,
     };
   });
 
-  return <CommandesFournisseurListe commandes={lignes} />;
+  return <CommandesFournisseurListe commandes={lignes} aujourdhui={aujourdhuiReunion()} />;
 }

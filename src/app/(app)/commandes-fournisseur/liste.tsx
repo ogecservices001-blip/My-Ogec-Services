@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { calculerTotaux, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
+import { formaterDate } from "@/lib/format";
 
 export type CommandeResume = {
   id: string;
@@ -21,22 +22,32 @@ export type CommandeResume = {
   lignes: unknown;
   tauxTva: number;
   livre: boolean;
+  dateLivraison: string;
   envoyeeLe: string;
 };
 
 const COLONNES: ColonneTableur[] = [
-  { titre: "N°", largeur: "16%" },
-  { titre: "Fournisseur", largeur: "18%" },
-  { titre: "Affaire", largeur: "22%" },
-  { titre: "Date", largeur: "10%" },
-  { titre: "Montant TTC", largeur: "14%", droite: true },
-  { titre: "Envoyée", largeur: "10%" },
-  { titre: "Livré", largeur: "10%" },
+  { titre: "N°", largeur: "20%" },
+  { titre: "Fournisseur", largeur: "15%" },
+  { titre: "Affaire", largeur: "25%" },
+  { titre: "Date", largeur: "8%" },
+  { titre: "Livraison", largeur: "9%" },
+  { titre: "Montant TTC", largeur: "9%", droite: true },
+  { titre: "Envoyée", largeur: "9%" },
+  { titre: "Livré", largeur: "5%" },
 ];
 
 type FiltreType = "" | "affaire" | "consommables";
 
-export function CommandesFournisseurListe({ commandes }: { commandes: CommandeResume[] }) {
+function celluleLivraison(c: CommandeResume, aujourdhui: string) {
+  const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? c.dateLivraison.slice(0, 10) : "";
+  if (c.livre) return <span className="text-slate-600">{date ? formaterDate(date) : "—"}</span>;
+  if (!date) return <span className="font-semibold text-orange-600">À préciser</span>;
+  if (date < aujourdhui) return <span className="font-semibold text-red-600">{formaterDate(date)}</span>;
+  return <span className="font-semibold text-orange-600">{formaterDate(date)}</span>;
+}
+
+export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes: CommandeResume[]; aujourdhui: string }) {
   const [recherche, setRecherche] = useState("");
   const [type, setType] = useState<FiltreType>("");
   const [fournisseur, setFournisseur] = useState("");
@@ -133,8 +144,13 @@ export function CommandesFournisseurListe({ commandes }: { commandes: CommandeRe
             c.fournisseurNom,
             c.consommables ? "Consommables" : [c.devisNumero, c.clientNom].filter(Boolean).join(" — "),
             c.dateCommande,
+            <span key="livraison">{celluleLivraison(c, aujourdhui)}</span>,
             eur(totaux.ttc),
-            c.envoyeeLe ? c.envoyeeLe : "—",
+            c.envoyeeLe ? c.envoyeeLe : (
+              <span key="envoi" className="font-semibold text-red-600">
+                À envoyer
+              </span>
+            ),
             c.livre ? "Oui" : "Non",
           ];
         })}

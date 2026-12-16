@@ -40,15 +40,21 @@ export default async function PlanificationPage({
     bi: c.site_id ? (bis.get(cleIntervention(c)) ?? null) : null,
     validation: validations.get(c.id) ?? null,
   }));
-  const [{ count: nbATraiter }, { count: nbAReproposer }] = await Promise.all([
+  const [{ count: nbATraiter }, { count: nbAReproposer }, { data: enAttente }] = await Promise.all([
     supabase.from("demandes_validation_client").select("id", { count: "exact", head: true }).eq("statut", "autre_date").is("traite_le", null),
     supabase
       .from("demandes_validation_client")
       .select("id", { count: "exact", head: true })
       .eq("statut", "remplacee")
       .in("motif_remplacement", ["modification", "replanification"]),
+    supabase.from("demandes_validation_client").select("jours").eq("statut", "attente"),
   ]);
-  const aFaire = (nbATraiter ?? 0) + (nbAReproposer ?? 0);
+  const aujourdhuiRdv = new Date().toISOString().slice(0, 10);
+  const nbEnAttente = (enAttente ?? []).filter((d) => {
+    const jours = (d.jours as { date: string }[] | null) ?? [];
+    return (jours[jours.length - 1]?.date ?? "") >= aujourdhuiRdv;
+  }).length;
+  const aFaire = (nbATraiter ?? 0) + (nbAReproposer ?? 0) + nbEnAttente;
   const depannages = await chargerDepannagesPlanning(supabase, lundi, vendredi);
 
   return (

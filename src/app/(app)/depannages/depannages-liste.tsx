@@ -174,7 +174,16 @@ export function DepannagesListe({
             <CelluleEquipement key="equipement" d={d} lieu={lieuDe(d, "\n")} />,
             motifComplet(d, " / "),
             formaterDateHeure(d.date_creation),
-            d.date_traitement ? formaterDateHeure(d.date_traitement) : "",
+            d.sans_suite_le ? (
+              <span key="traite" className="flex flex-col gap-0.5">
+                <span className="w-fit rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700">Sans suite</span>
+                <span className="text-xs text-slate-500">{formaterDateHeure(d.sans_suite_le)} — {d.sans_suite_motif}</span>
+              </span>
+            ) : d.date_traitement ? (
+              formaterDateHeure(d.date_traitement)
+            ) : (
+              ""
+            ),
             d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",
             formaterDelaiEntre(d.date_creation, d.date_traitement),
           ])}

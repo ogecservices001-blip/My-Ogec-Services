@@ -44,7 +44,8 @@ function equipementsDeLaDemande(d: { equipement_id: string | null; equipements_s
 export async function chargerDepannagesEquipements(supabase: SupabaseClient<any>, siteId?: string): Promise<DepannageEquipement[]> {
   let reqDemandes = supabase
     .from("demandes_depannage")
-    .select("id, numero, equipement_id, equipements_supplementaires, site_id, equipement_nom, client_nom, client_site, date_creation, bon_intervention_id");
+    .select("id, numero, equipement_id, equipements_supplementaires, site_id, equipement_nom, client_nom, client_site, date_creation, bon_intervention_id")
+    .is("sans_suite_le", null);
   let reqBons = supabase
     .from("bons_intervention")
     .select("id, numero, equipement_id, equipement_nom, site_id, client_nom, site, date_intervention, date_debut, created_at, interventions_supplementaires")

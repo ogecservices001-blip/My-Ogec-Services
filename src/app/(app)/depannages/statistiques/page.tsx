@@ -8,7 +8,7 @@ export default async function DepannagesStatistiquesPage() {
   await requireAdminOuAccueil();
   const supabase = await createClient();
   const [{ data }, { data: techniciens }, depannagesEquipements] = await Promise.all([
-    supabase.from("demandes_depannage").select("*").order("date_creation", { ascending: false }),
+    supabase.from("demandes_depannage").select("*").is("sans_suite_le", null).order("date_creation", { ascending: false }),
     supabase.from("profiles").select("id, name, portable"),
     chargerDepannagesEquipements(supabase),
   ]);

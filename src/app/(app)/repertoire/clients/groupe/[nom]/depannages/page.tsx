@@ -48,6 +48,7 @@ export default async function DepannagesGroupeClientPage({
           .from("demandes_depannage")
           .select("id, numero, equipement_id, equipements_supplementaires, motifs_supplementaires, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id, site_id")
           .in("site_id", siteIds)
+          .is("sans_suite_le", null)
           .order("date_creation", { ascending: false })
       : { data: [] };
 

@@ -152,6 +152,7 @@ export async function depannagesClient(admin: Admin, siteId: string): Promise<De
     .from("demandes_depannage")
     .select("id, numero, date_creation, equipement_nom, message, statut, date_intervention_prevue, intervenant_id, bon_intervention_id")
     .eq("site_id", siteId)
+    .is("sans_suite_le", null)
     .order("date_creation", { ascending: false })
     .limit(100);
   const idsBi = (demandes ?? []).map((d) => d.bon_intervention_id).filter((x): x is string => Boolean(x));

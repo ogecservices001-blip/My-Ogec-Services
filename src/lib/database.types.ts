@@ -1096,6 +1096,9 @@ export type Database = {
           motifs_supplementaires: string[]
           numero: string
           numero_demande_client: string
+          sans_suite_le: string | null
+          sans_suite_motif: string
+          sans_suite_par: string | null
           site_id: string | null
           statut: Database["public"]["Enums"]["statut_depannage"]
           whatsapp_envoye_le: string | null
@@ -1123,6 +1126,9 @@ export type Database = {
           motifs_supplementaires?: string[]
           numero?: string
           numero_demande_client?: string
+          sans_suite_le?: string | null
+          sans_suite_motif?: string
+          sans_suite_par?: string | null
           site_id?: string | null
           statut?: Database["public"]["Enums"]["statut_depannage"]
           whatsapp_envoye_le?: string | null
@@ -1149,6 +1155,9 @@ export type Database = {
           motifs_supplementaires?: string[]
           numero?: string
           numero_demande_client?: string
+          sans_suite_le?: string | null
+          sans_suite_motif?: string
+          sans_suite_par?: string | null
           site_id?: string | null
           statut?: Database["public"]["Enums"]["statut_depannage"]
           whatsapp_envoye_le?: string | null
@@ -1171,6 +1180,13 @@ export type Database = {
           {
             foreignKeyName: "demandes_depannage_intervenant_id_fkey"
             columns: ["intervenant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demandes_depannage_sans_suite_par_fkey"
+            columns: ["sans_suite_par"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

@@ -83,6 +83,7 @@ export async function InterventionsVue({
       .from("demandes_depannage")
       .select("id, site_id, numero, date_intervention_prevue, intervenant_id, bon_intervention_id, equipement_nom, statut")
       .in("site_id", siteIds)
+      .is("sans_suite_le", null)
       .not("date_intervention_prevue", "is", null),
     supabase.from("demandes_validation_client").select("creneau_ids, statut, envoye_le").in("site_id", siteIds).neq("statut", "remplacee"),
     supabase.from("profiles").select("id, name"),

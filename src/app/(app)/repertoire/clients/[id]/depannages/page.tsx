@@ -29,6 +29,7 @@ export default async function DepannagesClientPage({ params }: { params: Promise
       .from("demandes_depannage")
       .select("id, numero, equipement_id, equipements_supplementaires, motifs_supplementaires, statut, date_creation, date_traitement, equipement_nom, message, lieu_panne, intervenant_id")
       .eq("site_id", id)
+      .is("sans_suite_le", null)
       .order("date_creation", { ascending: false }),
   ]);
   if (!site) notFound();

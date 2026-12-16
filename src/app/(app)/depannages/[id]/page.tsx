@@ -11,6 +11,7 @@ import { StatutBadge } from "@/components/bi/statut-badge";
 import { chargerDevisEnCoursParEquipement } from "@/lib/devis/en-cours";
 import { LABEL_STATUT_DEVIS } from "@/app/(app)/devis/statut";
 import { telInternational } from "@/lib/format";
+import { BoutonRouvrir, BoutonSansSuite } from "./sans-suite";
 
 function deuxChiffres(n: number): string {
   return String(n).padStart(2, "0");
@@ -155,7 +156,11 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
             {[demande.client_nom, demande.client_site].filter(Boolean).join(" — ")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {demande.statut !== "traitee" && !demande.bon_intervention_id && (
+          <BoutonSansSuite id={demande.id} emailClient={adressesDemande(demande.email).join(", ")} />
+        )}
+        {demande.sans_suite_le && <BoutonRouvrir id={demande.id} />}
         {demande.statut !== "traitee" && (
           <Link
             href={`/depannages/${demande.id}/modifier`}
@@ -167,13 +172,19 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
         )}
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-            demande.statut === "traitee" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+            demande.sans_suite_le ? "bg-slate-200 text-slate-700" : demande.statut === "traitee" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
           }`}
         >
-          {demande.statut === "traitee" ? "Traité" : "Nouveau"}
+          {demande.sans_suite_le ? "Sans suite" : demande.statut === "traitee" ? "Traité" : "Nouveau"}
         </span>
         </div>
       </div>
+
+      {demande.sans_suite_le && (
+        <p className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          <span className="font-semibold">Classé sans suite le {formaterDateHeure(demande.sans_suite_le)}</span> — {demande.sans_suite_motif}
+        </p>
+      )}
 
       {bon && (
         <p className="mb-3 text-sm text-slate-600">

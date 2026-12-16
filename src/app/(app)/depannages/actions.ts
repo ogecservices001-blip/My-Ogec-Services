@@ -10,6 +10,9 @@ import { revalidatePath } from "next/cache";
 import { envoyerConfirmationDepannage } from "@/lib/gmao/depannage-confirmation-email";
 import { telInternational } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
+import { adressesDemande } from "@/lib/depannage/adresses";
+import { MOTIFS_SANS_SUITE, texteClientSansSuite } from "@/lib/depannage/sans-suite";
+import { envoyerDepannageSansSuite } from "@/lib/gmao/depannage-sans-suite-email";
 
 function deuxChiffres(n: number): string {
   return String(n).padStart(2, "0");
@@ -137,6 +140,77 @@ export async function prendreDepannage(id: string): Promise<ActionResult> {
     );
   }
   revalidatePath("/depannages");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function classerSansSuite(
+  id: string,
+  motif: string,
+  precision: string,
+  prevenirClient: boolean,
+): Promise<ActionResult & { message?: string }> {
+  const profil = await requireAdmin();
+  if (!MOTIFS_SANS_SUITE.includes(motif as (typeof MOTIFS_SANS_SUITE)[number])) return { ok: false, erreur: "Choisis un motif." };
+  if (motif === "Autre" && !precision.trim()) return { ok: false, erreur: "Précise le motif." };
+  const supabase = await createClient();
+  const { data: demande } = await supabase.from("demandes_depannage").select("*").eq("id", id).single();
+  if (!demande) return { ok: false, erreur: "Demande introuvable." };
+  if (demande.bon_intervention_id) return { ok: false, erreur: "Un BI existe déjà pour ce dépannage : il ne peut pas être classé sans suite." };
+
+  let message = "Dépannage classé sans suite.";
+  if (prevenirClient) {
+    const destinataires = adressesDemande(demande.email);
+    if (destinataires.length === 0) return { ok: false, erreur: "Aucune adresse mail sur la demande : décoche « Prévenir le client »." };
+    try {
+      await envoyerDepannageSansSuite({
+        destinataires,
+        numero: demande.numero,
+        clientNom: demande.client_nom,
+        clientSite: demande.client_site,
+        equipements: demande.equipement_nom,
+        dateDemande: new Date(demande.date_creation).toLocaleDateString("fr-FR", { timeZone: "Indian/Reunion" }),
+        texte: texteClientSansSuite(motif, precision.trim()),
+        precision: precision.trim(),
+      });
+      message = `Dépannage classé sans suite. Le client a été prévenu (${destinataires.join(", ")}).`;
+    } catch (e) {
+      return { ok: false, erreur: `Mail non envoyé, rien n'a été modifié : ${e instanceof Error ? e.message : "erreur"}` };
+    }
+  }
+
+  const maintenant = new Date().toISOString();
+  const { error } = await supabase
+    .from("demandes_depannage")
+    .update({
+      statut: "traitee",
+      date_traitement: maintenant,
+      sans_suite_motif: motif === "Autre" ? precision.trim() : precision.trim() ? `${motif} — ${precision.trim()}` : motif,
+      sans_suite_le: maintenant,
+      sans_suite_par: profil.id,
+    })
+    .eq("id", id);
+  if (error) return { ok: false, erreur: error.message };
+
+  revalidatePath("/depannages");
+  revalidatePath("/depannages/traitees");
+  revalidatePath("/planning", "layout");
+  revalidatePath("/");
+  return { ok: true, message };
+}
+
+export async function rouvrirDepannage(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("demandes_depannage")
+    .update({ statut: "nouvelle", date_traitement: null, sans_suite_motif: "", sans_suite_le: null, sans_suite_par: null })
+    .eq("id", id)
+    .not("sans_suite_le", "is", null);
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath("/depannages");
+  revalidatePath("/depannages/traitees");
+  revalidatePath("/planning", "layout");
   revalidatePath("/");
   return { ok: true };
 }

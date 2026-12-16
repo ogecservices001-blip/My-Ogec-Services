@@ -307,6 +307,60 @@ export async function validationRecueHorsLien(demandeId: string): Promise<Action
   return { ok: true };
 }
 
+export async function confirmerHorsLien(demandeId: string): Promise<ActionResult> {
+  const profile = await requireAdmin();
+  const supabase = await createClient();
+  const { data: d } = await supabase
+    .from("demandes_validation_client")
+    .select("id, statut, motif_remplacement, traite_le, creneau_ids, destinataire_email, destinataire_nom, copies, historique")
+    .eq("id", demandeId)
+    .single();
+  if (!d) return { ok: false, erreur: "Demande introuvable." };
+  const maintenant = new Date().toISOString();
+
+  if (d.statut === "attente" || (d.statut === "autre_date" && !d.traite_le)) {
+    const { error } = await supabase
+      .from("demandes_validation_client")
+      .update({ statut: "valide", reponse_le: maintenant, traite_le: maintenant })
+      .eq("id", demandeId)
+      .eq("statut", d.statut);
+    if (error) return { ok: false, erreur: error.message };
+    await ajouterHistorique(supabase, demandeId, { evenement: "valide_hors_lien", par: profile.name, le: maintenant });
+  } else if (d.statut === "remplacee" && ["modification", "replanification"].includes(d.motif_remplacement)) {
+    const ids = (d.creneau_ids as string[]) ?? [];
+    const { data: existants } = ids.length ? await supabase.from("creneaux_planning").select("id").in("id", ids).eq("annule", false).order("date") : { data: [] };
+    const premier = existants?.[0]?.id;
+    if (!premier) return { ok: false, erreur: "Les créneaux de cette intervention n'existent plus au planning." };
+    const g = await groupeDuCreneau(premier);
+    if (!g) return { ok: false, erreur: "Créneau introuvable ou sans site." };
+    await supabase.from("demandes_validation_client").update({ motif_remplacement: "nouvelle_demande" }).eq("cle_intervention", g.cle).in("motif_remplacement", ["modification", "replanification"]);
+    await supabase.from("demandes_validation_client").update({ motif_remplacement: "nouvelle_demande" }).eq("id", demandeId);
+    const { error } = await supabase.from("demandes_validation_client").insert({
+      cle_intervention: g.cle,
+      site_id: g.creneau.site_id,
+      creneau_ids: g.ids,
+      client_nom: g.infos.client_nom,
+      site: g.infos.site,
+      objet: g.infos.objet,
+      jours: g.infos.jours,
+      destinataire_email: d.destinataire_email,
+      destinataire_nom: d.destinataire_nom,
+      copies: d.copies,
+      statut: "valide",
+      reponse_le: maintenant,
+      traite_le: maintenant,
+      created_by: profile.id,
+      historique: [...((d.historique as unknown[]) ?? []), { le: maintenant, evenement: "valide_hors_lien", par: profile.name }],
+    });
+    if (error) return { ok: false, erreur: error.message };
+  } else {
+    return { ok: false, erreur: "Cette demande est déjà traitée." };
+  }
+  revalidatePath("/planning");
+  revalidatePath("/planning/point-rdv-client");
+  return { ok: true };
+}
+
 /// Relance envoyée à la main par le bureau. Elle compte comme une relance :
 /// le calendrier des relances automatiques repart de sa date.
 export async function relancerMaintenant(demandeId: string): Promise<ActionResult> {

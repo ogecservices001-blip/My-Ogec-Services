@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CalendarClock, ChevronDown, History } from "lucide-react";
 import { ChoixClientSite } from "@/components/choix-client-site";
-import { accepterDateClient, relancerMaintenant, replanifierDemande, validationRecueHorsLien, type ConflitDate } from "../validation-actions";
+import { accepterDateClient, confirmerHorsLien, relancerMaintenant, replanifierDemande, type ConflitDate } from "../validation-actions";
 import { DemandeValidation } from "../demande-validation";
 import { libelleDatesProposees, libelleJours, type DateProposee, type JourDemande } from "@/lib/planning/periode";
 import { lundiDeLaSemaine } from "@/lib/planning/dates";
@@ -247,7 +247,7 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
               Envoyer la nouvelle date
             </button>
           )}
-          {d.etat === "attente" && !d.archivee && !confirmerValidation && (
+          {(d.etat === "attente" || d.etat === "a_reproposer" || d.etat === "a_traiter") && !d.archivee && !confirmerValidation && (
             <button
               onClick={() => {
                 setConfirmerRelance(false);
@@ -255,7 +255,7 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
               }}
               className="rounded-md bg-brand-green px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-green-dark"
             >
-              Validation reçue
+              Confirmé par mail / téléphone
             </button>
           )}
           {d.etat === "attente" && !d.archivee && !d.expiree && !confirmerRelance && (
@@ -297,14 +297,17 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
 
       {confirmerValidation && (
         <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">
-          <p className="font-semibold">Le client a confirmé les dates par mail ou par téléphone ?</p>
+          <p className="font-semibold">
+            Le client a confirmé {d.etat === "attente" ? "les dates" : "les dates prévues au planning"} par mail ou par téléphone ?
+          </p>
           <p>
-            La demande passe en « Validé » pour {libelleJours(d.jours).join(", ")}, les relances automatiques s&apos;arrêtent. Aucun mail
-            n&apos;est envoyé au client.
+            La demande passe en « Validé client »
+            {d.etat === "a_reproposer" ? " avec les dates actuelles du planning" : ` pour ${libelleJours(d.jours).join(", ")}`}, les relances
+            automatiques s&apos;arrêtent. Aucun mail n&apos;est envoyé au client.
           </p>
           <div className="mt-2 flex gap-2">
             <button
-              onClick={() => agir(() => validationRecueHorsLien(d.id))}
+              onClick={() => agir(() => confirmerHorsLien(d.id))}
               disabled={pending}
               className="rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
             >

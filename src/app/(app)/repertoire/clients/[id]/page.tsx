@@ -32,6 +32,9 @@ import { supprimerSite } from "../actions";
 import { BoutonContactCapture } from "@/components/contact-capture";
 import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, contactVide } from "@/lib/repertoire/emplacements-contact";
 import { enregistrerContactSite } from "../contact-actions";
+import { BoutonAnnulerDenonciation, BoutonDenonciation, type CourrierChoix } from "./denonciation";
+import { calculerEcheance } from "@/lib/repertoire/echeances-contrats";
+import { libellePartie } from "@/lib/repertoire/denonciation";
 
 /// Un bloc de la fiche — jamais sa propre carte arrondie : toutes les
 /// sections s'enchaînent à plat dans un seul panneau continu fourni
@@ -116,6 +119,32 @@ export default async function SiteDetailPage({
     });
   }
 
+  const aujourdhuiSite = new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
+  let courriersDenonciation: CourrierChoix[] = [];
+  let echeanceProposee = "";
+  let creneauxApresFin: { id: string; date: string }[] = [];
+  if (isAdmin) {
+    const { data: cr } = await supabase
+      .from("courriers")
+      .select("id, date_courrier, objet, correspondant")
+      .eq("site_id", id)
+      .eq("sens", "reception")
+      .order("date_courrier", { ascending: false, nullsFirst: false });
+    courriersDenonciation = (cr ?? []).map((c) => ({ id: c.id, date: c.date_courrier ?? "", objet: c.objet, correspondant: c.correspondant }));
+    echeanceProposee = calculerEcheance({ ...site, denonciation_fin: null }, aujourdhuiSite).echeance ?? "";
+    if (site.denonciation_fin) {
+      const { data: apres } = await supabase
+        .from("creneaux_planning")
+        .select("id, date")
+        .eq("site_id", id)
+        .is("devis_id", null)
+        .eq("annule", false)
+        .gt("date", site.denonciation_fin)
+        .order("date");
+      creneauxApresFin = apres ?? [];
+    }
+  }
+
   return (
     <div>
       <div className="mb-4 flex items-center justify-end">
@@ -159,6 +188,39 @@ export default async function SiteDetailPage({
         )}
       </div>
 
+      {isAdmin && site.denonciation_le && (
+        <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold">
+              Contrat dénoncé le {formaterDate(site.denonciation_le)} par {libellePartie(site.denonciation_par).toLowerCase()}
+              {site.denonciation_fin && ` — fin le ${formaterDate(site.denonciation_fin)}`}
+              {site.denonciation_motif && ` — ${site.denonciation_motif}`}
+            </p>
+            {(!site.denonciation_fin || site.denonciation_fin >= aujourdhuiSite) && <BoutonAnnulerDenonciation siteId={id} />}
+          </div>
+          {site.denonciation_observation && <p className="mt-1">{site.denonciation_observation}</p>}
+          {site.denonciation_courrier_id && (
+            <a href={`/repertoire/courriers/${site.denonciation_courrier_id}/pdf`} target="_blank" rel="noreferrer" className="mt-1 inline-block font-semibold underline">
+              Voir le courrier
+            </a>
+          )}
+          {creneauxApresFin.length > 0 && (
+            <p className="mt-2 rounded-lg bg-white px-3 py-2 font-semibold text-red-700">
+              {creneauxApresFin.length} créneau(x) d&apos;entretien posé(s) après la fin du contrat :{" "}
+              {creneauxApresFin.map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/planning?semaine=${c.date}&creneau=${c.id}`} className="underline">
+                    {formaterDate(c.date)}
+                  </Link>
+                </span>
+              ))}{" "}
+              — à retirer du planning.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
           href={`/repertoire/clients/${id}/equipements`}
@@ -175,6 +237,9 @@ export default async function SiteDetailPage({
             <Pencil className="h-4 w-4" strokeWidth={2} />
             Modifier
           </Link>
+        )}
+        {isAdmin && !site.denonciation_le && !site.hors_contrat && (
+          <BoutonDenonciation siteId={id} echeanceProposee={echeanceProposee} courriers={courriersDenonciation} />
         )}
         {isAdmin && (
           <BoutonContactCapture

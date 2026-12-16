@@ -1,6 +1,6 @@
 export const MOIS_PREAVIS = 3;
 
-export type EtatEcheance = "echu" | "a_traiter" | "ok" | "a_completer";
+export type EtatEcheance = "echu" | "a_traiter" | "ok" | "a_completer" | "denonce";
 
 export type EcheanceContrat = {
   siteId: string;
@@ -23,6 +23,7 @@ export type SiteContrat = {
   date_fin_contrat: string;
   duree_contrat: string;
   montant_contrat_av: string;
+  denonciation_fin?: string | null;
 };
 
 export function dateContratIso(valeur: string): string {
@@ -53,6 +54,7 @@ function ajouterMois(iso: string, mois: number): string {
 
 export function calculerEcheance(s: SiteContrat, aujourdhui: string): EcheanceContrat {
   const base = { siteId: s.id, client: s.nom, site: s.site, nAffaire: s.n_affaire, duree: s.duree_contrat, montant: s.montant_contrat_av };
+  if (s.denonciation_fin) return { ...base, echeance: s.denonciation_fin, etat: "denonce", manque: "" };
   const mois = dureeEnMois(s.duree_contrat);
   const renouvelable = /renouvel|reconduct/i.test(s.duree_contrat ?? "");
   const fin = dateContratIso(s.date_fin_contrat);

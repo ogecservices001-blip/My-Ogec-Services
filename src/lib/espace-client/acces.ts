@@ -32,7 +32,7 @@ export async function sitesAutorises(admin: Admin, email: string): Promise<SiteC
   const { data: acces } = await admin.from("acces_clients").select("site_id").eq("email", adresse).is("revoque_le", null);
   const ids = [...new Set((acces ?? []).map((a) => a.site_id))];
   if (ids.length === 0) return [];
-  const { data: sites } = await admin.from("sites").select(COLONNES_SITE).in("id", ids);
+  const { data: sites } = await admin.from("sites").select(COLONNES_SITE).in("id", ids).is("denonciation_le", null);
   return ((sites ?? []) as unknown as Record<string, unknown>[])
     .filter((s) => contactsDuSite(s).some((c) => c.email === adresse))
     .map((s) => ({

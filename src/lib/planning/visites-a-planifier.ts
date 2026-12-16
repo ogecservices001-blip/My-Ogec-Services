@@ -58,7 +58,7 @@ export async function chargerVisitesAPlanifier(
   toutes = false,
 ): Promise<LigneVisiteAPlanifier[]> {
   const [{ data: sites }, equipements, { data: references }, { data: periodes }, { data: creneaux }] = await Promise.all([
-    supabase.from("sites_view").select("id, nom, site, n_affaire, date_prise_effet_contrat, freq_entretien_an").eq("hors_contrat", false),
+    supabase.from("sites_view").select("id, nom, site, n_affaire, date_prise_effet_contrat, freq_entretien_an, denonciation_fin").eq("hors_contrat", false),
     recupererToutesLesLignes<{ id: string; site_id: string; champs_en_tete: ChampsEnTeteEquipement }>((d, f) =>
       supabase.from("equipements").select("id, site_id, champs_en_tete").eq("hors_contrat", false).order("id").range(d, f),
     ),
@@ -129,6 +129,11 @@ export async function chargerVisitesAPlanifier(
 
       const periode = periodeVisite(periodeStockee.get(`${s.id}|${frequence}|${numero}`), moisContrat, frequence, numero);
       if (!periode) continue;
+      if (s.denonciation_fin) {
+        const anneeFin = Number(s.denonciation_fin.slice(0, 4));
+        const moisFin = Number(s.denonciation_fin.slice(5, 7));
+        if (annee > anneeFin || (annee === anneeFin && periode.debut > moisFin)) continue;
+      }
 
       const heuresProgrammees = Math.round((programmees.get(cleSerie({ numero, total: frequence })) ?? 0) * 100) / 100;
       if (!toutes) {

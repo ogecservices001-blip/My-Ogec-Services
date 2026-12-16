@@ -2616,6 +2616,13 @@ export type Database = {
           date_prise_effet_contrat: string
           date_revision: string
           delai_intervention: string
+          denonciation_courrier_id: string | null
+          denonciation_fin: string | null
+          denonciation_le: string | null
+          denonciation_motif: string
+          denonciation_observation: string
+          denonciation_par: string
+          denonciation_saisie_par: string | null
           duree_contrat: string
           epi_specifique: string
           forfait_deplacement: string
@@ -2728,6 +2735,13 @@ export type Database = {
           date_prise_effet_contrat?: string
           date_revision?: string
           delai_intervention?: string
+          denonciation_courrier_id?: string | null
+          denonciation_fin?: string | null
+          denonciation_le?: string | null
+          denonciation_motif?: string
+          denonciation_observation?: string
+          denonciation_par?: string
+          denonciation_saisie_par?: string | null
           duree_contrat?: string
           epi_specifique?: string
           forfait_deplacement?: string
@@ -2839,6 +2853,13 @@ export type Database = {
           date_prise_effet_contrat?: string
           date_revision?: string
           delai_intervention?: string
+          denonciation_courrier_id?: string | null
+          denonciation_fin?: string | null
+          denonciation_le?: string | null
+          denonciation_motif?: string
+          denonciation_observation?: string
+          denonciation_par?: string
+          denonciation_saisie_par?: string | null
           duree_contrat?: string
           epi_specifique?: string
           forfait_deplacement?: string
@@ -2918,7 +2939,22 @@ export type Database = {
           valeur_indice_s?: string
           valeur_indice_s_prime?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sites_denonciation_courrier_id_fkey"
+            columns: ["denonciation_courrier_id"]
+            isOneToOne: false
+            referencedRelation: "courriers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sites_denonciation_saisie_par_fkey"
+            columns: ["denonciation_saisie_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       types_equipement: {
         Row: {
@@ -3061,6 +3097,13 @@ export type Database = {
           date_prise_effet_contrat: string | null
           date_revision: string | null
           delai_intervention: string | null
+          denonciation_courrier_id: string | null
+          denonciation_fin: string | null
+          denonciation_le: string | null
+          denonciation_motif: string | null
+          denonciation_observation: string | null
+          denonciation_par: string | null
+          denonciation_saisie_par: string | null
           duree_contrat: string | null
           epi_specifique: string | null
           forfait_deplacement: string | null
@@ -3174,6 +3217,13 @@ export type Database = {
           date_prise_effet_contrat?: string | null
           date_revision?: string | null
           delai_intervention?: string | null
+          denonciation_courrier_id?: string | null
+          denonciation_fin?: string | null
+          denonciation_le?: string | null
+          denonciation_motif?: string | null
+          denonciation_observation?: string | null
+          denonciation_par?: string | null
+          denonciation_saisie_par?: string | null
           duree_contrat?: string | null
           epi_specifique?: string | null
           forfait_deplacement?: string | null
@@ -3286,6 +3336,13 @@ export type Database = {
           date_prise_effet_contrat?: string | null
           date_revision?: string | null
           delai_intervention?: string | null
+          denonciation_courrier_id?: string | null
+          denonciation_fin?: string | null
+          denonciation_le?: string | null
+          denonciation_motif?: string | null
+          denonciation_observation?: string | null
+          denonciation_par?: string | null
+          denonciation_saisie_par?: string | null
           duree_contrat?: string | null
           epi_specifique?: string | null
           forfait_deplacement?: string | null
@@ -3366,7 +3423,22 @@ export type Database = {
           valeur_indice_s?: string | null
           valeur_indice_s_prime?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sites_denonciation_courrier_id_fkey"
+            columns: ["denonciation_courrier_id"]
+            isOneToOne: false
+            referencedRelation: "courriers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sites_denonciation_saisie_par_fkey"
+            columns: ["denonciation_saisie_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {

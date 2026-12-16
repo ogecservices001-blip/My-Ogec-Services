@@ -7,12 +7,13 @@ import { calculerEcheance, MOIS_PREAVIS, type EcheanceContrat, type SiteContrat 
 
 export const dynamic = "force-dynamic";
 
-const LIBELLE_ETAT = { echu: "Échu", a_traiter: `Dans les ${MOIS_PREAVIS} mois`, ok: "À jour", a_completer: "À compléter" } as const;
+const LIBELLE_ETAT = { echu: "Échu", a_traiter: `Dans les ${MOIS_PREAVIS} mois`, ok: "À jour", a_completer: "À compléter", denonce: "Dénoncé — fin" } as const;
 const STYLE_ETAT = {
   echu: "bg-red-100 text-red-700",
   a_traiter: "bg-amber-100 text-amber-800",
   ok: "bg-emerald-50 text-emerald-700",
   a_completer: "bg-slate-100 text-slate-600",
+  denonce: "bg-red-600 text-white",
 } as const;
 
 const aujourdhuiReunion = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
@@ -22,13 +23,13 @@ export default async function EcheancesContratsPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("sites_view")
-    .select("id, nom, site, n_affaire, date_prise_effet_contrat, date_fin_contrat, duree_contrat, montant_contrat_av")
+    .select("id, nom, site, n_affaire, date_prise_effet_contrat, date_fin_contrat, duree_contrat, montant_contrat_av, denonciation_fin")
     .eq("hors_contrat", false);
   const jour = aujourdhuiReunion();
   const toutes = ((data ?? []) as SiteContrat[]).map((s) => calculerEcheance(s, jour));
   const datees = toutes.filter((e) => e.echeance).sort((a, b) => (a.echeance ?? "").localeCompare(b.echeance ?? ""));
   const aCompleter = toutes.filter((e) => !e.echeance).sort((a, b) => a.client.localeCompare(b.client));
-  const nbATraiter = datees.filter((e) => e.etat !== "ok").length;
+  const nbATraiter = datees.filter((e) => e.etat !== "ok" && e.etat !== "denonce").length;
 
   const lienSite = (e: EcheanceContrat, texte: string) => (
     <Link href={`/repertoire/clients/${e.siteId}`} className="font-semibold text-brand-green-dark hover:underline">

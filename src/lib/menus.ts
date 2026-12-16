@@ -54,6 +54,7 @@ export function construireModules(isAdmin: boolean): Module[] {
         ...(isAdmin
           ? [
               { nom: "Échéances contrats", href: "/repertoire/echeances-contrats" },
+              { nom: "Contrats dénoncés", href: "/repertoire/contrats-denonces" },
               { nom: "Accès Mon contrat OGEC", href: "/repertoire/acces-clients" },
             ]
           : []),

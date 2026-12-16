@@ -114,7 +114,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
     supabase.from("incidents").select("id, titre, source, created_at").is("resolu_le", null).order("created_at", { ascending: false }),
     supabase
       .from("sites_view")
-      .select("id, nom, site, n_affaire, date_prise_effet_contrat, date_fin_contrat, duree_contrat, montant_contrat_av")
+      .select("id, nom, site, n_affaire, date_prise_effet_contrat, date_fin_contrat, duree_contrat, montant_contrat_av, denonciation_fin")
       .eq("hors_contrat", false),
   ]);
   const nomProfil = new Map((profils ?? []).map((p) => [p.id, p.name]));
@@ -262,13 +262,16 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   // ---------- Échéances de contrat ----------
   const lignesEcheances: Ligne[] = ((sitesContrat ?? []) as SiteContrat[])
     .map((sc) => calculerEcheance(sc, jour))
-    .filter((e) => e.etat === "echu" || e.etat === "a_traiter")
+    .filter((e) => e.etat === "echu" || e.etat === "a_traiter" || (e.etat === "denonce" && (e.echeance ?? "") >= jour))
     .sort((a, b) => (a.echeance ?? "").localeCompare(b.echeance ?? ""))
     .map((e) => ({
       id: e.siteId,
       href: `/repertoire/clients/${e.siteId}`,
       titre: clientSite(e.client, e.site),
-      detail: `${e.etat === "echu" ? "Échu le" : "Échéance le"} ${formaterJourCourt(e.echeance as string)}${e.duree ? ` · ${e.duree}` : ""}`,
+      detail:
+        e.etat === "denonce"
+          ? `Contrat dénoncé · fin le ${formaterJourCourt(e.echeance as string)}`
+          : `${e.etat === "echu" ? "Échu le" : "Échéance le"} ${formaterJourCourt(e.echeance as string)}${e.duree ? ` · ${e.duree}` : ""}`,
       alerte: e.etat === "echu",
     }));
 

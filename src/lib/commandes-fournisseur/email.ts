@@ -19,8 +19,11 @@ export async function envoyerCommandeFournisseur(params: {
   pdfBytes: Buffer;
 }): Promise<void> {
   const { commande, fournisseur, interlocuteur, destinataires, pdfBytes } = params;
-  const seulInterlocuteur =
-    destinataires.length === 1 && destinataires[0].toLowerCase() === (interlocuteur.email ?? "").toLowerCase();
+  const emailInterlocuteur = (interlocuteur.email ?? "").trim().toLowerCase();
+  const interlocuteurCoche = !!emailInterlocuteur && destinataires.some((d) => d.toLowerCase() === emailInterlocuteur);
+  const principal = interlocuteurCoche ? destinataires.find((d) => d.toLowerCase() === emailInterlocuteur)! : destinataires[0];
+  const enCopie = destinataires.filter((d) => d.toLowerCase() !== principal.toLowerCase());
+  const seulInterlocuteur = interlocuteurCoche;
   const motDePasse = process.env.GMAIL_APP_PASSWORD;
   if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
 
@@ -44,7 +47,8 @@ export async function envoyerCommandeFournisseur(params: {
   await transporteur.sendMail({
     from: `OGEC Services <${GMAIL_USER}>`,
     replyTo: "ogec.services@orange.fr",
-    to: destinataires,
+    to: principal,
+    cc: enCopie.length > 0 ? enCopie : undefined,
     subject: `Commande ${commande.numero} — ${fournisseur.nom}`,
     html,
     attachments: [{ filename: `${commande.numero}.pdf`, content: pdfBytes, contentType: "application/pdf" }],

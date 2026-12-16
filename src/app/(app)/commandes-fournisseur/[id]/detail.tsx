@@ -335,7 +335,10 @@ function ModaleEnvoiCommande({
             <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
         </div>
-        <p className="mb-3 text-xs text-slate-500">Le PDF du bon de commande sera joint à l&apos;email.</p>
+        <p className="mb-3 text-xs text-slate-500">
+          Le PDF du bon de commande sera joint à l&apos;email. L&apos;interlocuteur de la commande est le destinataire, les autres personnes
+          cochées sont en copie.
+        </p>
         <ChoixDestinataires etat={destinataires} />
         {erreur && <p className="mt-2 text-sm text-red-600">{erreur}</p>}
         <div className="mt-4 flex justify-end gap-2">

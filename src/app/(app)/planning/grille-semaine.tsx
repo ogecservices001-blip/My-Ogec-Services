@@ -77,6 +77,7 @@ export function GrilleSemaine({
   visiteAPlanifier = null,
   avecFiltres = false,
   filtreInitial = "tous",
+  horaires = null,
 }: {
   lundiSemaine: string;
   sites: SiteOption[];
@@ -94,6 +95,7 @@ export function GrilleSemaine({
   visiteAPlanifier?: { siteId: string; numero: number; total: number; annee: number } | null;
   avecFiltres?: boolean;
   filtreInitial?: Filtre;
+  horaires?: number[] | null;
 }) {
   const router = useRouter();
   const [filtre, setFiltre] = useState<Filtre>(avecFiltres && !devisAPlanifier ? filtreInitial : "tous");
@@ -219,6 +221,26 @@ export function GrilleSemaine({
               ? depannages.some((d) => d.technicienIds.includes(t.id))
               : creneaux.some((c) => typeDuCreneau(c) === filtre && c.techniciens?.some((x) => x.id === t.id))),
         );
+  function chargeSemaine(technicienId: string) {
+    const dates = joursSemaine.map((j) => j.date);
+    let absences = 0;
+    let autres = 0;
+    for (const c of creneaux) {
+      if (!dates.includes(c.date) || !c.techniciens?.some((t) => t.id === technicienId)) continue;
+      const h = Number(c.heures_prevues) || 0;
+      if (typeDuCreneau(c) === "absence") absences += h;
+      else autres += h;
+    }
+    const depannage = depannages
+      .filter((d) => dates.includes(d.date) && d.technicienIds.includes(technicienId))
+      .reduce((t, d) => t + (d.heures ?? 0), 0);
+    const reference = horaires
+      ? joursSemaine.reduce((t, j, i) => t + (joursFeries.includes(j.date) ? 0 : (horaires[i] ?? 0)), 0)
+      : null;
+    return { total: absences + autres + depannage, absences, depannage, reference };
+  }
+  const formaterHeures = (h: number) => `${Math.round(h * 100) / 100}`.replace(".", ",");
+
   const couleurDe = (t: TechnicienOption) => COULEURS[techniciens.indexOf(t) % COULEURS.length];
 
   return (
@@ -388,6 +410,20 @@ export function GrilleSemaine({
               <div key={t.id} className={`rounded-lg px-1 py-2 text-center text-xs font-bold leading-tight ${couleur.bg} ${couleur.text}`}>
                 <span className="block">{nom}</span>
                 {prenom && <span className="block font-normal">{prenom}</span>}
+                {!lectureSeule && horaires && (() => {
+                  const charge = chargeSemaine(t.id);
+                  const ref = charge.reference ?? 0;
+                  const ecart = Math.round((charge.total - ref) * 100) / 100;
+                  const teinte = ecart > 0 ? "bg-red-100 text-red-700" : ecart < 0 ? "bg-orange-100 text-orange-700" : "bg-green-100 text-green-700";
+                  return (
+                    <span
+                      title={`Planifié cette semaine : ${formaterHeures(charge.total)} h sur ${formaterHeures(ref)} h\ndont absences / hors client : ${formaterHeures(charge.absences)} h\ndont dépannages : ${formaterHeures(charge.depannage)} h`}
+                      className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${teinte}`}
+                    >
+                      {formaterHeures(charge.total)} h / {formaterHeures(ref)} h
+                    </span>
+                  );
+                })()}
               </div>
             );
           })}

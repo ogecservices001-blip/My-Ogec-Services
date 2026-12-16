@@ -24,14 +24,18 @@ export default async function PlanificationPage({
   const vendredi = ajouterJours(lundi, 4);
 
   const supabase = await createClient();
-  const [{ data: sites }, techniciens, postesHorsClient, devisARealiser, creneaux, { data: joursFeries }] = await Promise.all([
+  const [{ data: sites }, techniciens, postesHorsClient, devisARealiser, creneaux, { data: joursFeries }, { data: parametresRh }] = await Promise.all([
     supabase.from("sites_view").select("id, nom, site, n_affaire, hors_contrat").order("nom"),
     chargerTechniciens(),
     chargerPostesHorsClient(),
     chargerDevisARealiser(),
     chargerCreneauxSemaine(lundi, vendredi),
     supabase.from("jours_feries").select("date").gte("date", ajouterJours(lundi, -400)).lte("date", ajouterJours(lundi, 1200)),
+    supabase.from("rh_parametres").select("horaire_lundi, horaire_mardi, horaire_mercredi, horaire_jeudi, horaire_vendredi").eq("id", 1).maybeSingle(),
   ]);
+  const horaires = parametresRh
+    ? [parametresRh.horaire_lundi, parametresRh.horaire_mardi, parametresRh.horaire_mercredi, parametresRh.horaire_jeudi, parametresRh.horaire_vendredi].map(Number)
+    : null;
 
   const avecSite = creneaux.filter((c) => c.site_id);
   const bis = await biDesInterventions(supabase, await creneauxDesInterventions(supabase, avecSite));
@@ -112,6 +116,7 @@ export default async function PlanificationPage({
         creneaux={creneauxAvecBi}
         creneauOuvertId={creneau}
         depannages={depannages}
+        horaires={horaires}
         avecFiltres
         filtreInitial={filtreValide((await cookies()).get(COOKIE_FILTRE)?.value)}
         devisAPlanifier={(devisARealiser ?? []).find((d) => d.id === devis) ?? null}

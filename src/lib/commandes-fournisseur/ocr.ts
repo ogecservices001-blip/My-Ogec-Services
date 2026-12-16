@@ -31,6 +31,15 @@ const DevisExtrait = z.object({
         "— jamais un sigle, une abréviation ou un code interne même s'il apparaît en gros sur le document.",
     ),
   nom_contact: z.string().default("").describe("Nom de la personne (interlocuteur/commercial) indiquée sur le document, si présent"),
+  agence: z
+    .string()
+    .default("")
+    .describe("Nom de l'agence ou de l'établissement émetteur tel qu'imprimé près de son adresse (ex : \"GFOI Ouest\"), sinon vide"),
+  code_postal_emetteur: z
+    .string()
+    .default("")
+    .describe("Code postal de l'adresse de l'agence émettrice du document — jamais celui de l'adresse de livraison ou du client"),
+  email_emetteur: z.string().default("").describe("Adresse e-mail de l'agence ou du commercial émetteur imprimée sur le document, sinon vide"),
   validite_offre: z.string().default("").describe("Durée ou date de validité de l'offre indiquée sur le document, telle qu'écrite (ex: \"30 jours\", \"valable jusqu'au 15/11/2026\")"),
   conditions_paiement: z.string().default("").describe("Conditions de paiement indiquées sur le document, telles qu'écrites (ex: \"30% à la commande, solde à la livraison\", \"comptant\", \"30 jours net\")"),
   delai_paiement: z

@@ -146,17 +146,34 @@ export function NouvelleCommandeForm({
     setAlerte({ titre, ref, cle });
   }
 
-  function trouverFournisseurPar(nom: string): Fournisseur | undefined {
-    const cible = nom.trim().toLowerCase();
-    if (!cible) return undefined;
-    const correspond = (valeur: string) => {
-      const n = valeur.trim().toLowerCase();
-      return n.length > 0 && (n === cible || n.includes(cible) || cible.includes(n));
+  function trouverFournisseurPar(r: {
+    nom_societe: string;
+    agence: string;
+    code_postal_emetteur: string;
+    email_emetteur: string;
+    nom_contact: string;
+  }): Fournisseur | undefined {
+    const normaliser = (v: string) => v.trim().toLowerCase();
+    const proche = (a: string, b: string) => {
+      const x = normaliser(a);
+      const y = normaliser(b);
+      return x.length > 0 && y.length > 0 && (x === y || x.includes(y) || y.includes(x));
     };
-    // Nom affiché ou raison sociale exacte — un devis fournisseur
-    // imprime rarement le même libellé que celui choisi en créant la
-    // fiche.
-    return fournisseurs.find((f) => correspond(f.nom) || correspond(f.raison_sociale_exacte));
+    const candidats = fournisseurs.filter(
+      (f) => proche(f.nom, r.nom_societe) || proche(f.raison_sociale_exacte, r.nom_societe) || proche(f.nom, r.agence),
+    );
+    if (candidats.length <= 1) return candidats[0];
+    const criteres: ((f: Fournisseur) => boolean)[] = [
+      (f) => proche(f.nom, r.agence),
+      (f) => !!r.code_postal_emetteur.trim() && f.code_postal.trim() === r.code_postal_emetteur.trim(),
+      (f) => !!r.email_emetteur.trim() && interlocuteursDe(f).some((c) => normaliser(c.email) === normaliser(r.email_emetteur)),
+      (f) => !!r.nom_contact.trim() && interlocuteursDe(f).some((c) => memePersonne(c.nom, r.nom_contact)),
+    ];
+    for (const critere of criteres) {
+      const retenus = candidats.filter(critere);
+      if (retenus.length === 1) return retenus[0];
+    }
+    return undefined;
   }
 
   const [fichierLu, setFichierLu] = useState<string | null>(null);
@@ -214,14 +231,17 @@ export function NouvelleCommandeForm({
         }
       }
 
-      const f = trouverFournisseurPar(r.nom_societe);
+      const f = trouverFournisseurPar(r);
       if (tauxDevis !== null) appliquerTauxPropose(tauxDevis);
       else if (f) appliquerTauxPropose(tauxTvaDefaut(f.localisation));
       if (f) {
         setFournisseurId(f.id);
         const contacts = interlocuteursDe(f);
         const idxContact = r.nom_contact.trim() ? contacts.findIndex((c) => memePersonne(c.nom, r.nom_contact)) : -1;
-        setInterlocuteurIndex(idxContact >= 0 ? idxContact : 0);
+        const idxEmail = r.email_emetteur.trim()
+          ? contacts.findIndex((c) => c.email.trim().toLowerCase() === r.email_emetteur.trim().toLowerCase())
+          : -1;
+        setInterlocuteurIndex(idxEmail >= 0 ? idxEmail : idxContact >= 0 ? idxContact : 0);
       }
       // Conditions déjà connues du fournisseur (fiche répertoire) en
       // priorité — ne lire celles du devis que si rien n'est déjà su.

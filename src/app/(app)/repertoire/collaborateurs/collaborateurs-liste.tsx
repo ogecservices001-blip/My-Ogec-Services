@@ -17,7 +17,7 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Commune" },
   { titre: "Véhicule" },
 ];
-const COLONNES_ADMIN: ColonneTableur[] = [...COLONNES, { titre: "Dernière connexion" }, { titre: "" }];
+const COLONNES_ADMIN: ColonneTableur[] = [...COLONNES, { titre: "Dernière activité" }, { titre: "" }];
 
 type Connexion = { derniere: string | null; appareil: string | null };
 
@@ -27,8 +27,7 @@ function typeAppareil(ua: string | null): string {
   if (/android/i.test(v)) return "Téléphone Android";
   if (/iphone|ipad/i.test(v)) return "iPhone";
   if (/windows|macintosh|linux|cros/i.test(v)) return "PC";
-  if (/node|undici|deno/i.test(v)) return "Vérification bureau";
-  return "Autre appareil";
+  return "";
 }
 
 export function CollaborateursListe({

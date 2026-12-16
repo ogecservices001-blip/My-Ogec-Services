@@ -6,7 +6,7 @@ import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { formaterDate, telInternational, indicatifTel } from "@/lib/format";
 import { OGEC, ATTESTATION_CAPACITE, DESTINATION_CONSOMMABLES } from "./constants";
-import { type LigneCommande, montantLigne, calculerTotaux, eur } from "./format";
+import { type LigneCommande, montantLigne, calculerTotaux, eur, libelleLigneTva } from "./format";
 
 type Commande = Tables<"commandes_fournisseur">;
 type Devis = Tables<"devis">;
@@ -71,7 +71,7 @@ function creerStyles(ESPACE: number, K: number) {
   tdRemise: { flex: 0.7, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
   tdMontant: { flex: 1.2, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
   thText: { fontSize: 9 * K, fontFamily: "Helvetica-Bold" },
-  totauxBox: { alignSelf: "flex-end", width: 220, marginTop: ESPACE * 2.5 },
+  totauxBox: { alignSelf: "flex-end", width: 270, marginTop: ESPACE * 2.5 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: ESPACE / 2 },
   totalLabel: { fontSize: 9.5 * K },
   totalValeur: { fontSize: 9.5 * K, textAlign: "right" },
@@ -217,10 +217,19 @@ function CommandeDocument({
             <Text style={styles.totalLabel}>Total HT</Text>
             <Text style={styles.totalValeur}>{eur(totaux.ht)}</Text>
           </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>{commande.tva_non_applicable ? "TVA non applicable" : `TVA (${commande.taux_tva}%)`}</Text>
-            <Text style={styles.totalValeur}>{commande.tva_non_applicable ? "—" : eur(totaux.tva)}</Text>
-          </View>
+          {commande.tva_non_applicable ? (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>TVA non applicable</Text>
+              <Text style={styles.totalValeur}>—</Text>
+            </View>
+          ) : (
+            totaux.ventilation.map((v) => (
+              <View key={v.taux} style={styles.totalRow}>
+                <Text style={styles.totalLabel}>{libelleLigneTva(v, totaux.ventilation.length > 1)}</Text>
+                <Text style={styles.totalValeur}>{eur(v.tva)}</Text>
+              </View>
+            ))
+          )}
           <View style={styles.totalRow}>
             <Text style={styles.totalTtcLabel}>{commande.tva_non_applicable ? "Total net HT" : "Total TTC"}</Text>
             <Text style={styles.totalTtcValeur}>{eur(totaux.ttc)}</Text>

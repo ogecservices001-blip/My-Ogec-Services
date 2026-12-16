@@ -13,7 +13,7 @@ import {
   DESTINATION_CONSOMMABLES,
   tauxTvaDefaut,
 } from "@/lib/commandes-fournisseur/constants";
-import { ligneVide, montantLigne, calculerTotaux, totalHT, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
+import { ligneVide, montantLigne, calculerTotaux, totalHT, eur, libelleLigneTva, formaterTaux, TAUX_TVA_LIGNE, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { creerCommandeFournisseur, analyserDevisFournisseur, analyserDevisFournisseurStocke } from "../actions";
 import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 import { formaterDate } from "@/lib/format";
@@ -198,7 +198,10 @@ export function NouvelleCommandeForm({
       const htLignes = totalHT(r.lignes);
       let tauxDevis: number | null = null;
       const tauxLu = parseFloat(r.taux_tva.trim().replace(",", "."));
-      if (r.taux_tva.trim() && !Number.isNaN(tauxLu)) {
+      const tauxLignes = r.lignes.map((l) => parseFloat((l.tva ?? "").trim().replace(",", "."))).filter((t) => !Number.isNaN(t));
+      if (tauxLignes.length > 0) {
+        tauxDevis = Math.max(...tauxLignes);
+      } else if (r.taux_tva.trim() && !Number.isNaN(tauxLu)) {
         tauxDevis = tauxLu;
       } else if (r.montant_ttc.trim() && htLignes > 0) {
         // Pas de condition "> htLignes" : un devis où le TTC affiché
@@ -251,7 +254,10 @@ export function NouvelleCommandeForm({
     setLignes((prev) => prev.map((l, idx) => (idx === i ? { ...l, [champ]: valeur } : l)));
   }
 
-  const totaux = useMemo(() => calculerTotaux(lignes, tauxEffectif), [lignes, tauxEffectif]);
+  const totaux = useMemo(
+    () => calculerTotaux(tvaApplicable ? lignes : lignes.map((l) => ({ ...l, tva: "" })), tauxEffectif),
+    [lignes, tauxEffectif, tvaApplicable],
+  );
 
   function soumettre() {
     if (!fournisseurId) {
@@ -573,7 +579,7 @@ export function NouvelleCommandeForm({
           className={`space-y-2 rounded-lg outline-none ${champEnEvidence === "articles" ? "ring-2 ring-red-300" : ""}`}
         >
           {lignes.map((l, i) => (
-            <div key={i} className="grid grid-cols-[1fr_2fr_0.6fr_0.8fr_0.6fr_0.8fr_auto] items-center gap-1.5">
+            <div key={i} className="grid grid-cols-[1fr_2fr_0.6fr_0.8fr_0.6fr_0.7fr_0.8fr_auto] items-center gap-1.5">
               <input value={l.code} onChange={(e) => majLigne(i, "code", e.target.value)} placeholder="Code" className={CHAMP} />
               <input
                 value={l.designation}
@@ -594,6 +600,20 @@ export function NouvelleCommandeForm({
                 placeholder="Remise %"
                 className={CHAMP}
               />
+              <select
+                value={tvaApplicable ? (l.tva ?? "") : ""}
+                onChange={(e) => majLigne(i, "tva", e.target.value)}
+                disabled={!tvaApplicable}
+                title="TVA de la ligne"
+                className={CHAMP}
+              >
+                <option value="">TVA {formaterTaux(tauxTva)} %</option>
+                {TAUX_TVA_LIGNE.map((t) => (
+                  <option key={t} value={t}>
+                    TVA {formaterTaux(Number(t))} %
+                  </option>
+                ))}
+              </select>
               <p className="truncate text-right text-sm text-slate-600">
                 {montantLigne(l) !== null ? eur(montantLigne(l)!) : ""}
               </p>
@@ -609,15 +629,24 @@ export function NouvelleCommandeForm({
           ))}
         </div>
 
-        <div className="mt-4 ml-auto w-full max-w-[260px] space-y-1 text-sm">
+        <div className="mt-4 ml-auto w-full max-w-[320px] space-y-1 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Total HT</span>
             <span className="font-medium text-slate-900">{eur(totaux.ht)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500">{tvaApplicable ? `TVA (${tauxTva}%)` : "TVA non applicable"}</span>
-            <span className="font-medium text-slate-900">{tvaApplicable ? eur(totaux.tva) : "—"}</span>
-          </div>
+          {tvaApplicable ? (
+            totaux.ventilation.map((v) => (
+              <div key={v.taux} className="flex justify-between">
+                <span className="text-slate-500">{libelleLigneTva(v, totaux.ventilation.length > 1)}</span>
+                <span className="font-medium text-slate-900">{eur(v.tva)}</span>
+              </div>
+            ))
+          ) : (
+            <div className="flex justify-between">
+              <span className="text-slate-500">TVA non applicable</span>
+              <span className="font-medium text-slate-900">—</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-slate-100 pt-1">
             <span className="font-bold text-slate-900">{tvaApplicable ? "Total TTC" : "Total net HT"}</span>
             <span className="font-bold text-slate-900">{eur(totaux.ttc)}</span>

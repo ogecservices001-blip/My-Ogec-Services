@@ -113,7 +113,7 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
         annee_chrono: annee,
         redacteur: profil.name,
         date_commande: dateCommande,
-        lignes: lignesValides,
+        lignes: input.tvaNonApplicable ? lignesValides.map((l) => ({ ...l, tva: "" })) : lignesValides,
         taux_tva: input.tvaNonApplicable ? 0 : input.tauxTva,
         tva_non_applicable: input.tvaNonApplicable,
         devis_fournisseur_numero: input.devisFournisseurNumero,

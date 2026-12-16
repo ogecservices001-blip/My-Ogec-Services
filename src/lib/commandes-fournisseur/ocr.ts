@@ -9,6 +9,15 @@ const LigneExtraite = z.object({
   quantite: z.string(),
   prix_unitaire: z.string().describe("Prix unitaire HT, chiffres uniquement (pas de symbole monétaire)"),
   remise: z.string().default("").describe("Remise en %, chiffre seul sans le symbole %, vide si aucune remise sur cette ligne"),
+  tva: z
+    .string()
+    .default("")
+    .describe(
+      "Taux de TVA en % propre à cette ligne, chiffre seul, quand le document associe un code TVA à chaque ligne et " +
+        "donne le taux de chaque code dans son récapitulatif TVA (ex : code 01 = 8,50 %). Un code du récapitulatif " +
+        "sans taux ni montant de TVA, ou une mention de TVA non perçue/exonérée pour cette ligne, vaut 0. " +
+        "Vide si le document n'indique pas de TVA ligne par ligne.",
+    ),
 });
 
 const DevisExtrait = z.object({
@@ -71,7 +80,9 @@ const PROMPT =
   "Inclus TOUTE ligne qui porte sa propre quantité et son propre montant, même les lignes secondaires sous un " +
   "article principal (éco-contribution, écotaxe, DEEE, frais par ligne...) — ce sont de vraies lignes " +
   "facturables, pas des sous-totaux. N'ignore QUE les lignes de synthèse en bas de tableau (total, sous-total, " +
-  "cumul de taxe, base TVA, montant TVA, port, frais de gestion global) qui ne portent pas leur propre article.";
+  "cumul de taxe, base TVA, montant TVA, frais de gestion global) qui ne portent pas leur propre article. Les frais " +
+  "de port qui ont leur propre montant sont une vraie ligne. Si le document applique des taux de TVA différents " +
+  "selon les lignes (codes TVA), indique pour chaque ligne son taux propre.";
 
 /// Lit un devis fournisseur (PDF ou image) et en extrait l'en-tête
 /// (numéro, date, société, contact) et les lignes d'articles via Claude

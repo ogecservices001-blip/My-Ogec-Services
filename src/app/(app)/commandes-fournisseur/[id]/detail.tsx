@@ -11,7 +11,7 @@ import type { ContactCourriel } from "@/lib/repertoire/contacts-courriel";
 import { BoutonSupprimer } from "@/components/bouton-supprimer";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
-import { calculerTotaux, montantLigne, eur, type LigneCommande } from "@/lib/commandes-fournisseur/format";
+import { calculerTotaux, montantLigne, eur, libelleLigneTva, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { telInternational, indicatifTel, formaterDate } from "@/lib/format";
 import { modifierSuiviCommande, supprimerCommandeFournisseur, envoyerCommandeParEmail } from "../actions";
 import { AccuseReception } from "./accuse-reception";
@@ -269,10 +269,19 @@ export function CommandeDetail({
               <span>Total HT</span>
               <span>{eur(totaux.ht)}</span>
             </div>
-            <div className="flex justify-between text-slate-500">
-              <span>{commande.tva_non_applicable ? "TVA non applicable" : `TVA (${commande.taux_tva}%)`}</span>
-              <span>{commande.tva_non_applicable ? "—" : eur(totaux.tva)}</span>
-            </div>
+            {commande.tva_non_applicable ? (
+              <div className="flex justify-between text-slate-500">
+                <span>TVA non applicable</span>
+                <span>—</span>
+              </div>
+            ) : (
+              totaux.ventilation.map((v) => (
+                <div key={v.taux} className="flex justify-between text-slate-500">
+                  <span>{libelleLigneTva(v, totaux.ventilation.length > 1)}</span>
+                  <span>{eur(v.tva)}</span>
+                </div>
+              ))
+            )}
             <div className="flex justify-between font-bold text-slate-900">
               <span>{commande.tva_non_applicable ? "Total net HT" : "Total TTC"}</span>
               <span>{eur(totaux.ttc)}</span>

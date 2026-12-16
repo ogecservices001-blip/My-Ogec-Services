@@ -478,14 +478,16 @@ function CarteLigne({ colonnes, cellules }: { colonnes: ColonneTableur[]; cellul
 
 function CartePied({ colonnes, pied }: { colonnes: ColonneTableur[]; pied: ReactNode[] }) {
   const estVide = (v: ReactNode) => v === "" || v === null || v === undefined;
-  const autres = colonnes
-    .map((c, i) => (i > 0 && !estVide(pied[i]) ? `${c.titre} : ${pied[i]}` : null))
-    .filter((v): v is string => v !== null);
+  const autres = colonnes.map((c, i) => ({ titre: c.titre, valeur: pied[i], i })).filter((x) => x.i > 0 && !estVide(x.valeur));
 
   return (
     <div className="rounded-2xl bg-slate-100 p-4 text-sm font-bold text-slate-900">
       {pied[0] ?? "Total"}
-      {autres.length > 0 && ` · ${autres.join(" · ")}`}
+      {autres.map((x) => (
+        <div key={x.i} className="mt-1">
+          {x.titre} : {x.valeur}
+        </div>
+      ))}
     </div>
   );
 }

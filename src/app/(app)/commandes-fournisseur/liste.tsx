@@ -2,7 +2,7 @@
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { ListeRecherche } from "@/components/liste-recherche";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
@@ -91,7 +91,32 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
       }),
     [duClient, recherche, type, fournisseur],
   );
-  const totalTtc = filtres.reduce((s, c) => s + calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva).ttc, 0);
+  const ttcDe = (c: CommandeResume) => calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva).ttc;
+  const totalTtc = filtres.reduce((s, c) => s + ttcDe(c), 0);
+  const totalGeneral = commandes.reduce((s, c) => s + ttcDe(c), 0);
+
+  function piedSelon(affichees: number[]) {
+    const sousTotal = affichees.reduce((s, i) => s + ttcDe(filtres[i]), 0);
+    const filtre = affichees.length !== commandes.length;
+    const pied: ReactNode[] = Array(COLONNES.length).fill("");
+    pied[0] = filtre ? (
+      <span key="libelle" className="block leading-tight">
+        Sous-total ({affichees.length} commande(s))
+        <span className="block text-xs font-medium text-slate-500">Total général ({commandes.length} commande(s))</span>
+      </span>
+    ) : (
+      `Total (${commandes.length} commande(s))`
+    );
+    pied[5] = filtre ? (
+      <span key="montant" className="block leading-tight">
+        {eur(sousTotal)}
+        <span className="block text-xs font-medium text-slate-500">{eur(totalGeneral)}</span>
+      </span>
+    ) : (
+      eur(totalGeneral)
+    );
+    return pied;
+  }
 
   return (
     <div>
@@ -163,6 +188,7 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
           ];
         })}
         valeurs={filtres.map((c) => [c.numero])}
+        piedSelon={piedSelon}
         vide="Aucune commande fournisseur pour l'instant"
       />
     </div>

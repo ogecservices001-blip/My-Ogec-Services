@@ -7,6 +7,7 @@ import { useChampManquant } from "@/components/champ-manquant";
 import { analyserContactCapture } from "@/app/(app)/repertoire/clients/contact-actions";
 import { contactVide, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import type { ActionResult } from "@/lib/action-result";
+import type { ContactExtraitResultat } from "@/lib/repertoire/contact-ocr";
 
 /// Emplacement proposé dans « C'est quel contact ? » : `actuel` null = ajout
 /// d'un nouveau contact (rien à remplacer).
@@ -17,7 +18,8 @@ type Props = {
   parDefaut: string;
   /// Texte du bouton final (« Enregistrer » par défaut).
   libelleEnregistrer?: string;
-  enregistrer: (emplacement: string, contact: ContactSite) => Promise<ActionResult>;
+  enregistrer: (emplacement: string, contact: ContactSite, infos: ContactExtraitResultat) => Promise<ActionResult>;
+  infosSite?: boolean;
 };
 
 /// `lireChoix` : emplacements lus à l'ouverture, pour un formulaire en cours
@@ -27,6 +29,26 @@ type PropsBouton = Omit<Props, "choix"> & { classeBouton?: string } & ({ choix: 
 const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 const ETIQUETTE = "mb-1 block text-xs font-medium text-slate-600";
 const VIDE: ContactSite = { nom: "", fixe: "", portable: "", courriel: "" };
+const INFOS_VIDES: ContactExtraitResultat = {
+  nom: "",
+  fixe: "",
+  portable: "",
+  courriel: "",
+  qualite: "",
+  client: "",
+  adresse: "",
+  complement_adresse: "",
+  code_postal: "",
+  commune: "",
+  resume_demande: "",
+};
+const CHAMPS_SITE: { cle: keyof ContactExtraitResultat; libelle: string }[] = [
+  { cle: "client", libelle: "Client" },
+  { cle: "adresse", libelle: "Adresse" },
+  { cle: "complement_adresse", libelle: "Complément d'adresse" },
+  { cle: "code_postal", libelle: "Code postal" },
+  { cle: "commune", libelle: "Commune" },
+];
 
 export function BoutonContactCapture({ choix, lireChoix, classeBouton, ...props }: PropsBouton) {
   const [ouvert, setOuvert] = useState(false);
@@ -52,7 +74,7 @@ export function BoutonContactCapture({ choix, lireChoix, classeBouton, ...props 
   );
 }
 
-function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", enregistrer: enregistrerContact, onFermer }: Props & { onFermer: () => void }) {
+function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", enregistrer: enregistrerContact, infosSite, onFermer }: Props & { onFermer: () => void }) {
   const router = useRouter();
   const { signaler, fenetre } = useChampManquant();
   const [lecture, startLecture] = useTransition();
@@ -60,6 +82,7 @@ function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", 
   const [erreur, setErreur] = useState<string | null>(null);
   const [apercu, setApercu] = useState<string | null>(null);
   const [contact, setContact] = useState<ContactSite | null>(null);
+  const [infos, setInfos] = useState<ContactExtraitResultat>(INFOS_VIDES);
   const [emplacement, setEmplacement] = useState(parDefaut);
   const [confirmerRemplacement, setConfirmerRemplacement] = useState(false);
   const fichierRef = useRef<HTMLInputElement>(null);
@@ -81,7 +104,9 @@ function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", 
         setErreur(res.erreur);
         return;
       }
-      setContact({ ...VIDE, ...res.resultat });
+      const r = { ...INFOS_VIDES, ...res.resultat };
+      setContact({ ...VIDE, nom: r.nom, fixe: r.fixe, portable: r.portable, courriel: r.courriel });
+      setInfos(r);
     });
   }
 
@@ -111,7 +136,7 @@ function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", 
       return;
     }
     startEnregistrement(async () => {
-      const res = await enregistrerContact(emplacement, contact);
+      const res = await enregistrerContact(emplacement, contact, { ...infos, ...contact });
       if (!res.ok) {
         setErreur(res.erreur);
         setConfirmerRemplacement(false);
@@ -185,7 +210,40 @@ function FenetreContact({ choix, parDefaut, libelleEnregistrer = "Enregistrer", 
                 <label htmlFor="contact-portable" className={ETIQUETTE}>Portable</label>
                 <input id="contact-portable" value={contact.portable} onChange={(e) => modifier("portable", e.target.value)} className={CHAMP} />
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="contact-qualite" className={ETIQUETTE}>Qualité / fonction</label>
+                <input id="contact-qualite" value={infos.qualite} onChange={(e) => setInfos((i) => ({ ...i, qualite: e.target.value }))} className={CHAMP} />
+              </div>
             </div>
+
+            {infosSite && (
+              <div className="mb-4 rounded-xl bg-slate-50 p-3">
+                <p className="mb-2 text-sm font-semibold text-slate-700">Aussi lu sur la capture (remplit seulement les champs encore vides)</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CHAMPS_SITE.map((c) => (
+                    <div key={c.cle}>
+                      <label htmlFor={`capture-${c.cle}`} className={ETIQUETTE}>{c.libelle}</label>
+                      <input
+                        id={`capture-${c.cle}`}
+                        value={infos[c.cle]}
+                        onChange={(e) => setInfos((i) => ({ ...i, [c.cle]: e.target.value }))}
+                        className={`${CHAMP} bg-white`}
+                      />
+                    </div>
+                  ))}
+                  <div className="sm:col-span-2">
+                    <label htmlFor="capture-resume" className={ETIQUETTE}>Demande du client (va dans Remarques libres)</label>
+                    <textarea
+                      id="capture-resume"
+                      rows={3}
+                      value={infos.resume_demande}
+                      onChange={(e) => setInfos((i) => ({ ...i, resume_demande: e.target.value }))}
+                      className={`${CHAMP} bg-white`}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="mb-4">
               <label htmlFor="contact-emplacement" className={ETIQUETTE}>C&apos;est quel contact ?</label>

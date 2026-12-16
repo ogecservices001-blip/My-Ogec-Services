@@ -7,7 +7,8 @@ import { CHAMPS_CONTRAT, groupesChampsSite, type SiteInput } from "@/lib/validat
 import { creerSite, modifierSite } from "./actions";
 import type { Site } from "@/lib/types";
 import { BoutonContactCapture, type ChoixEmplacementContact } from "@/components/contact-capture";
-import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
+import type { ContactExtraitResultat } from "@/lib/repertoire/contact-ocr";
+import { EMPLACEMENTS_CONTACT, colonneQualiteContact, contactDeLEmplacement, libelleEmplacement, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import { estHorsContrat, proposerNumeroAffaire, type SiteNumerote } from "@/lib/repertoire/numero-affaire";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -70,7 +71,7 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
     return EMPLACEMENTS_CONTACT.map((e) => ({ valeur: e.valeur, libelle: libelleEmplacement(saisie, e), actuel: contactDeLEmplacement(saisie, e.valeur) }));
   }
 
-  async function remplirContact(emplacement: string, contact: ContactSite): Promise<ActionResult> {
+  async function remplirContact(emplacement: string, contact: ContactSite, infos: ContactExtraitResultat): Promise<ActionResult> {
     const e = EMPLACEMENTS_CONTACT.find((x) => x.valeur === emplacement);
     if (!e) return { ok: false, erreur: "Emplacement inconnu." };
     const valeurs = [contact.nom.trim(), telephoneContact(contact.fixe), telephoneContact(contact.portable), contact.courriel.trim()];
@@ -78,13 +79,30 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
       const input = champ(cle);
       if (input) input.value = valeurs[i];
     });
+    const siVide = (cle: string, valeur: string) => {
+      const input = champ(cle);
+      if (input && !input.value.trim() && valeur.trim()) input.value = valeur.trim();
+    };
+    const colonneQualite = colonneQualiteContact(emplacement);
+    if (colonneQualite) siVide(colonneQualite, infos.qualite);
+    if (creation) {
+      siVide("nom", infos.client);
+      siVide("adresse", infos.adresse);
+      siVide("complement_adresse", infos.complement_adresse);
+      siVide("code_postal", infos.code_postal);
+      siVide("commune", infos.commune);
+      const remarques = champ("remarques_libres");
+      const resume = infos.resume_demande.trim();
+      if (remarques && resume && !remarques.value.includes(resume)) remarques.value = [remarques.value.trim(), resume].filter(Boolean).join("\n");
+      majNumero(horsContrat);
+    }
     return { ok: true };
   }
 
   return (
     <>
     {creation && (
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1">
           {[
             { v: false, l: "Sous contrat" },
@@ -103,7 +121,14 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
             </button>
           ))}
         </div>
-        <BoutonContactCapture lireChoix={lireEmplacements} parDefaut="site1" enregistrer={remplirContact} libelleEnregistrer="Remplir les champs" />
+        <BoutonContactCapture
+          lireChoix={lireEmplacements}
+          parDefaut="site1"
+          enregistrer={remplirContact}
+          libelleEnregistrer="Remplir les champs"
+          infosSite
+          classeBouton="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 shadow-sm transition hover:bg-green-100"
+        />
       </div>
     )}
     <form ref={formRef} onSubmit={envoyer} onInvalidCapture={surChampInvalide}>

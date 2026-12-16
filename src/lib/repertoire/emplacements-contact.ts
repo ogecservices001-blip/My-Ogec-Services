@@ -72,6 +72,12 @@ export const EMPLACEMENTS_CONTACT: {
   })),
 ];
 
+export function colonneQualiteContact(emplacement: string): string | null {
+  if (emplacement === "site1") return "qualite_interlocuteur_site";
+  const m = /^site([234])$/.exec(emplacement);
+  return m ? `qualite_interlocuteur_site_${m[1]}` : null;
+}
+
 /// Libellé d'un emplacement, complété du rôle saisi (« Tiers 2 (Syndic) »).
 export function libelleEmplacement(site: Record<string, unknown>, e: (typeof EMPLACEMENTS_CONTACT)[number]): string {
   const role = e.colonneRole ? String(site[e.colonneRole] ?? "").trim() : "";

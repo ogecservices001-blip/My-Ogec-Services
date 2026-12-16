@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
 import { extraireContactDepuisCapture, type ContactExtraitResultat } from "@/lib/repertoire/contact-ocr";
-import { EMPLACEMENTS_CONTACT, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
+import { EMPLACEMENTS_CONTACT, colonneQualiteContact, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import { contactsAvecCourriel, type ContactCourriel } from "@/lib/repertoire/contacts-courriel";
 
 /// Lit la capture (signature de mail) et renvoie le contact détecté —
@@ -39,6 +39,7 @@ export async function enregistrerContactSite(
   siteId: string,
   emplacement: string,
   contact: ContactSite,
+  infos?: ContactExtraitResultat,
 ): Promise<ActionResult> {
   await requireAdmin();
 
@@ -55,6 +56,8 @@ export async function enregistrerContactSite(
     [cPortable]: telephoneContact(contact.portable),
     [cCourriel]: courriel,
   };
+  const colonneQualite = colonneQualiteContact(emplacement);
+  if (colonneQualite && infos?.qualite?.trim()) maj[colonneQualite] = infos.qualite.trim();
 
   const supabase = await createClient();
   const { error } = await supabase.from("sites").update(maj).eq("id", siteId);

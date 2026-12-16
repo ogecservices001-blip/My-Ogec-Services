@@ -1,3 +1,4 @@
+import { interventionsSansDemande } from "@/lib/planning/sans-demande";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { historiqueComplet, prochaineActionAuto } from "@/lib/planning/validation-historique";
@@ -74,5 +75,7 @@ export default async function PointRdvClientPage() {
     });
   }
 
-  return <PointRdvVue demandes={lignes} />;
+  const sansDemande = await interventionsSansDemande(supabase, aujourdhui);
+
+  return <PointRdvVue demandes={lignes} sansDemande={sansDemande} />;
 }

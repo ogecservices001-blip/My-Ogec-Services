@@ -1,3 +1,4 @@
+import { interventionsSansDemande } from "@/lib/planning/sans-demande";
 import Link from "next/link";
 import { ArrowLeft, CalendarCheck, Download, Upload } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
@@ -54,7 +55,8 @@ export default async function PlanificationPage({
     const jours = (d.jours as { date: string }[] | null) ?? [];
     return (jours[jours.length - 1]?.date ?? "") >= aujourdhuiRdv;
   }).length;
-  const aFaire = (nbATraiter ?? 0) + (nbAReproposer ?? 0) + nbEnAttente;
+  const nbSansDemande = (await interventionsSansDemande(supabase, aujourdhuiRdv)).length;
+  const aFaire = (nbATraiter ?? 0) + (nbAReproposer ?? 0) + nbEnAttente + nbSansDemande;
   const depannages = await chargerDepannagesPlanning(supabase, lundi, vendredi);
 
   return (

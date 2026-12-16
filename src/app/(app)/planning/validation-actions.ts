@@ -361,6 +361,34 @@ export async function confirmerHorsLien(demandeId: string): Promise<ActionResult
   return { ok: true };
 }
 
+export async function confirmerSansDemande(creneauId: string): Promise<ActionResult> {
+  const profile = await requireAdmin();
+  const g = await groupeDuCreneau(creneauId);
+  if (!g) return { ok: false, erreur: "Créneau introuvable ou sans site." };
+  const { data: actives } = await g.supabase.from("demandes_validation_client").select("id").eq("cle_intervention", g.cle).neq("statut", "remplacee");
+  if (actives?.length) return { ok: false, erreur: "Une demande existe déjà pour cette intervention." };
+  const maintenant = new Date().toISOString();
+  const { error } = await g.supabase.from("demandes_validation_client").insert({
+    cle_intervention: g.cle,
+    site_id: g.creneau.site_id,
+    creneau_ids: g.ids,
+    client_nom: g.infos.client_nom,
+    site: g.infos.site,
+    objet: g.infos.objet,
+    jours: g.infos.jours,
+    destinataire_email: "",
+    statut: "valide",
+    reponse_le: maintenant,
+    traite_le: maintenant,
+    created_by: profile.id,
+    historique: [{ le: maintenant, evenement: "valide_hors_lien", par: profile.name }],
+  });
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath("/planning");
+  revalidatePath("/planning/point-rdv-client");
+  return { ok: true };
+}
+
 /// Relance envoyée à la main par le bureau. Elle compte comme une relance :
 /// le calendrier des relances automatiques repart de sa date.
 export async function relancerMaintenant(demandeId: string): Promise<ActionResult> {

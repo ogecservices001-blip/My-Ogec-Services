@@ -32,7 +32,7 @@ const COLONNES: ColonneTableur[] = [
   { titre: "Affaire", largeur: "25%" },
   { titre: "Date", largeur: "8%" },
   { titre: "Livraison", largeur: "9%" },
-  { titre: "Montant TTC", largeur: "9%", droite: true },
+  { titre: "Montant TTC", largeur: "9%", centre: true },
   { titre: "Envoyée", largeur: "9%" },
   { titre: "Livré", largeur: "5%" },
 ];
@@ -156,7 +156,9 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
                 Oui
               </span>
             ) : (
-              "Non"
+              <span key="livre" className="font-semibold text-red-600">
+                Non
+              </span>
             ),
           ];
         })}

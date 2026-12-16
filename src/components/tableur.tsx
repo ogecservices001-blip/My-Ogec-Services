@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter, GripVertical } from "lucide-react";
 
-export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean; retourLigne?: boolean };
+export type ColonneTableur = { titre: string; largeur?: string; droite?: boolean; centre?: boolean; retourLigne?: boolean };
 
 /// Valeur "plate" d'une cellule, uniquement pour le filtre d'en-tête
 /// (jamais affichée) — nécessaire dès que la cellule réellement rendue
@@ -287,7 +287,7 @@ export function Tableur({
                     }}
                     style={col.largeur ? { width: col.largeur } : undefined}
                     className={`relative border-b border-slate-200 bg-white px-2 py-2 text-xs font-bold uppercase tracking-wide text-slate-500 ${
-                      col.droite ? "text-right" : "text-left"
+                      col.centre ? "text-center" : col.droite ? "text-right" : "text-left"
                     } ${position > 0 ? "border-l border-slate-100" : ""} ${
                       colonneGlissee === c ? "opacity-40" : ""
                     } ${colonneSurvolee === c && colonneGlissee !== c ? "bg-brand-green/5" : ""} ${tri?.col === c ? "bg-green-50 text-brand-green-dark" : ""} ${
@@ -385,7 +385,7 @@ export function Tableur({
                     <td
                       key={c}
                       className={`${colonnes[c]?.retourLigne ? "whitespace-normal" : "whitespace-nowrap"} border-b border-slate-100 px-2 py-2 text-slate-700 ${
-                        colonnes[c]?.droite ? "text-right" : ""
+                        colonnes[c]?.centre ? "text-center" : colonnes[c]?.droite ? "text-right" : ""
                       } ${
                         collee
                           ? `sticky right-0 z-10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)] ${r % 2 === 1 ? "bg-slate-50" : "bg-white"}`
@@ -403,7 +403,7 @@ export function Tableur({
             <tfoot>
               <tr className="bg-slate-100 font-bold text-slate-900">
                 {ordre.map((c) => (
-                  <td key={c} className={`px-2 py-2 ${colonnes[c]?.droite ? "text-right" : ""}`}>
+                  <td key={c} className={`px-2 py-2 ${colonnes[c]?.centre ? "text-center" : colonnes[c]?.droite ? "text-right" : ""}`}>
                     {piedAffiche[c]}
                   </td>
                 ))}

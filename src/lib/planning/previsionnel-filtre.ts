@@ -1,16 +1,17 @@
 import type { LignePrevisionnel } from "./previsionnel";
 
-export type FiltrePrevisionnel = { region: string; site: string; frequence: number | null; type: string };
+export type FiltrePrevisionnel = { region: string; site: string; visite: string; type: string };
 
-export const FILTRE_VIDE: FiltrePrevisionnel = { region: "", site: "", frequence: null, type: "" };
+export const FILTRE_VIDE: FiltrePrevisionnel = { region: "", site: "", visite: "", type: "" };
 
-export function libelleFrequence(f: number): string {
-  if (f === 12) return "Mensuelle";
-  if (f === 4) return "Trimestrielle";
-  if (f === 3) return "Quadrimestrielle";
-  if (f === 2) return "Semestrielle";
-  if (f === 1) return "Annuelle";
-  return `${f} fois par an`;
+export function libelleSerie(cle: string): string {
+  const [total, numero] = cle.split("-").map(Number);
+  return total === 1 ? "Visite annuelle" : `Visite ${numero}/${total}`;
+}
+
+export function trierSeries(cles: string[]): string[] {
+  const n = (c: string) => c.split("-").map(Number);
+  return [...new Set(cles)].sort((a, b) => n(b)[0] - n(a)[0] || n(a)[1] - n(b)[1]);
 }
 
 export function filtrerLignes(lignes: LignePrevisionnel[], f: FiltrePrevisionnel): LignePrevisionnel[] {
@@ -18,17 +19,17 @@ export function filtrerLignes(lignes: LignePrevisionnel[], f: FiltrePrevisionnel
     (l) =>
       (!f.region || l.region === f.region) &&
       (!f.site || l.siteId === f.site) &&
-      (f.frequence === null || l.frequences.includes(f.frequence)) &&
+      (!f.visite || l.series.includes(f.visite)) &&
       (!f.type || l.types.includes(f.type)),
   );
 }
 
 export function lireFiltre(params: URLSearchParams): FiltrePrevisionnel {
-  const freq = Number(params.get("freq"));
+  const visite = params.get("visite") ?? "";
   return {
     region: params.get("region") ?? "",
     site: params.get("siteFiltre") ?? "",
-    frequence: Number.isInteger(freq) && freq >= 1 && freq <= 12 ? freq : null,
+    visite: /^\d{1,2}-\d{1,2}$/.test(visite) ? visite : "",
     type: params.get("type") ?? "",
   };
 }
@@ -37,13 +38,13 @@ export function parametresFiltre(f: FiltrePrevisionnel): Record<string, string> 
   return {
     ...(f.region ? { region: f.region } : {}),
     ...(f.site ? { siteFiltre: f.site } : {}),
-    ...(f.frequence !== null ? { freq: String(f.frequence) } : {}),
+    ...(f.visite ? { visite: f.visite } : {}),
     ...(f.type ? { type: f.type } : {}),
   };
 }
 
 export function libelleFiltre(f: FiltrePrevisionnel): string {
-  return [f.region && `Région ${f.region}`, f.frequence !== null && `Visites ${libelleFrequence(f.frequence).toLowerCase()}s`, f.type]
+  return [f.region && `Région ${f.region}`, f.visite && libelleSerie(f.visite), f.type]
     .filter(Boolean)
     .join(" · ");
 }

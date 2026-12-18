@@ -8,7 +8,7 @@ export type LignePrevisionnel = {
   siteId: string;
   site: string;
   region: string;
-  frequences: number[];
+  series: string[];
   types: string[];
   visites: string;
   semaines: string;
@@ -108,7 +108,7 @@ export async function chargerPrevisionnel(supabase: Client, sites: { id: string;
       siteId: g.siteId,
       site: libelle.get(g.siteId) ?? "",
       region: regions.get(g.siteId) ?? "",
-      frequences: [...new Set(g.visites.map((x) => x.total))].sort((a, b) => b - a),
+      series: g.visites.map((x) => `${x.total}-${x.numero}`),
       types: [...g.types].sort((a, b) => a.localeCompare(b, "fr")),
       visites: visitesTxt,
       semaines: confirme ? libelleSemaines(g.dates) : g.semaine ? s2(g.semaine) : "",

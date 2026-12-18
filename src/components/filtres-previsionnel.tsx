@@ -3,7 +3,7 @@
 import { ListeRecherche } from "@/components/liste-recherche";
 import { ChoixRegion, sitesDeRegion, type SiteFiltre } from "@/app/mon-contrat/filtres-client";
 import type { LignePrevisionnel } from "@/lib/planning/previsionnel";
-import { filtrerLignes, libelleFrequence, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
+import { filtrerLignes, libelleSerie, trierSeries, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
 
 function Puce({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -27,10 +27,10 @@ export function FiltresPrevisionnel({
   filtre: FiltrePrevisionnel;
   setFiltre: (f: FiltrePrevisionnel) => void;
 }) {
-  const frequences = [...new Set(lignes.flatMap((l) => l.frequences))].sort((a, b) => b - a);
+  const series = trierSeries(lignes.flatMap((l) => l.series));
   const types = [...new Set(lignes.flatMap((l) => l.types))].sort((a, b) => a.localeCompare(b, "fr"));
   const nb = (f: Partial<FiltrePrevisionnel>) => filtrerLignes(lignes, { ...filtre, ...f }).length;
-  if (sites.length <= 1 && frequences.length <= 1 && types.length <= 1) return null;
+  if (sites.length <= 1 && series.length <= 1 && types.length <= 1) return null;
 
   return (
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
@@ -57,16 +57,16 @@ export function FiltresPrevisionnel({
           />
         </label>
       )}
-      {frequences.length > 1 && (
+      {series.length > 1 && (
         <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">Fréquence</span>
+          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">Visite</span>
           <div className="flex flex-wrap gap-2">
-            <Puce actif={filtre.frequence === null} onClick={() => setFiltre({ ...filtre, frequence: null })}>
-              Toutes ({nb({ frequence: null })})
+            <Puce actif={!filtre.visite} onClick={() => setFiltre({ ...filtre, visite: "" })}>
+              Toutes ({nb({ visite: "" })})
             </Puce>
-            {frequences.map((f) => (
-              <Puce key={f} actif={filtre.frequence === f} onClick={() => setFiltre({ ...filtre, frequence: filtre.frequence === f ? null : f })}>
-                {libelleFrequence(f)} ({nb({ frequence: f })})
+            {series.map((v) => (
+              <Puce key={v} actif={filtre.visite === v} onClick={() => setFiltre({ ...filtre, visite: filtre.visite === v ? "" : v })}>
+                {libelleSerie(v)} ({nb({ visite: v })})
               </Puce>
             ))}
           </div>

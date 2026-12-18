@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { URL_APPLI } from "@/lib/planning/validation";
+import { formuleBonjour } from "@/lib/formule-politesse";
 
 const GMAIL_USER = "ogecservices001@gmail.com";
 const BUREAU_EMAIL = "ogec.services@orange.fr";
@@ -43,7 +44,7 @@ export async function envoyerInvitation(params: { destinataire: string; nom: str
     to: params.destinataire,
     subject: "OGEC Services vous ouvre votre espace « Mon contrat OGEC »",
     html: `
-      <p>Bonjour${params.nom ? ` ${echapper(params.nom)}` : ""},</p>
+      <p>${echapper(formuleBonjour(params.nom))}</p>
       <p>OGEC Services vous ouvre l'accès à <strong>Mon contrat OGEC</strong> pour le site <strong>${echapper(params.site)}</strong>.</p>
       <p>Vous y retrouvez vos prochains passages, l'historique des visites d'entretien et leurs rapports, à tout moment.</p>
       ${bouton(lienConnexion(params.jeton), "Découvrir mon espace")}
@@ -75,7 +76,7 @@ export async function envoyerAccordDevis(params: {
     to: params.emailClient,
     subject: `Votre accord pour le devis ${params.numeroDevis} — OGEC Services`,
     html: `
-      <p>Bonjour ${echapper(params.nom)},</p>
+      <p>${echapper(formuleBonjour(params.nom))}</p>
       <p>Nous avons bien reçu votre accord pour le devis <strong>${echapper(params.numeroDevis)}</strong>${params.objet ? ` (${echapper(params.objet)})` : ""}. Merci de votre confiance.</p>
       <p>Vous trouverez ci-joint votre bon pour accord signé. Nous revenons vers vous pour planifier les travaux.</p>
       <p>Cordialement,<br/>L'équipe OGEC Services</p>

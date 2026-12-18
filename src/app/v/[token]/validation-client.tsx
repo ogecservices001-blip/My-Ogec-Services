@@ -5,6 +5,7 @@ import { CalendarCheck, CalendarClock, CheckCircle2, XCircle } from "lucide-reac
 import { repondreDemande, type DemandePublique } from "./actions";
 import { estJourOuvre, libelleJours, prochainJourOuvre, type DateProposee } from "@/lib/planning/periode";
 import { ajouterJours } from "@/lib/planning/dates";
+import { formuleBonjour } from "@/lib/formule-politesse";
 
 const prochainJourOuvreApres = (d: string, feries: string[]) => prochainJourOuvre(ajouterJours(d, 1), feries);
 
@@ -89,7 +90,7 @@ export function ValidationClient({ token, demande }: { token: string; demande: D
   return (
     <Cadre>
       <div className="mb-4 rounded-2xl bg-white p-5 shadow-sm">
-        <p className="mb-3 text-sm text-slate-700">{demande.nom ? `Bonjour ${demande.nom},` : "Bonjour,"}</p>
+        <p className="mb-3 text-sm text-slate-700">{formuleBonjour(demande.nom)}</p>
         <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Intervention proposée</p>
         <p className="mt-1 font-bold text-slate-900">{[demande.infos.client_nom, demande.infos.site].filter(Boolean).join(" — ")}</p>
         <p className="text-sm text-slate-600">{demande.infos.objet}</p>

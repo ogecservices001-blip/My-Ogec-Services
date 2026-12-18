@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { URL_APPLI } from "@/lib/planning/validation";
 import { contactsDuSite } from "@/lib/espace-client/contacts";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
+import { formuleBonjour } from "@/lib/formule-politesse";
 
 const GMAIL_USER = "ogecservices001@gmail.com";
 const BUREAU_EMAIL = "ogec.services@orange.fr";
@@ -41,7 +42,7 @@ export async function notifierRapportDisponible(biId: string): Promise<void> {
         to: c.email,
         subject: `Votre rapport de visite est disponible — ${site.site || site.nom}`,
         html: `
-          <p>Bonjour${c.nom ? ` ${c.nom}` : ""},</p>
+          <p>${formuleBonjour(c.nom)}</p>
           <p>Le rapport de votre ${visite} (${bi.date_fin || bi.date_intervention}) pour le site <strong>${site.site || site.nom}</strong> est disponible dans votre espace <strong>Mon contrat OGEC</strong>.</p>
           <p><a href="${lien}" style="display:inline-block;padding:11px 20px;background:#4f9a41;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold">Consulter mon rapport</a></p>
           <p>Cordialement,<br/>L'équipe OGEC Services</p>

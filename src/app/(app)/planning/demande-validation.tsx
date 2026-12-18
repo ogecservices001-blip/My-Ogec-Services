@@ -6,6 +6,7 @@ import { CheckCircle2, Mail } from "lucide-react";
 import { useChampManquant } from "@/components/champ-manquant";
 import { envoyerDemandeValidation, preparerDemandeValidation, type ContactClient, type PreparationDemande } from "./validation-actions";
 import { LIBELLE_VALIDATION, type StatutValidation } from "@/lib/planning/validation";
+import { formuleBonjour } from "@/lib/formule-politesse";
 
 const CHAMP =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -48,7 +49,7 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
     setNom(c.nom);
     setCopies((cs) => cs.filter((x) => x !== c.email));
     if (!messageModifie.current && prep) {
-      setMessage(prep.message.replace(/^Bonjour[^\n]*,/, c.nom ? `Bonjour ${c.nom},` : "Bonjour,"));
+      setMessage(prep.message.replace(/^Bonjour[^\n]*,/, formuleBonjour(c.nom)));
     }
   }
 

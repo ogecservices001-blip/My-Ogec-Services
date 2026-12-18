@@ -8,6 +8,7 @@ export const EMAIL_BUREAU = "ogec.services@orange.fr";
 
 export type { JourDemande } from "./periode";
 import type { JourDemande } from "./periode";
+import { formuleBonjour } from "@/lib/formule-politesse";
 
 export type InfosDemande = {
   client_nom: string;
@@ -51,7 +52,7 @@ const sujet = (infos: InfosDemande, debut: string) => `${debut} — ${infos.clie
 
 export function messageParDefaut(nom: string, infos: InfosDemande, changement = false): string {
   return [
-    nom ? `Bonjour ${nom},` : "Bonjour,",
+    formuleBonjour(nom),
     changement
       ? `Nous devons modifier la date de notre passage sur votre site ${infos.site} (${infos.objet}). Nous vous proposons désormais les dates indiquées ci-dessous, qui remplacent celles convenues précédemment.`
       : `Dans le cadre de : ${infos.objet}, nous vous proposons d'intervenir sur votre site ${infos.site} aux dates indiquées ci-dessous.`,
@@ -81,7 +82,7 @@ export async function envoyerRelance(p: { destinataire: string; nom: string; lie
   await envoyer(
     p.destinataire,
     sujet(p.infos, p.numero > 1 ? "Rappel — confirmation de notre passage" : "Relance — confirmation de notre passage"),
-    `<p>${p.nom ? `Bonjour ${echapper(p.nom)},` : "Bonjour,"}</p><p>Sauf erreur de notre part, nous n'avons pas encore reçu votre réponse à notre proposition de passage. Merci de confirmer ces dates, ou de nous en proposer d'autres, en cliquant sur le bouton ci-dessous.</p>${tableau(p.infos)}${bouton(p.lien, "Confirmer ou proposer une autre date")}<p>Cordialement,<br>OGEC Services</p>`,
+    `<p>${echapper(formuleBonjour(p.nom))}</p><p>Sauf erreur de notre part, nous n'avons pas encore reçu votre réponse à notre proposition de passage. Merci de confirmer ces dates, ou de nous en proposer d'autres, en cliquant sur le bouton ci-dessous.</p>${tableau(p.infos)}${bouton(p.lien, "Confirmer ou proposer une autre date")}<p>Cordialement,<br>OGEC Services</p>`,
   );
 }
 
@@ -99,7 +100,7 @@ export async function envoyerAccuseClient(p: {
   await envoyer(
     p.destinataire,
     sujet(p.infos, p.reponse === "valide" ? "Passage confirmé" : "Demande de changement de date reçue"),
-    `<p>${p.nom ? `Bonjour ${echapper(p.nom)},` : "Bonjour,"}</p>${corps}${p.reponse === "valide" ? tableau(p.infos) : ""}<p>Cordialement,<br>OGEC Services</p>`,
+    `<p>${echapper(formuleBonjour(p.nom))}</p>${corps}${p.reponse === "valide" ? tableau(p.infos) : ""}<p>Cordialement,<br>OGEC Services</p>`,
   );
 }
 
@@ -129,6 +130,6 @@ export async function envoyerConfirmationNouvelleDate(p: { destinataire: string;
   await envoyer(
     p.destinataire,
     sujet(p.infos, "Nouvelle date confirmée"),
-    `<p>${p.nom ? `Bonjour ${echapper(p.nom)},` : "Bonjour,"}</p><p>Nous avons le plaisir de vous confirmer notre passage à la date que vous nous avez proposée :</p>${tableau(p.infos)}<p>Cordialement,<br>OGEC Services</p>`,
+    `<p>${echapper(formuleBonjour(p.nom))}</p><p>Nous avons le plaisir de vous confirmer notre passage à la date que vous nous avez proposée :</p>${tableau(p.infos)}<p>Cordialement,<br>OGEC Services</p>`,
   );
 }

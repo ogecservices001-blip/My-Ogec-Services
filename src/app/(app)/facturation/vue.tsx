@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
@@ -46,6 +46,7 @@ export function VueFacturation({
   );
   const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client, site: l.site }), `facturation-${mode}`);
   const total = lignes.reduce((t, l) => t + l.montant, 0);
+  const totalGeneral = toutes.reduce((t, l) => t + l.montant, 0);
 
   const selection = toutes.filter((l) => coches.includes(cle(l)));
   const totalSelection = selection.reduce((t, l) => t + l.montant, 0);
@@ -108,6 +109,33 @@ export function VueFacturation({
       : []),
     { titre: "", largeur: mode === "a-facturer" ? "13%" : "7%" },
   ];
+
+  const decalage = mode === "a-facturer" ? 1 : 0;
+  const pluriel = (n: number) => `${n} ligne${n > 1 ? "s" : ""}`;
+
+  function piedSelon(affichees: number[]) {
+    const pied: ReactNode[] = Array(colonnes.length).fill("");
+    if (decalage) pied[0] = undefined;
+    const sousTotal = affichees.reduce((t, i) => t + lignes[i].montant, 0);
+    const filtre = affichees.length !== toutes.length;
+    pied[decalage] = filtre ? (
+      <span key="libelle" className="block leading-tight">
+        Sous-total ({pluriel(affichees.length)})
+        <span className="block text-xs font-medium text-slate-500">Total général ({pluriel(toutes.length)})</span>
+      </span>
+    ) : (
+      `Total (${pluriel(toutes.length)})`
+    );
+    pied[decalage + 6] = filtre ? (
+      <span key="montant" className="block leading-tight">
+        {eur(sousTotal)}
+        <span className="block text-xs font-medium text-slate-500">{eur(totalGeneral)}</span>
+      </span>
+    ) : (
+      eur(totalGeneral)
+    );
+    return pied;
+  }
 
   return (
     <div>
@@ -219,10 +247,11 @@ export function VueFacturation({
           l.client,
           l.site,
           l.libelle,
-          undefined,
+          eur(l.montant),
           ...(mode === "factures" ? [l.factureNumero, formaterDate(l.factureLe)] : []),
           undefined,
         ])}
+        piedSelon={piedSelon}
         vide={mode === "a-facturer" ? "Rien à facturer" : "Aucune facture enregistrée"}
       />
 

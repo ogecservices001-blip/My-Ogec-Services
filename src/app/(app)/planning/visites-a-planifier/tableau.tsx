@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, ChevronRight, Download, Pencil, Upload } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Download, Pencil, Upload, Wand2 } from "lucide-react";
 import { Tableur } from "@/components/tableur";
 import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { LIBELLE_ORIGINE, MOIS, type EtatVisite, type LigneVisiteAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { enregistrerPeriodeVisite } from "./actions";
 import { ModaleImportPeriodes } from "./modale-import";
+import { ModaleLissage } from "./modale-lissage";
 import { chargeParMois, QUALITE_EQUIPE_ENTRETIEN, SEMAINES_CONGES, type CapaciteAnnee } from "@/lib/planning/capacite";
 
 const LIBELLE_ETAT: Record<EtatVisite, string> = { retard: "En retard", ce_mois: "À placer maintenant", a_venir: "À venir", commencee: "Commencée" };
@@ -203,6 +204,7 @@ function RecapHeures({ lignes, annee, capacite, filtre }: { lignes: LigneVisiteA
 export function TableauVisites({ lignes, annee, aujourdhui, capacite }: { lignes: LigneVisiteAPlanifier[]; annee: number; aujourdhui: string; capacite: CapaciteAnnee }) {
   const [enEdition, setEnEdition] = useState<string | null>(null);
   const [importOuvert, setImportOuvert] = useState(false);
+  const [lissageOuvert, setLissageOuvert] = useState(false);
   const { filtrees, bloc, client, site } = useFiltreClientSite(lignes, (l) => ({ client: l.client, site: l.site }), "visites-a-planifier");
   const aPlacer = filtrees.filter((l) => l.aPlanifier);
   const cle = (l: LigneVisiteAPlanifier) => `${l.siteId}|${l.total}|${l.numero}`;
@@ -222,7 +224,13 @@ export function TableauVisites({ lignes, annee, aujourdhui, capacite }: { lignes
             <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
           </Link>
         </div>
-        <div className="flex items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <button
+            onClick={() => setLissageOuvert(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-green-dark"
+          >
+            <Wand2 className="h-4 w-4" strokeWidth={2.25} /> Proposer un lissage
+          </button>
           <a
             href={`/planning/visites-a-planifier/export?${new URLSearchParams({ annee: String(annee), ...(site ? { site } : client ? { client } : {}) })}`}
             className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
@@ -238,6 +246,7 @@ export function TableauVisites({ lignes, annee, aujourdhui, capacite }: { lignes
         </div>
       </div>
       {importOuvert && <ModaleImportPeriodes annee={annee} onClose={() => setImportOuvert(false)} />}
+      {lissageOuvert && <ModaleLissage annee={annee} onClose={() => setLissageOuvert(false)} />}
       <p className="text-sm text-slate-500">
         {aPlacer.length} visite{aPlacer.length > 1 ? "s" : ""} à placer · <strong>{h(totalHeures)}</strong> à programmer ·{" "}
         <span className="font-semibold text-red-600">{nb("retard")} en retard</span> ·{" "}

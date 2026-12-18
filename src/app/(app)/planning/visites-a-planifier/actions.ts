@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/action-result";
-import { analyserClasseurVisites, type ApercuPeriodes, type PeriodeImport } from "@/lib/planning/visites-excel";
+import { analyserClasseurVisites, aujourdhuiReunion, type ApercuPeriodes, type PeriodeImport } from "@/lib/planning/visites-excel";
+import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
+import { chargerCapacite } from "@/lib/planning/capacite";
+import { proposerLissage, type PropositionLissage } from "@/lib/planning/lissage";
+import { semaineIso } from "@/lib/planning/previsionnel";
 
 export async function enregistrerPeriodeVisite(
   siteId: string,
@@ -52,6 +56,39 @@ export async function appliquerImportPeriodes(annee: number, periodes: PeriodeIm
       site_id: p.siteId, annee, visite_numero: p.numero, visite_total: p.total, mois_debut: p.moisDebut, mois_fin: p.moisFin,
       ...(p.semaine !== undefined ? { semaine: p.semaine } : {}),
       origine: "manuel", updated_at: new Date().toISOString(),
+    })),
+    { onConflict: "site_id,annee,visite_total,visite_numero" },
+  );
+  if (error) return { ok: false, erreur: error.message };
+  revalidatePath("/planning/visites-a-planifier");
+  return { ok: true };
+}
+
+export async function calculerLissage(annee: number): Promise<{ ok: true; proposition: PropositionLissage } | { ok: false; erreur: string }> {
+  await requireAdmin();
+  if (!Number.isInteger(annee)) return { ok: false, erreur: "Année invalide." };
+  const { jour, annee: anneeCourante, mois: moisCourant } = aujourdhuiReunion();
+  const supabase = await createClient();
+  const [lignes, capacite] = await Promise.all([chargerVisitesAPlanifier(supabase, annee, moisCourant, anneeCourante, true), chargerCapacite(supabase, annee)]);
+  if (capacite.personnes === 0) return { ok: false, erreur: "Aucun assistant technicien : capacité inconnue, lissage impossible." };
+  return { ok: true, proposition: proposerLissage(lignes, capacite.nette, annee, moisCourant, anneeCourante, semaineIso(jour)) };
+}
+
+export async function appliquerLissage(
+  annee: number,
+  changements: { siteId: string; numero: number; total: number; mois: number; semaine: number }[],
+): Promise<ActionResult> {
+  await requireAdmin();
+  if (!Number.isInteger(annee) || changements.length === 0) return { ok: false, erreur: "Rien à enregistrer." };
+  const valide = (c: (typeof changements)[number]) =>
+    Number.isInteger(c.mois) && c.mois >= 1 && c.mois <= 12 && Number.isInteger(c.semaine) && c.semaine >= 1 && c.semaine <= 53 &&
+    Number.isInteger(c.total) && c.total >= 1 && c.total <= 12 && Number.isInteger(c.numero) && c.numero >= 1 && c.numero <= c.total;
+  if (!changements.every(valide)) return { ok: false, erreur: "Proposition invalide : rien n'a été enregistré." };
+  const supabase = await createClient();
+  const maintenant = new Date().toISOString();
+  const { error } = await supabase.from("periodes_visites").upsert(
+    changements.map((c) => ({
+      site_id: c.siteId, annee, visite_numero: c.numero, visite_total: c.total, mois_debut: c.mois, mois_fin: c.mois, semaine: c.semaine, origine: "lissage", updated_at: maintenant,
     })),
     { onConflict: "site_id,annee,visite_total,visite_numero" },
   );

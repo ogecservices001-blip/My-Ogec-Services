@@ -1,4 +1,4 @@
-export type OriginePeriode = "2026" | "regroupee" | "ajoutee" | "calendrier" | "nouveau" | "manuel";
+export type OriginePeriode = "2026" | "regroupee" | "ajoutee" | "calendrier" | "nouveau" | "manuel" | "lissage";
 export type PeriodeStockee = { mois_debut: number; mois_fin: number; origine: string };
 
 /// Période d'une visite au calendrier : 12/an un mois chacune, 4/an un

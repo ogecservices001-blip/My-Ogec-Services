@@ -20,6 +20,7 @@ export const LIBELLE_ORIGINE: Record<OriginePeriode, string> = {
   calendrier: "Calendrier",
   nouveau: "Début de contrat",
   manuel: "Corrigée à la main",
+  lissage: "Lissage",
 };
 
 export type EtatVisite = "retard" | "ce_mois" | "a_venir" | "commencee";

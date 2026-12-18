@@ -28,7 +28,7 @@ export async function chargerCapacite(supabase: Client, annee: number): Promise<
   return { personnes, theorique, conges, nette: theorique.map((t, i) => t - conges[i]) };
 }
 
-function moisDeSemaine(annee: number, semaine: number): number {
+export function moisDeSemaine(annee: number, semaine: number): number {
   const quatreJanvier = new Date(Date.UTC(annee, 0, 4));
   const lundiS1 = new Date(quatreJanvier);
   lundiS1.setUTCDate(quatreJanvier.getUTCDate() - ((quatreJanvier.getUTCDay() + 6) % 7));

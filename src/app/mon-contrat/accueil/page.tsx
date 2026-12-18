@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Building2, ChevronRight, FileSignature, Wrench, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, ChevronRight, FileSignature, Wrench, type LucideIcon } from "lucide-react";
+import { anneeClient, previsionnelClient } from "@/lib/espace-client/previsionnel";
 import { accesClient } from "@/lib/espace-client/session-site";
 import { depannagesClient, devisClient } from "@/lib/espace-client/donnees-parc";
 import { jourCourt } from "../sites/[id]/carte";
@@ -53,13 +54,16 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 export default async function AccueilClientPage() {
   const { admin, email, sites } = await accesClient();
   const ids = sites.map((s) => s.id);
-  const [devis, depannages, { count: nbEquipements }] = await Promise.all([
+  const anneePrev = anneeClient(null);
+  const [devis, depannages, { count: nbEquipements }, previsionnel] = await Promise.all([
     Promise.all(ids.map((id) => devisClient(admin, id))).then((l) => l.flat()),
     Promise.all(ids.map((id) => depannagesClient(admin, id))).then((l) => l.flat()),
     ids.length
       ? admin.from("equipements").select("id", { count: "exact", head: true }).in("site_id", ids)
       : Promise.resolve({ count: 0 }),
+    previsionnelClient(admin, sites, anneePrev),
   ]);
+  const prochainPassage = previsionnel.lignes.find((l) => l.confirme && l.tri >= new Date().toISOString().slice(0, 10)) ?? previsionnel.lignes.find((l) => !l.confirme);
 
   const enAttente = devis.filter((d) => d.attenteAccord).length;
   const commandes = devis.filter((d) => d.etat === "Commandé — travaux à venir").length;
@@ -84,7 +88,7 @@ export default async function AccueilClientPage() {
           Aucun site n&apos;est ouvert pour cette adresse. Contactez-nous à ogec.services@orange.fr.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Tuile
             href="/mon-contrat/devis"
             titre="Mes devis"
@@ -107,6 +111,16 @@ export default async function AccueilClientPage() {
               enCours.length ? "" : "Aucune demande en cours",
               prochaine ? `Prochaine intervention prévue le ${jourCourt(prochaine)}` : "",
               pluriel(realiseesAnnee, `intervention réalisée en ${annee}`, `interventions réalisées en ${annee}`),
+            ].filter(Boolean)}
+          />
+          <Tuile
+            href="/mon-contrat/previsionnel"
+            titre="Planning prévisionnel"
+            icone={CalendarDays}
+            couleur="bg-teal-600"
+            lignes={[
+              pluriel(previsionnel.lignes.length, `passage d'entretien prévu en ${anneePrev}`, `passages d'entretien prévus en ${anneePrev}`),
+              prochainPassage ? `Prochain : ${prochainPassage.semaines ? `${prochainPassage.semaines} — ` : ""}${prochainPassage.dates}` : "",
             ].filter(Boolean)}
           />
           <Tuile

@@ -1103,7 +1103,10 @@ function VueCorrection({
           <Champ
             label="Nombre de déplacements"
             valeur={String(nombreDeplacements)}
-            onChange={(v) => setNombreDeplacements(Math.max(1, parseInt(v, 10) || 1))}
+            onChange={(v) => {
+              const n = parseInt(v, 10);
+              setNombreDeplacements(Number.isNaN(n) ? 0 : Math.max(0, n));
+            }}
           />
         </div>
 

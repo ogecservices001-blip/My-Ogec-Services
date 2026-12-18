@@ -1,12 +1,13 @@
 import { contactsAvecCourriel, type ContactCourriel } from "@/lib/repertoire/contacts-courriel";
 import type { chargerVisitesAPlanifier } from "./visites-a-planifier";
 import { formuleBonjour } from "@/lib/formule-politesse";
+import { AUTRES_REGION, regionDuSite } from "@/lib/espace-client/region";
 
 type Client = Parameters<typeof chargerVisitesAPlanifier>[0];
 
 export type CiblePrevisionnel = { siteId?: string; groupe?: string };
 
-export type ResolutionCible = { client: string; sites: { id: string; libelle: string }[]; contacts: ContactCourriel[]; emailParDefaut: string };
+export type ResolutionCible = { client: string; sites: { id: string; libelle: string; region: string; commune: string }[]; contacts: ContactCourriel[]; emailParDefaut: string };
 
 export async function resoudreCiblePrevisionnel(supabase: Client, cible: CiblePrevisionnel): Promise<ResolutionCible | null> {
   const requete = supabase.from("sites_view").select("*").eq("hors_contrat", false).order("n_affaire");
@@ -22,7 +23,12 @@ export async function resoudreCiblePrevisionnel(supabase: Client, cible: CiblePr
   }
   return {
     client: String(sites[0].nom ?? ""),
-    sites: sites.map((s) => ({ id: String(s.id), libelle: sites.length > 1 ? [s.n_affaire, s.site].filter(Boolean).join(" ") : String(s.site ?? "") })),
+    sites: sites.map((s) => ({
+      id: String(s.id),
+      libelle: sites.length > 1 ? [s.n_affaire, s.site].filter(Boolean).join(" ") : String(s.site ?? ""),
+      region: regionDuSite(String(s.code_postal ?? ""), String(s.commune ?? "")) ?? AUTRES_REGION,
+      commune: String(s.commune ?? ""),
+    })),
     contacts: [...parEmail.values()],
     emailParDefaut: String(sites[0].courriel_responsable ?? "").trim() || ([...parEmail.values()][0]?.email ?? ""),
   };

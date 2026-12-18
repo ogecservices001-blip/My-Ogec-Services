@@ -39,7 +39,7 @@ function PrevisionnelDocument({ p, client, sousTitre, avecSite, logo, edite }: {
     { titre: "Visite", largeur: 120 },
     { titre: "Semaine", largeur: 62 },
     { titre: "Dates", largeur: 190 },
-    { titre: "Familles d'équipements concernées", largeur: avecSite ? 260 : 410 },
+    { titre: "Équipements concernés", largeur: avecSite ? 260 : 410 },
   ];
   return (
     <Document title={`Planning prévisionnel ${p.annee} — ${client}`}>
@@ -86,9 +86,9 @@ function PrevisionnelDocument({ p, client, sousTitre, avecSite, logo, edite }: {
   );
 }
 
-export async function genererPdfPrevisionnel(p: Previsionnel, client: string, sites: string[]): Promise<Buffer> {
+export async function genererPdfPrevisionnel(p: Previsionnel, client: string, sites: string[], filtre = ""): Promise<Buffer> {
   const logo = await chargerLogo();
-  const sousTitre = sites.length > 1 ? `Sites : ${sites.join(" · ")}` : `Site : ${sites[0] ?? ""}`;
+  const sousTitre = (filtre ? `${filtre} — ` : "") + (sites.length > 1 ? `Sites : ${sites.join(" · ")}` : `Site : ${sites[0] ?? ""}`);
   const edite = formaterDate(new Date().toLocaleDateString("sv-SE", { timeZone: "Indian/Reunion" }));
   return renderToBuffer(<PrevisionnelDocument p={p} client={client} sousTitre={sousTitre} avecSite={sites.length > 1} logo={logo} edite={edite} />);
 }

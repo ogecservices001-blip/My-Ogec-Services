@@ -7,6 +7,9 @@ type Client = Parameters<typeof chargerVisitesAPlanifier>[0];
 export type LignePrevisionnel = {
   siteId: string;
   site: string;
+  region: string;
+  frequences: number[];
+  types: string[];
   visites: string;
   semaines: string;
   dates: string;
@@ -53,13 +56,14 @@ function libelleVisite(numero: number, total: number): string {
 
 function resumeGroupes(groupes: string[]): string {
   if (groupes.length <= 4) return groupes.join(", ");
-  return `${groupes.slice(0, 4).join(", ")} et ${groupes.length - 4} autre${groupes.length - 4 > 1 ? "s" : ""} famille${groupes.length - 4 > 1 ? "s" : ""}`;
+  return `${groupes.slice(0, 4).join(", ")} et ${groupes.length - 4} autre${groupes.length - 4 > 1 ? "s" : ""}`;
 }
 
-export async function chargerPrevisionnel(supabase: Client, sites: { id: string; libelle: string }[], annee: number): Promise<Previsionnel> {
+export async function chargerPrevisionnel(supabase: Client, sites: { id: string; libelle: string; region?: string }[], annee: number): Promise<Previsionnel> {
   const siteIds = sites.map((s) => s.id);
   if (siteIds.length === 0) return { annee, lignes: [] };
   const libelle = new Map(sites.map((s) => [s.id, s.libelle]));
+  const regions = new Map(sites.map((s) => [s.id, s.region ?? ""]));
   const auj = aujourdhuiReunion();
   const [visites, { data: creneaux }] = await Promise.all([
     chargerVisitesAPlanifier(supabase, annee, auj.mois, auj.annee, true, siteIds),
@@ -82,13 +86,14 @@ export async function chargerPrevisionnel(supabase: Client, sites: { id: string;
     }
   }
 
-  const groupesLignes = new Map<string, { siteId: string; visites: { numero: number; total: number }[]; dates: string[]; semaine: number | null; moisDebut: number; moisFin: number; groupes: Set<string> }>();
+  const groupesLignes = new Map<string, { siteId: string; visites: { numero: number; total: number }[]; dates: string[]; semaine: number | null; moisDebut: number; moisFin: number; groupes: Set<string>; types: Set<string> }>();
   for (const v of visites) {
     const dates = [...(datesParSerie.get(`${v.siteId}|${cleSerie(v)}`) ?? [])].sort();
     const cle = dates.length ? `${v.siteId}|d|${dates.join(",")}` : `${v.siteId}|p|${v.semaine ?? ""}|${v.moisDebut}|${v.moisFin}`;
-    const g = groupesLignes.get(cle) ?? { siteId: v.siteId, visites: [], dates, semaine: v.semaine, moisDebut: v.moisDebut, moisFin: v.moisFin, groupes: new Set<string>() };
+    const g = groupesLignes.get(cle) ?? { siteId: v.siteId, visites: [], dates, semaine: v.semaine, moisDebut: v.moisDebut, moisFin: v.moisFin, groupes: new Set<string>(), types: new Set<string>() };
     g.visites.push({ numero: v.numero, total: v.total });
     for (const x of v.groupes) g.groupes.add(x);
+    for (const x of v.types) g.types.add(x);
     groupesLignes.set(cle, g);
   }
 
@@ -102,11 +107,14 @@ export async function chargerPrevisionnel(supabase: Client, sites: { id: string;
     return {
       siteId: g.siteId,
       site: libelle.get(g.siteId) ?? "",
+      region: regions.get(g.siteId) ?? "",
+      frequences: [...new Set(g.visites.map((x) => x.total))].sort((a, b) => b - a),
+      types: [...g.types].sort((a, b) => a.localeCompare(b, "fr")),
       visites: visitesTxt,
       semaines: confirme ? libelleSemaines(g.dates) : g.semaine ? s2(g.semaine) : "",
       dates: confirme ? libelleDates(g.dates) : `${periode} — date à confirmer`,
       confirme,
-      equipements: resumeGroupes([...g.groupes].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }))),
+      equipements: resumeGroupes(g.types.size ? [...g.types].sort((a, b) => a.localeCompare(b, "fr")) : [...g.groupes].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }))),
       tri: confirme ? g.dates[0] : `${annee}-${String(g.moisDebut).padStart(2, "0")}-${g.semaine ? String(g.semaine).padStart(2, "0") : "99"}`,
     };
   });

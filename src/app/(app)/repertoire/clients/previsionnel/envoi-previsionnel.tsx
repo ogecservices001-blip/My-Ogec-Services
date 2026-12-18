@@ -8,6 +8,7 @@ import type { ContactCourriel } from "@/lib/repertoire/contacts-courriel";
 import type { CiblePrevisionnel } from "@/lib/planning/previsionnel-cible";
 import { formuleBonjour } from "@/lib/formule-politesse";
 import { envoyerPrevisionnel } from "./actions";
+import { FILTRE_VIDE, libelleFiltre, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
 
 function Modale({
   cible,
@@ -15,6 +16,8 @@ function Modale({
   contacts,
   emailParDefaut,
   messageDefaut,
+  filtre,
+  resume,
   onClose,
 }: {
   cible: CiblePrevisionnel;
@@ -22,6 +25,8 @@ function Modale({
   contacts: ContactCourriel[];
   emailParDefaut: string;
   messageDefaut: string;
+  filtre: FiltrePrevisionnel;
+  resume: string;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -44,7 +49,7 @@ function Modale({
       return;
     }
     start(async () => {
-      const r = await envoyerPrevisionnel(cible, annee, destinataires.destinataires(), message.trim());
+      const r = await envoyerPrevisionnel(cible, annee, destinataires.destinataires(), message.trim(), filtre);
       if (!r.ok) return setErreur(r.erreur);
       setEnvoye(true);
       router.refresh();
@@ -60,6 +65,11 @@ function Modale({
             <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
         </div>
+        {(libelleFiltre(filtre) || filtre.site) && (
+          <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Envoi filtré : <strong>{[libelleFiltre(filtre), resume].filter(Boolean).join(" — ")}</strong>. Le PDF ne contiendra que ces visites.
+          </p>
+        )}
         {envoye ? (
           <div>
             <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">
@@ -121,6 +131,8 @@ export function BoutonEnvoiPrevisionnel(props: {
   contacts: ContactCourriel[];
   emailParDefaut: string;
   messageDefaut: string;
+  filtre?: FiltrePrevisionnel;
+  resume?: string;
 }) {
   const [ouvert, setOuvert] = useState(false);
   return (
@@ -132,7 +144,7 @@ export function BoutonEnvoiPrevisionnel(props: {
         <Send className="h-4 w-4" strokeWidth={2} />
         Envoyer au client
       </button>
-      {ouvert && <Modale {...props} onClose={() => setOuvert(false)} />}
+      {ouvert && <Modale {...props} filtre={props.filtre ?? FILTRE_VIDE} resume={props.resume ?? ""} onClose={() => setOuvert(false)} />}
     </>
   );
 }

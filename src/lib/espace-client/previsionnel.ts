@@ -1,4 +1,5 @@
 import type { SiteClient } from "./acces";
+import { AUTRES_REGION, regionDuSite } from "./region";
 import { chargerPrevisionnel, type Previsionnel } from "@/lib/planning/previsionnel";
 import { aujourdhuiReunion } from "@/lib/planning/visites-excel";
 
@@ -12,7 +13,7 @@ export function anneeClient(brut: string | undefined | null): number {
 }
 
 export function libellesSites(sites: SiteClient[]) {
-  return sites.map((s) => ({ id: s.id, libelle: s.site || s.nom }));
+  return sites.map((s) => ({ id: s.id, libelle: s.site || s.nom, region: regionDuSite(s.code_postal, s.commune) ?? AUTRES_REGION, commune: s.commune }));
 }
 
 export function nomClient(sites: SiteClient[]): string {

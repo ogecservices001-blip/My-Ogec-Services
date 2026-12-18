@@ -1,5 +1,6 @@
 "use server";
 
+import { FILTRE_VIDE, filtrerLignes, libelleFiltre, sitesFiltres, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
 import nodemailer from "nodemailer";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
@@ -14,7 +15,13 @@ import { resoudreCiblePrevisionnel, type CiblePrevisionnel } from "@/lib/plannin
 const GMAIL_USER = "ogecservices001@gmail.com";
 const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export async function envoyerPrevisionnel(cible: CiblePrevisionnel, annee: number, destinataires: string[], message: string): Promise<ActionResult> {
+export async function envoyerPrevisionnel(
+  cible: CiblePrevisionnel,
+  annee: number,
+  destinataires: string[],
+  message: string,
+  filtre: FiltrePrevisionnel = FILTRE_VIDE,
+): Promise<ActionResult> {
   const profile = await requireAdmin();
   const choix = validerDestinataires(destinataires);
   if (!choix.ok) return choix;
@@ -27,7 +34,10 @@ export async function envoyerPrevisionnel(cible: CiblePrevisionnel, annee: numbe
   const r = await resoudreCiblePrevisionnel(supabase, cible);
   if (!r) return { ok: false, erreur: "Aucun site sous contrat." };
   const p = await chargerPrevisionnel(supabase, r.sites, annee);
-  const pdf = await genererPdfPrevisionnel(p, r.client, r.sites.map((s) => s.libelle));
+  const lignes = filtrerLignes(p.lignes, filtre);
+  if (lignes.length === 0) return { ok: false, erreur: "Aucune visite ne correspond aux filtres : rien à envoyer." };
+  const sitesEnvoi = sitesFiltres(r.sites, filtre, lignes);
+  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, r.client, sitesEnvoi.map((s) => s.libelle), libelleFiltre(filtre));
   const nomFichier = `Planning previsionnel ${annee} ${r.client}`.normalize("NFD").replace(/[^\w -]+/g, "").trim() + ".pdf";
   const html = message
     .trim()
@@ -41,7 +51,7 @@ export async function envoyerPrevisionnel(cible: CiblePrevisionnel, annee: numbe
       from: `OGEC Services <${GMAIL_USER}>`,
       replyTo: "ogec.services@orange.fr",
       to: choix.emails,
-      subject: `Planning prévisionnel ${annee} des visites d'entretien — ${r.client}${r.sites.length === 1 ? ` — ${r.sites[0].libelle}` : ""}`,
+      subject: `Planning prévisionnel ${annee} des visites d'entretien — ${r.client}${sitesEnvoi.length === 1 ? ` — ${sitesEnvoi[0].libelle}` : ""}`,
       html,
       attachments: [{ filename: nomFichier, content: pdf, contentType: "application/pdf" }],
     });
@@ -50,7 +60,7 @@ export async function envoyerPrevisionnel(cible: CiblePrevisionnel, annee: numbe
   }
 
   const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Indian/Reunion" });
-  for (const s of r.sites) {
+  for (const s of sitesEnvoi) {
     const chemin = `${s.id}/${crypto.randomUUID()}.pdf`;
     const { error: e1 } = await supabase.storage.from("courriers").upload(chemin, pdf, { contentType: "application/pdf" });
     const { error: e2 } = e1

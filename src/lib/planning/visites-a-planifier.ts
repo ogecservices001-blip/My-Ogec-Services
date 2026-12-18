@@ -37,6 +37,7 @@ export type LigneVisiteAPlanifier = {
   moisFin: number;
   semaine: number | null;
   groupes: string[];
+  types: string[];
   origine: OriginePeriode;
   heures: number;
   heuresProgrammees: number;
@@ -93,11 +94,12 @@ export async function chargerVisitesAPlanifier(
   for (const v of faites) faitesParEq.set(v.equipement_id, (faitesParEq.get(v.equipement_id) ?? new Set()).add(v.visite_numero));
 
   const refs = (references ?? []) as ReferenceHoraire[];
-  const parcParSite = new Map<string, { id: string; freq: number; groupe: string; reference: ReferenceHoraire | null }[]>();
+  const parcParSite = new Map<string, { id: string; freq: number; groupe: string; type: string; reference: ReferenceHoraire | null }[]>();
   for (const e of equipements) {
     const brut = e.champs_en_tete?.freqEntretienAnnuelle;
     const freq = typeof brut === "string" ? parseInt(brut, 10) : NaN;
-    const ligne = { id: e.id, freq, groupe: (e.groupe ?? "").trim(), reference: analyserReference(e.champs_en_tete ?? {}, refs).reference };
+    const typeBrut = e.champs_en_tete?.typeEquipement1;
+    const ligne = { id: e.id, freq, groupe: (e.groupe ?? "").trim(), type: typeof typeBrut === "string" ? typeBrut.trim() : "", reference: analyserReference(e.champs_en_tete ?? {}, refs).reference };
     parcParSite.set(e.site_id, [...(parcParSite.get(e.site_id) ?? []), ligne]);
   }
   const periodeStockee = new Map((periodes ?? []).map((p) => [`${p.site_id}|${p.visite_total}|${p.visite_numero}`, p]));
@@ -120,6 +122,7 @@ export async function chargerVisitesAPlanifier(
         let faits = 0;
         let heuresFaites = 0;
         const groupes = new Set<string>();
+        const types = new Set<string>();
         for (const e of parc) {
           if (!e.reference || e.freq !== frequence) continue;
           const h = calculerHeuresVisite(e.freq, numero, e.reference);
@@ -127,12 +130,13 @@ export async function chargerVisitesAPlanifier(
           if (total <= 0) continue;
           concernes += 1;
           if (e.groupe) groupes.add(e.groupe);
+          if (e.type) types.add(e.type);
           if (faitesParEq.get(e.id)?.has(numero)) {
             faits += 1;
             heuresFaites += total;
           } else heures += total;
         }
-        return { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes: [...groupes].sort((a, b) => a.localeCompare(b, "fr")) };
+        return { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes: [...groupes].sort((a, b) => a.localeCompare(b, "fr")), types: [...types].sort((a, b) => a.localeCompare(b, "fr")) };
       }),
     );
     const heuresParSerie = new Map(visitesSite.map((v) => [cleSerie(v), v.heures]));
@@ -153,7 +157,7 @@ export async function chargerVisitesAPlanifier(
       });
     }
 
-    for (const { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes } of visitesSite) {
+    for (const { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes, types } of visitesSite) {
       const terminee = concernes > 0 && faits >= concernes;
       if (!toutes && terminee) continue;
 
@@ -189,6 +193,7 @@ export async function chargerVisitesAPlanifier(
         moisFin: periode.fin,
         semaine: stockee?.semaine ?? null,
         groupes,
+        types,
         origine: periode.origine,
         heures: Math.round(heures * 100) / 100,
         heuresProgrammees,

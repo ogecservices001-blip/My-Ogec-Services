@@ -37,6 +37,8 @@ export type LigneVisiteAPlanifier = {
   origine: OriginePeriode;
   heures: number;
   heuresProgrammees: number;
+  heuresFaites: number;
+  aPlanifier: boolean;
   equipementsFaits: number;
   equipementsConcernes: number;
   etat: EtatVisite;
@@ -103,16 +105,19 @@ export async function chargerVisitesAPlanifier(
         let heures = 0;
         let concernes = 0;
         let faits = 0;
+        let heuresFaites = 0;
         for (const e of parc) {
           if (!e.reference || e.freq !== frequence) continue;
           const h = calculerHeuresVisite(e.freq, numero, e.reference);
           const total = h ? (Number(h.heuresTech) || 0) + (Number(h.heuresAssistant) || 0) : 0;
           if (total <= 0) continue;
           concernes += 1;
-          if (faitesParEq.get(e.id)?.has(numero)) faits += 1;
-          else heures += total;
+          if (faitesParEq.get(e.id)?.has(numero)) {
+            faits += 1;
+            heuresFaites += total;
+          } else heures += total;
         }
-        return { numero, total: frequence, heures, concernes, faits };
+        return { numero, total: frequence, heures, concernes, faits, heuresFaites };
       }),
     );
     const heuresParSerie = new Map(visitesSite.map((v) => [cleSerie(v), v.heures]));
@@ -124,8 +129,9 @@ export async function chargerVisitesAPlanifier(
       portees.forEach((p, i) => programmees.set(cleSerie(p), (programmees.get(cleSerie(p)) ?? 0) + parts[i]));
     }
 
-    for (const { numero, total: frequence, heures, concernes, faits } of visitesSite) {
-      if (!toutes && concernes > 0 && faits >= concernes) continue;
+    for (const { numero, total: frequence, heures, concernes, faits, heuresFaites } of visitesSite) {
+      const terminee = concernes > 0 && faits >= concernes;
+      if (!toutes && terminee) continue;
 
       const periode = periodeVisite(periodeStockee.get(`${s.id}|${frequence}|${numero}`), moisContrat, frequence, numero);
       if (!periode) continue;
@@ -136,11 +142,12 @@ export async function chargerVisitesAPlanifier(
       }
 
       const heuresProgrammees = Math.round((programmees.get(cleSerie({ numero, total: frequence })) ?? 0) * 100) / 100;
-      if (!toutes) {
-        if (heures > 0 && heuresProgrammees >= heures - 0.01) continue;
-        if (heures <= 0 && concernes > 0) continue;
-        if (concernes === 0 && heuresProgrammees > 0) continue;
-      }
+      const aPlanifier =
+        !terminee &&
+        !(heures > 0 && heuresProgrammees >= heures - 0.01) &&
+        !(heures <= 0 && concernes > 0) &&
+        !(concernes === 0 && heuresProgrammees > 0);
+      if (!toutes && !aPlanifier) continue;
 
       const moisRef = annee < anneeCourante ? 13 : annee > anneeCourante ? 0 : moisCourant;
       const etat: EtatVisite =
@@ -158,6 +165,8 @@ export async function chargerVisitesAPlanifier(
         origine: periode.origine,
         heures: Math.round(heures * 100) / 100,
         heuresProgrammees,
+        heuresFaites: Math.round(heuresFaites * 100) / 100,
+        aPlanifier,
         equipementsFaits: faits,
         equipementsConcernes: concernes,
         etat,

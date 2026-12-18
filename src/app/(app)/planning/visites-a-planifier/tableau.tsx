@@ -67,13 +67,103 @@ function ModifierPeriode({ l, onFini }: { l: LigneVisiteAPlanifier; onFini: () =
   );
 }
 
+type Totaux = { visites: number; total: number; faites: number; placees: number; reste: number };
+
+function totaux(lignes: LigneVisiteAPlanifier[]): Totaux {
+  return lignes.reduce<Totaux>(
+    (t, l) => {
+      const placees = Math.min(l.heuresProgrammees, l.heures);
+      return {
+        visites: t.visites + 1,
+        total: t.total + l.heures + l.heuresFaites,
+        faites: t.faites + l.heuresFaites,
+        placees: t.placees + placees,
+        reste: t.reste + Math.max(0, l.heures - placees),
+      };
+    },
+    { visites: 0, total: 0, faites: 0, placees: 0, reste: 0 },
+  );
+}
+
+const MOIS_LONGS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const hr = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} h`;
+
+function RecapHeures({ lignes, annee }: { lignes: LigneVisiteAPlanifier[]; annee: number }) {
+  const [ouvert, setOuvert] = useState(true);
+  const an = totaux(lignes);
+  const parMois = MOIS_LONGS.map((m, i) => ({ mois: m, t: totaux(lignes.filter((l) => l.moisDebut === i + 1)) }));
+  const pct = an.total > 0 ? Math.round(((an.faites + an.placees) / an.total) * 100) : 0;
+  const tuile = (titre: string, valeur: string, style: string) => (
+    <div className={`rounded-xl px-4 py-3 ${style}`}>
+      <p className="text-xs font-semibold uppercase tracking-wide opacity-70">{titre}</p>
+      <p className="text-xl font-bold">{valeur}</p>
+    </div>
+  );
+  return (
+    <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-base font-bold text-slate-900">
+          Heures d&apos;entretien {annee} · {an.visites} visites · {pct} % faites ou placées
+        </h2>
+        <button onClick={() => setOuvert(!ouvert)} className="text-xs font-semibold text-slate-500 underline">
+          {ouvert ? "Masquer le détail par mois" : "Voir le détail par mois"}
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tuile("À faire dans l'année", hr(an.total), "bg-slate-100 text-slate-800")}
+        {tuile("Faites", hr(an.faites), "bg-teal-50 text-teal-800")}
+        {tuile("Placées au planning", hr(an.placees), "bg-green-50 text-green-800")}
+        {tuile("Reste à placer", hr(an.reste), "bg-amber-50 text-amber-800")}
+      </div>
+      {ouvert && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                <th className="py-1.5 pr-2">Mois de début</th>
+                <th className="py-1.5 pr-2 text-right">Visites</th>
+                <th className="py-1.5 pr-2 text-right">À faire</th>
+                <th className="py-1.5 pr-2 text-right">Faites</th>
+                <th className="py-1.5 pr-2 text-right">Placées</th>
+                <th className="py-1.5 text-right">Reste à placer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parMois.map(({ mois, t }) => (
+                <tr key={mois} className="border-b border-slate-100">
+                  <td className="py-1.5 pr-2 font-medium text-slate-700">{mois}</td>
+                  <td className="py-1.5 pr-2 text-right text-slate-600">{t.visites || "–"}</td>
+                  <td className="py-1.5 pr-2 text-right text-slate-700">{t.total ? hr(t.total) : "–"}</td>
+                  <td className="py-1.5 pr-2 text-right text-teal-700">{t.faites ? hr(t.faites) : "–"}</td>
+                  <td className="py-1.5 pr-2 text-right text-green-700">{t.placees ? hr(t.placees) : "–"}</td>
+                  <td className={`py-1.5 text-right font-semibold ${t.reste ? "text-amber-700" : "text-slate-400"}`}>{t.reste ? hr(t.reste) : "–"}</td>
+                </tr>
+              ))}
+              <tr className="font-bold text-slate-900">
+                <td className="py-1.5 pr-2">Total {annee}</td>
+                <td className="py-1.5 pr-2 text-right">{an.visites}</td>
+                <td className="py-1.5 pr-2 text-right">{hr(an.total)}</td>
+                <td className="py-1.5 pr-2 text-right">{hr(an.faites)}</td>
+                <td className="py-1.5 pr-2 text-right">{hr(an.placees)}</td>
+                <td className="py-1.5 text-right">{hr(an.reste)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-1 text-xs text-slate-500">Heures Tech + Assistant du Référentiel, rangées au mois de début de la période de chaque visite. Suit le filtre Client | Site.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVisiteAPlanifier[]; annee: number; aujourdhui: string }) {
   const [enEdition, setEnEdition] = useState<string | null>(null);
   const [importOuvert, setImportOuvert] = useState(false);
   const { filtrees, bloc, client, site } = useFiltreClientSite(lignes, (l) => ({ client: l.client, site: l.site }), "visites-a-planifier");
+  const aPlacer = filtrees.filter((l) => l.aPlanifier);
   const cle = (l: LigneVisiteAPlanifier) => `${l.siteId}|${l.total}|${l.numero}`;
-  const totalHeures = filtrees.reduce((t, l) => t + Math.max(0, l.heures - l.heuresProgrammees), 0);
-  const nb = (e: EtatVisite) => filtrees.filter((l) => l.etat === e).length;
+  const totalHeures = aPlacer.reduce((t, l) => t + Math.max(0, l.heures - l.heuresProgrammees), 0);
+  const nb = (e: EtatVisite) => aPlacer.filter((l) => l.etat === e).length;
 
   return (
     <div className="space-y-4">
@@ -105,12 +195,13 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
       </div>
       {importOuvert && <ModaleImportPeriodes annee={annee} onClose={() => setImportOuvert(false)} />}
       <p className="text-sm text-slate-500">
-        {filtrees.length} visite{filtrees.length > 1 ? "s" : ""} à placer · <strong>{h(totalHeures)}</strong> à programmer ·{" "}
+        {aPlacer.length} visite{aPlacer.length > 1 ? "s" : ""} à placer · <strong>{h(totalHeures)}</strong> à programmer ·{" "}
         <span className="font-semibold text-red-600">{nb("retard")} en retard</span> ·{" "}
         <span className="font-semibold text-amber-700">{nb("ce_mois")} à placer maintenant</span>. Visites ni faites ni entièrement
         programmées ; heures = Tech + Assistant du Référentiel.
       </p>
       {bloc}
+      <RecapHeures lignes={filtrees} annee={annee} />
       <Tableur
         colonnes={[
           { titre: "Période", largeur: "130px" },
@@ -122,7 +213,7 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
           { titre: "Origine de la période", largeur: "170px" },
           { titre: "", largeur: "180px" },
         ]}
-        lignes={filtrees.map((l) => [
+        lignes={aPlacer.map((l) => [
           enEdition === cle(l) ? <ModifierPeriode key="p" l={l} onFini={() => setEnEdition(null)} /> : periode(l),
           <span key="e" className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STYLE_ETAT[l.etat]}`}>
             {LIBELLE_ETAT[l.etat]}
@@ -147,7 +238,7 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
             </button>
           </span>,
         ])}
-        valeurs={filtrees.map((l) => [periode(l), LIBELLE_ETAT[l.etat], null, null, null, null, null, null])}
+        valeurs={aPlacer.map((l) => [periode(l), LIBELLE_ETAT[l.etat], null, null, null, null, null, null])}
         vide="Aucune visite à planifier pour cette année."
       />
     </div>

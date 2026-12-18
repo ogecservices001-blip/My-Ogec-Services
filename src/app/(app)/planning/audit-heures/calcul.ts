@@ -111,6 +111,7 @@ export async function calculerLignesAuditHeures(supabase: SupabaseClient<any>, a
         .eq("annule", false)
         .not("site_id", "is", null)
         .is("devis_id", null)
+        .eq("demande_nature", "")
         .order("id")
         .range(debut, fin),
     ),

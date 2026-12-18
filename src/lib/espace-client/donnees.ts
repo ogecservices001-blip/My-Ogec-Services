@@ -30,7 +30,7 @@ export async function prochainsPassages(admin: Admin, siteId: string): Promise<P
   const [{ data: creneaux }, { data: demandes }] = await Promise.all([
     admin
       .from("creneaux_planning")
-      .select("id, date, heure_debut, visite_numero, visite_total, autres_series, devis_id")
+      .select("id, date, heure_debut, visite_numero, visite_total, autres_series, devis_id, demande_nature")
       .eq("site_id", siteId)
       .eq("annule", false)
       .gte("date", aujourdhuiReunion())
@@ -58,7 +58,9 @@ export async function prochainsPassages(admin: Admin, siteId: string): Promise<P
       ? `Visite d'entretien ${libelleSeries(seriesDe(c))}`
       : c.devis_id
         ? "Intervention sur devis"
-        : "Intervention",
+        : c.demande_nature && c.demande_nature !== "Autre"
+          ? c.demande_nature
+          : "Intervention",
     validation: validationParCreneau.get(c.id) ?? null,
   }));
 }

@@ -984,6 +984,9 @@ export type Database = {
           created_at: string
           created_by: string | null
           date: string
+          demande_contact: string
+          demande_nature: string
+          demande_objet: string
           devis_id: string | null
           heure_debut: string | null
           heures_prevues: number
@@ -1005,6 +1008,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date: string
+          demande_contact?: string
+          demande_nature?: string
+          demande_objet?: string
           devis_id?: string | null
           heure_debut?: string | null
           heures_prevues: number
@@ -1025,6 +1031,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date?: string
+          demande_contact?: string
+          demande_nature?: string
+          demande_objet?: string
           devis_id?: string | null
           heure_debut?: string | null
           heures_prevues?: number

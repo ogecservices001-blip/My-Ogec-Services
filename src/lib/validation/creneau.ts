@@ -27,6 +27,13 @@ export const creneauSchema = z
       .default([]),
     visite_total: z.number().int().min(1).max(12).nullable().default(null),
     visite_annee: z.number().int().min(2000).max(2100).nullable().default(null),
+    demande_nature: z.string().trim().default(""),
+    demande_objet: z.string().trim().default(""),
+    demande_contact: z.string().trim().default(""),
+  })
+  .refine((v) => !v.demande_nature || (!!v.site_id && !v.devis_id && !v.poste_hors_client_id && !!v.demande_objet), {
+    message: "Une demande client doit avoir un site et un objet",
+    path: ["demande_objet"],
   })
   .refine((v) => !!v.site_id !== !!v.poste_hors_client_id, {
     message: "Choisis soit un site, soit un poste hors client",

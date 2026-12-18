@@ -82,6 +82,13 @@ export function CreneauDetail({
               Visite d&apos;entretien {libelleSeries([{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])])}
             </p>
           )}
+          {creneau.demande_nature && (
+            <div className="rounded-lg bg-violet-50 px-3 py-2">
+              <p className="font-semibold text-violet-700">Demande client — {creneau.demande_nature}</p>
+              <p className="text-slate-800">{creneau.demande_objet}</p>
+              {creneau.demande_contact && <p className="text-slate-500">Contact sur place : {creneau.demande_contact}</p>}
+            </div>
+          )}
           {creneau.validation && (
             <p className="font-semibold text-slate-700">
               {LIBELLE_VALIDATION[creneau.validation.statut]}

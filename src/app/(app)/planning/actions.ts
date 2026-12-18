@@ -45,6 +45,9 @@ export type CreneauAvecTechniciens = {
   visite_total: number | null;
   visite_annee: number | null;
   autres_series: Serie[];
+  demande_nature: string;
+  demande_objet: string;
+  demande_contact: string;
   techniciens: { id: string; name: string }[];
 };
 
@@ -57,7 +60,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   const { data } = await supabase
     .from("creneaux_planning")
     .select(
-      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, creneau_techniciens(technicien_id, profiles(id, name))",
+      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, creneau_techniciens(technicien_id, profiles(id, name))",
     )
     .eq("annule", false)
     .gte("date", debutISO)
@@ -79,6 +82,9 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
     visite_total: c.visite_total,
     visite_annee: c.visite_annee,
     autres_series: lireAutresSeries(c.autres_series),
+    demande_nature: c.demande_nature,
+    demande_objet: c.demande_objet,
+    demande_contact: c.demande_contact,
     techniciens: (c.creneau_techniciens ?? []).flatMap((ct) =>
       (Array.isArray(ct.profiles) ? ct.profiles : ct.profiles ? [ct.profiles] : []) as { id: string; name: string }[],
     ),
@@ -271,6 +277,9 @@ export async function creerCreneaux(
         observations: v.observations,
         ...colonnes,
         visite_annee: v.visite_annee,
+        demande_nature: v.demande_nature,
+        demande_objet: v.demande_objet,
+        demande_contact: v.demande_contact,
         created_by: profile.id,
       })
       .select("id")
@@ -327,6 +336,9 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
       observations: v.observations,
       ...colonnesSeries(series),
       visite_annee: v.visite_annee,
+      demande_nature: v.demande_nature,
+      demande_objet: v.demande_objet,
+      demande_contact: v.demande_contact,
     })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
@@ -438,6 +450,9 @@ export async function deplacerCreneau(
     visite_total: c.visite_total,
     visite_annee: c.visite_annee,
     autres_series: lireAutresSeries(c.autres_series),
+    demande_nature: c.demande_nature,
+    demande_objet: c.demande_objet,
+    demande_contact: c.demande_contact,
   });
   if (!res.ok) {
     return { ok: false, erreur: /f[ée]ri|week/i.test(res.erreur) ? "Impossible de placer une intervention client un week-end ou un jour férié." : res.erreur };
@@ -474,7 +489,7 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
   const { data } = await supabase
     .from("creneau_techniciens")
     .select(
-      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, annule)",
+      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, annule)",
     )
     .eq("technicien_id", profile.id)
     .eq("creneaux_planning.annule", false)

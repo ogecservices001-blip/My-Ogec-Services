@@ -138,6 +138,7 @@ export default async function SiteDetailPage({
         .select("id, date")
         .eq("site_id", id)
         .is("devis_id", null)
+        .eq("demande_nature", "")
         .eq("annule", false)
         .gt("date", site.denonciation_fin)
         .order("date");

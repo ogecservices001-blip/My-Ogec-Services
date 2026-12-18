@@ -167,7 +167,9 @@ export function BoutonBi({ creneau, etat }: { creneau: CreneauMonPlanning; etat?
       href={
         creneau.devis_id
           ? `/bi/nouveau?devisId=${creneau.devis_id}&creneauId=${creneau.id}`
-          : `/bi/nouveau?pole=20&siteId=${creneau.site_id}&creneauId=${creneau.id}`
+          : creneau.demande_nature
+            ? `/bi/nouveau?pole=60&siteId=${creneau.site_id}&creneauId=${creneau.id}`
+            : `/bi/nouveau?pole=20&siteId=${creneau.site_id}&creneauId=${creneau.id}`
       }
       className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-green px-3 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-green-dark"
     >

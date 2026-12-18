@@ -17,6 +17,9 @@ export type CreneauAffiche = {
   visite_numero?: number | null;
   visite_total?: number | null;
   autres_series?: Serie[];
+  demande_nature?: string;
+  demande_objet?: string;
+  demande_contact?: string;
   techniciens?: { id: string; name: string }[];
   bi?: { id: string; numero: string; statut: string } | null;
   validation?: EtatValidation | null;
@@ -50,16 +53,24 @@ export function CreneauCarte({
   masquerHeures?: boolean;
 }) {
   const estHorsClient = !!creneau.poste_hors_client_id;
+  const estDemande = Boolean(creneau.demande_nature);
   const titre = `${creneau.client_nom} — ${creneau.site}`;
 
   const Composant = cliquable ? "button" : "div";
   const classes = `w-full rounded-xl border p-3 text-left ${cliquable || lien ? "cursor-pointer hover:shadow-sm" : ""} ${
-    estHorsClient ? "border-amber-300 bg-amber-50/60" : "border-teal-200 bg-teal-50/50"
+    estHorsClient ? "border-amber-300 bg-amber-50/60" : estDemande ? "border-violet-300 bg-violet-50/60" : "border-teal-200 bg-teal-50/50"
   }`;
 
   const contenu = (
     <>
       <p className="text-sm font-semibold text-slate-900 md:truncate">{titre}</p>
+      {estDemande && (
+        <>
+          <p className="text-[11px] font-semibold text-violet-700">{creneau.demande_nature}</p>
+          <p className="text-xs text-slate-700">{creneau.demande_objet}</p>
+          {creneau.demande_contact && <p className="text-xs text-slate-500">Contact : {creneau.demande_contact}</p>}
+        </>
+      )}
       {creneau.visite_numero && creneau.visite_total && (
         <p className="text-[11px] font-semibold text-teal-700">
           Visite {[{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])].map((s) => `${s.numero}/${s.total}`).join(" + ")}

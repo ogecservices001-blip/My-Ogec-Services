@@ -20,6 +20,8 @@ type Ligne = {
   site_id: string | null;
   devis_id: string | null;
   visite_numero: number | null;
+  demande_nature: string;
+  demande_objet: string;
   visite_total: number | null;
   visite_annee: number | null;
   autres_series: unknown;
@@ -34,7 +36,7 @@ type Ligne = {
 export async function interventionsSansDemande(supabase: SupabaseClient<any>, aujourdhui: string): Promise<InterventionSansDemande[]> {
   const { data } = await supabase
     .from("creneaux_planning")
-    .select("id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, date, heure_debut, client_nom, site, creneau_techniciens(profiles(name))")
+    .select("id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, date, heure_debut, client_nom, site, creneau_techniciens(profiles(name))")
     .gte("date", aujourdhui)
     .eq("annule", false)
     .not("site_id", "is", null)
@@ -56,9 +58,11 @@ export async function interventionsSansDemande(supabase: SupabaseClient<any>, au
       const dv = l.devis_id ? devisParId.get(l.devis_id) : null;
       const objet = dv
         ? `Travaux — devis ${[dv.numero, dv.libelle].filter(Boolean).join(" — ")}`
-        : l.visite_numero
-          ? `Visite d'entretien ${libelleSeries(seriesDe(l))} — ${l.visite_annee ?? ""}`
-          : "Intervention";
+        : l.demande_nature
+          ? `${l.demande_nature} — ${l.demande_objet}`
+          : l.visite_numero
+            ? `Visite d'entretien ${libelleSeries(seriesDe(l))} — ${l.visite_annee ?? ""}`
+            : "Intervention";
       g = { cle, premierCreneauId: l.id, siteId: l.site_id ?? "", client_nom: l.client_nom, site: l.site, objet, jours: [], techniciens: [] };
       groupes.set(cle, g);
     }

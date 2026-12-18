@@ -72,7 +72,7 @@ export async function InterventionsVue({
   const [{ data: creneaux }, { data: bons }, { data: demandesDep }, { data: validations }, { data: profils }] = await Promise.all([
     supabase
       .from("creneaux_planning")
-      .select("id, site_id, date, heure_debut, heures_prevues, devis_id, visite_numero, visite_total, observations, creneau_techniciens(technicien_id)")
+      .select("id, site_id, date, heure_debut, heures_prevues, devis_id, visite_numero, visite_total, observations, demande_nature, demande_objet, creneau_techniciens(technicien_id)")
       .in("site_id", siteIds)
       .eq("annule", false),
     supabase
@@ -112,9 +112,11 @@ export async function InterventionsVue({
     lies.forEach((b) => bonsRattaches.add(b.id));
     const type = c.devis_id
       ? `Devis ${numeroDevis.get(c.devis_id) ?? ""}`.trim()
-      : c.visite_numero
-        ? `Entretien – visite ${c.visite_numero}${c.visite_total ? `/${c.visite_total}` : ""}`
-        : c.observations?.trim() || "Intervention planifiée";
+      : c.demande_nature
+        ? `${c.demande_nature} – ${c.demande_objet}`
+        : c.visite_numero
+          ? `Entretien – visite ${c.visite_numero}${c.visite_total ? `/${c.visite_total}` : ""}`
+          : c.observations?.trim() || "Intervention planifiée";
     const accord = accordParCreneau.get(c.id)?.statut ?? "";
     lignes.push({
       cle: `c-${c.id}`,

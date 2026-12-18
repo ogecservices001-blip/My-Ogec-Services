@@ -78,7 +78,7 @@ export async function calculerHeuresPlanifiees(
     tout((d, f) =>
       requete(
         "creneaux_planning",
-        "id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, date, heures_prevues, site, creneau_techniciens(profiles(name))",
+        "id, site_id, devis_id, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, date, heures_prevues, site, creneau_techniciens(profiles(name))",
       )
         .eq("annule", false)
         .gte("date", debutAn)
@@ -120,6 +120,8 @@ export async function calculerHeuresPlanifiees(
 
   type Creneau = CreneauIntervention & {
     autres_series?: unknown;
+    demande_nature: string;
+    demande_objet: string;
     heures_prevues: number;
     site: string;
     creneau_techniciens: { profiles: { name: string } | { name: string }[] | null }[] | null;
@@ -144,14 +146,16 @@ export async function calculerHeuresPlanifiees(
       ),
     ];
     const prevues = liste.reduce((t, c) => t + Number(c.heures_prevues) * Math.max(1, (c.creneau_techniciens ?? []).length), 0);
-    const type: TypeLigne = premier.devis_id ? "devis" : "entretien";
+    const type: TypeLigne = premier.devis_id ? "devis" : premier.demande_nature ? "autre" : "entretien";
     const d = premier.devis_id ? devisParId.get(premier.devis_id) : undefined;
     const detail =
       type === "devis"
         ? [d?.numero || "Devis", d?.libelle].filter(Boolean).join(" — ")
-        : premier.visite_numero
-          ? `Visite ${libelleSeries(seriesDe(premier))} — ${premier.visite_annee ?? annee}`
-          : "Entretien";
+        : premier.demande_nature
+          ? `Demande client — ${premier.demande_nature} : ${premier.demande_objet}`
+          : premier.visite_numero
+            ? `Visite ${libelleSeries(seriesDe(premier))} — ${premier.visite_annee ?? annee}`
+            : "Entretien";
     lignes.push({
       cle,
       type,

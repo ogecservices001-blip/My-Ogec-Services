@@ -23,11 +23,12 @@ import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import type { CreneauAffiche } from "./creneau-carte";
 import { DemandeValidation } from "./demande-validation";
 import { formaterJourLong } from "@/lib/planning/dates";
+import { NATURES_DEMANDE } from "@/lib/planning/demande-client";
 import { formaterHeures, joursDeLaPeriode, journeeType, proposerVisiteSuivante } from "@/lib/planning/periode";
 
 type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean };
 type TechnicienOption = { id: string; name: string };
-type Onglet = "sous_contrat" | "prestation" | "hors_client";
+type Onglet = "sous_contrat" | "prestation" | "hors_client" | "demande";
 type Visite = { numero: number; total: number; annee: number };
 
 export type CreneauAModifier = CreneauAffiche & {
@@ -85,8 +86,17 @@ export function NouveauCreneauForm({
   const modification = Boolean(creneauAModifier);
 
   const [onglet, setOnglet] = useState<Onglet>(
-    creneauAModifier?.poste_hors_client_id ? "hors_client" : creneauAModifier?.devis_id || devisInitial ? "prestation" : "sous_contrat",
+    creneauAModifier?.poste_hors_client_id
+      ? "hors_client"
+      : creneauAModifier?.demande_nature
+        ? "demande"
+        : creneauAModifier?.devis_id || devisInitial
+          ? "prestation"
+          : "sous_contrat",
   );
+  const [demandeNature, setDemandeNature] = useState(creneauAModifier?.demande_nature ?? "");
+  const [demandeObjet, setDemandeObjet] = useState(creneauAModifier?.demande_objet ?? "");
+  const [demandeContact, setDemandeContact] = useState(creneauAModifier?.demande_contact ?? "");
   const siteVisiteInitiale = visiteInitiale ? sites.find((s) => s.id === visiteInitiale.siteId) : undefined;
   const [clientNom, setClientNom] = useState(creneauAModifier?.client_nom ?? devisInitial?.client_nom ?? siteVisiteInitiale?.nom ?? "");
   const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? devisInitial?.site_id ?? siteVisiteInitiale?.id ?? "");
@@ -217,6 +227,9 @@ export function NouveauCreneauForm({
     setSiteId("");
     setDevisId("");
     setPosteId("");
+    setDemandeNature("");
+    setDemandeObjet("");
+    setDemandeContact("");
     setVisite(null);
     setAutresChoisies(null);
     setConflits(null);
@@ -245,6 +258,9 @@ export function NouveauCreneauForm({
       visite_total: series[0]?.total ?? null,
       autres_series: series.slice(1),
       visite_annee: onglet === "sous_contrat" ? (visite?.annee ?? null) : null,
+      demande_nature: onglet === "demande" ? demandeNature : "",
+      demande_objet: onglet === "demande" ? demandeObjet.trim() : "",
+      demande_contact: onglet === "demande" ? demandeContact.trim() : "",
     };
   }
 
@@ -270,6 +286,10 @@ export function NouveauCreneauForm({
     if (onglet === "sous_contrat" && !clientNom) return signaler("Choisis le client", "planning-client");
     if (onglet === "sous_contrat" && !siteId) return signaler("Choisis le site", "planning-site");
     if (onglet === "hors_client" && !posteId) return signaler("Choisis le poste hors client", "planning-poste");
+    if (onglet === "demande" && !clientNom) return signaler("Choisis le client", "planning-demande-client");
+    if (onglet === "demande" && !siteId) return signaler("Choisis le site", "planning-demande-site");
+    if (onglet === "demande" && !demandeNature) return signaler("Choisis la nature de la demande", "planning-demande-nature");
+    if (onglet === "demande" && !demandeObjet.trim()) return signaler("Écris l'objet de la demande", "planning-demande-objet");
     if (onglet === "sous_contrat") {
       if (!visite || !(visite.numero >= 1) || !(visite.total >= 1) || visite.total > 12)
         return signaler("Renseigne la visite (n° et nombre de visites par an, 12 au plus)", "planning-visite-numero");
@@ -434,12 +454,13 @@ export function NouveauCreneauForm({
           <>
             {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 
-            <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1">
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
               {(
                 [
                   { v: "sous_contrat", l: "Sous contrat" },
                   { v: "prestation", l: "Prestation sur commande" },
                   { v: "hors_client", l: "Poste hors client" },
+                  { v: "demande", l: "Demande client" },
                 ] as { v: Onglet; l: string }[]
               ).map((o) => (
                 <button
@@ -450,7 +471,9 @@ export function NouveauCreneauForm({
                     onglet === o.v
                       ? o.v === "hors_client"
                         ? "bg-amber-500 text-white shadow-sm"
-                        : "bg-brand-green text-white shadow-sm"
+                        : o.v === "demande"
+                          ? "bg-violet-600 text-white shadow-sm"
+                          : "bg-brand-green text-white shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -604,6 +627,53 @@ export function NouveauCreneauForm({
                         )}
                       </div>
                     )}
+                  </>
+                )}
+
+                {onglet === "demande" && (
+                  <>
+                    <ChoixClientSite
+                      sites={sites}
+                      clientNom={clientNom}
+                      siteId={siteId}
+                      idClient="planning-demande-client"
+                      idSite="planning-demande-site"
+                      onChange={(choix) => {
+                        setClientNom(choix.clientNom);
+                        setSiteId(choix.siteId);
+                      }}
+                    />
+                    <div>
+                      <label className={ETIQUETTE}>Nature de la demande</label>
+                      <select id="planning-demande-nature" value={demandeNature} onChange={(e) => setDemandeNature(e.target.value)} className={CHAMP}>
+                        <option value="">— choisir —</option>
+                        {NATURES_DEMANDE.map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={ETIQUETTE}>Objet de la demande</label>
+                      <textarea
+                        id="planning-demande-objet"
+                        value={demandeObjet}
+                        onChange={(e) => setDemandeObjet(e.target.value)}
+                        rows={3}
+                        placeholder="Ex : remplacement d'un climatiseur classique dans une cabine du spa"
+                        className={CHAMP}
+                      />
+                    </div>
+                    <div>
+                      <label className={ETIQUETTE}>Contact sur place (optionnel)</label>
+                      <input
+                        value={demandeContact}
+                        onChange={(e) => setDemandeContact(e.target.value)}
+                        placeholder="Ex : Eric NEANT — 0262 24 42 04"
+                        className={CHAMP}
+                      />
+                    </div>
                   </>
                 )}
 

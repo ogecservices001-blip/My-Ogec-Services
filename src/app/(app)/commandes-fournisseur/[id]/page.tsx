@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireAdminOuAccueil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CommandeDetail } from "./detail";
@@ -10,6 +10,13 @@ export default async function CommandeFournisseurDetailPage({ params }: { params
   const supabase = await createClient();
   const { data: commande } = await supabase.from("commandes_fournisseur").select("*").eq("id", id).single();
   if (!commande) notFound();
+  if (commande.brouillon) {
+    redirect(
+      commande.devis_id
+        ? `/commandes-fournisseur/nouveau?brouillon=${commande.id}`
+        : `/commandes-fournisseur/consommables?brouillon=${commande.id}`,
+    );
+  }
 
   const [{ data: devis }, { data: fournisseur }] = await Promise.all([
     commande.devis_id

@@ -4,7 +4,8 @@ import { ListeRecherche } from "@/components/liste-recherche";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, ScanLine } from "lucide-react";
-import type { Fournisseur } from "@/lib/types";
+import type { Fournisseur, Tables } from "@/lib/types";
+import { BoutonSupprimer } from "@/components/bouton-supprimer";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import {
   INCOTERMS,
@@ -15,7 +16,15 @@ import {
   tauxTvaDefaut,
 } from "@/lib/commandes-fournisseur/constants";
 import { ligneVide, montantLigne, calculerTotaux, totalHT, eur, libelleLigneTva, formaterTaux, TAUX_TVA_LIGNE, type LigneCommande } from "@/lib/commandes-fournisseur/format";
-import { creerCommandeFournisseur, analyserDevisFournisseur, analyserDevisFournisseurStocke } from "../actions";
+import {
+  creerCommandeFournisseur,
+  enregistrerBrouillonCommande,
+  apercuCommande,
+  supprimerCommandeFournisseur,
+  analyserDevisFournisseur,
+  analyserDevisFournisseurStocke,
+  type NouvelleCommandeInput,
+} from "../actions";
 import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 import { formaterDate } from "@/lib/format";
 import { ouvrirFichier } from "@/app/(app)/devis/devis-fournisseurs";
@@ -75,27 +84,39 @@ export function NouvelleCommandeForm({
   site,
   fournisseurs,
   devisFournisseurs = [],
+  brouillon = null,
 }: {
   /// null = commande de consommables pour le stock, sans affaire.
   devis: { id: string; numero: string; libelle: string } | null;
   site: { nom: string; site: string } | null;
   fournisseurs: Fournisseur[];
   devisFournisseurs?: FichierDevisFournisseur[];
+  brouillon?: Tables<"commandes_fournisseur"> | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [commandeCreee, setCommandeCreee] = useState<{ id: string; numero: string } | null>(null);
 
-  const [fournisseurId, setFournisseurId] = useState("");
+  const [brouillonId, setBrouillonId] = useState<string | null>(brouillon?.id ?? null);
+  const [brouillonConfirme, setBrouillonConfirme] = useState(false);
+  const [enregistrement, startEnregistrement] = useTransition();
+  const [apercuEnCours, startApercu] = useTransition();
+
+  const [fournisseurId, setFournisseurId] = useState(brouillon?.fournisseur_id ?? "");
   const fournisseur = fournisseurs.find((f) => f.id === fournisseurId);
   const interlocuteurs = interlocuteursDe(fournisseur);
-  const [interlocuteurIndex, setInterlocuteurIndex] = useState(0);
+  const [interlocuteurIndex, setInterlocuteurIndex] = useState(() => {
+    const it = brouillon?.interlocuteur as unknown as Interlocuteur | null;
+    if (!it) return 0;
+    const contacts = interlocuteursDe(fournisseurs.find((f) => f.id === brouillon?.fournisseur_id));
+    const idx = contacts.findIndex((c) => (it.email && c.email === it.email) || (it.nom && c.nom === it.nom));
+    return idx >= 0 ? idx : 0;
+  });
   const metropole = fournisseur?.localisation === "Métropole";
 
-  const [tauxTva, setTauxTva] = useState(0);
-  // TVA applicable par défaut ; non applicable pour une commande hors taxes (Métropole).
-  const [tvaApplicable, setTvaApplicable] = useState(true);
+  const [tauxTva, setTauxTva] = useState(brouillon ? (brouillon.tva_non_applicable ? 8.5 : brouillon.taux_tva) : 0);
+  const [tvaApplicable, setTvaApplicable] = useState(brouillon ? !brouillon.tva_non_applicable : true);
   const tauxEffectif = tvaApplicable ? tauxTva : 0;
 
   function appliquerTauxPropose(taux: number) {
@@ -107,17 +128,31 @@ export function NouvelleCommandeForm({
       setTauxTva(8.5);
     }
   }
-  const [devisFournisseurNumero, setDevisFournisseurNumero] = useState("");
-  const [devisFournisseurDate, setDevisFournisseurDate] = useState("");
-  const [validiteOffre, setValiditeOffre] = useState("");
-  const [conditionsPaiement, setConditionsPaiement] = useState("");
-  const [adresseLivraisonChoix, setAdresseLivraisonChoix] = useState(devis ? "" : ADRESSE_OGEC);
-  const [adresseLivraisonLibre, setAdresseLivraisonLibre] = useState("");
+  const [devisFournisseurNumero, setDevisFournisseurNumero] = useState(brouillon?.devis_fournisseur_numero ?? "");
+  const [devisFournisseurDate, setDevisFournisseurDate] = useState(brouillon?.devis_fournisseur_date ?? "");
+  const [validiteOffre, setValiditeOffre] = useState(brouillon?.validite_offre ?? "");
+  const [conditionsPaiement, setConditionsPaiement] = useState(brouillon?.conditions_paiement ?? "");
+  const adresseBrouillon = brouillon?.adresse_livraison ?? "";
+  const [adresseLivraisonChoix, setAdresseLivraisonChoix] = useState(
+    adresseBrouillon
+      ? ADRESSES_LIVRAISON_PRESETS.includes(adresseBrouillon)
+        ? adresseBrouillon
+        : AUTRE_ADRESSE
+      : devis
+        ? ""
+        : ADRESSE_OGEC,
+  );
+  const [adresseLivraisonLibre, setAdresseLivraisonLibre] = useState(
+    adresseBrouillon && !ADRESSES_LIVRAISON_PRESETS.includes(adresseBrouillon) ? adresseBrouillon : "",
+  );
   const adresseLivraison = adresseLivraisonChoix === AUTRE_ADRESSE ? adresseLivraisonLibre : adresseLivraisonChoix;
-  const [dateLivraisonPrevue, setDateLivraisonPrevue] = useState("");
-  const [port, setPort] = useState("");
-  const [incoterm, setIncoterm] = useState("");
-  const [lignes, setLignes] = useState<LigneCommande[]>([ligneVide()]);
+  const [dateLivraisonPrevue, setDateLivraisonPrevue] = useState(brouillon?.date_livraison_prevue ?? "");
+  const [port, setPort] = useState(brouillon?.port ?? "");
+  const [incoterm, setIncoterm] = useState(brouillon?.incoterm ?? "");
+  const [lignes, setLignes] = useState<LigneCommande[]>(() => {
+    const l = (brouillon?.lignes as unknown as LigneCommande[] | null) ?? [];
+    return l.length > 0 ? l : [ligneVide()];
+  });
 
   const [analyse, startAnalyse] = useTransition();
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
@@ -280,6 +315,65 @@ export function NouvelleCommandeForm({
     [lignes, tauxEffectif, tvaApplicable],
   );
 
+  function donnees(): NouvelleCommandeInput {
+    return {
+      devisId: devis?.id ?? null,
+      fournisseurId,
+      interlocuteur: interlocuteurs[interlocuteurIndex] ?? { nom: "", tel: "", portable: "", email: "" },
+      lignes,
+      tauxTva: tauxEffectif,
+      tvaNonApplicable: !tvaApplicable,
+      devisFournisseurNumero,
+      devisFournisseurDate,
+      validiteOffre,
+      conditionsPaiement,
+      adresseLivraison,
+      dateLivraisonPrevue,
+      port,
+      incoterm,
+      brouillonId: brouillonId ?? undefined,
+    };
+  }
+
+  function enregistrerBrouillon() {
+    setBrouillonConfirme(false);
+    if (!fournisseurId) {
+      signaler("Choisis un fournisseur — il suffit pour enregistrer une commande en cours", fournisseurRef, "fournisseur");
+      return;
+    }
+    setErreur(null);
+    startEnregistrement(async () => {
+      const res = await enregistrerBrouillonCommande(donnees());
+      if (!res.ok) {
+        setErreur(res.erreur);
+        return;
+      }
+      setBrouillonId(res.id ?? null);
+      setBrouillonConfirme(true);
+    });
+  }
+
+  function ouvrirApercu() {
+    if (!fournisseurId) {
+      signaler("Choisis un fournisseur pour afficher l'aperçu", fournisseurRef, "fournisseur");
+      return;
+    }
+    setErreur(null);
+    const onglet = window.open("", "_blank");
+    startApercu(async () => {
+      const res = await apercuCommande(donnees());
+      if (!res.ok || !res.pdf) {
+        onglet?.close();
+        setErreur(res.ok ? "Aperçu indisponible." : res.erreur);
+        return;
+      }
+      const octets = Uint8Array.from(atob(res.pdf), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([octets], { type: "application/pdf" }));
+      if (onglet) onglet.location.href = url;
+      else window.open(url, "_blank");
+    });
+  }
+
   function soumettre() {
     if (!fournisseurId) {
       signaler("Choisis un fournisseur", fournisseurRef, "fournisseur");
@@ -308,22 +402,7 @@ export function NouvelleCommandeForm({
     setErreur(null);
 
     startTransition(async () => {
-      const res = await creerCommandeFournisseur({
-        devisId: devis?.id ?? null,
-        fournisseurId,
-        interlocuteur: interlocuteurs[interlocuteurIndex] ?? { nom: "", tel: "", portable: "", email: "" },
-        lignes,
-        tauxTva: tauxEffectif,
-        tvaNonApplicable: !tvaApplicable,
-        devisFournisseurNumero,
-        devisFournisseurDate,
-        validiteOffre,
-        conditionsPaiement,
-        adresseLivraison,
-        dateLivraisonPrevue,
-        port,
-        incoterm,
-      });
+      const res = await creerCommandeFournisseur(donnees());
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -678,14 +757,46 @@ export function NouvelleCommandeForm({
         </div>
       </div>
 
-      <div className="flex justify-end">
+      {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      {brouillonConfirme && (
+        <p className="mb-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-brand-green-dark">
+          Commande enregistrée — retrouvable dans la liste des commandes fournisseur (« Commande en cours »).
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-start justify-end gap-2 pb-6">
+        {brouillonId && (
+          <div className="mr-auto">
+            <BoutonSupprimer
+              action={supprimerCommandeFournisseur.bind(null, brouillonId)}
+              confirmation="Supprimer cette commande en cours ? Elle n'a pas encore été validée ni envoyée."
+              redirectTo={devis ? `/devis/${devis.id}/statut` : "/commandes-fournisseur"}
+            />
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={enregistrerBrouillon}
+          disabled={enregistrement || pending}
+          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+        >
+          {enregistrement ? "Enregistrement..." : "Enregistrer"}
+        </button>
+        <button
+          type="button"
+          onClick={ouvrirApercu}
+          disabled={apercuEnCours}
+          className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100 disabled:opacity-60"
+        >
+          {apercuEnCours ? "Préparation..." : "Aperçu"}
+        </button>
         <button
           type="button"
           onClick={soumettre}
-          disabled={pending}
+          disabled={pending || enregistrement}
           className="rounded-xl bg-brand-green px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-brand-green-dark disabled:opacity-60"
         >
-          {pending ? "Enregistrement..." : "Créer la commande"}
+          {pending ? "Validation..." : "Valider la commande"}
         </button>
       </div>
 

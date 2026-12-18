@@ -42,6 +42,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
       .from("commandes_fournisseur")
       .select("id, numero, fournisseur_id, date_commande, date_livraison_prevue, adresse_livraison, livre, lignes")
       .eq("devis_id", id)
+      .eq("brouillon", false)
       .order("created_at"),
   ]);
   const paves = pavesDuDevis(devis);

@@ -26,7 +26,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     supabase.from("equipements").select("id, nom, numero_equipement, localisation").eq("site_id", devis.site_id).order("nom"),
     supabase
       .from("commandes_fournisseur")
-      .select("id, numero, fournisseur_id, lignes, taux_tva")
+      .select("id, numero, brouillon, fournisseur_id, lignes, taux_tva")
       .eq("devis_id", id)
       .order("created_at", { ascending: false }),
   ]);
@@ -65,7 +65,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
   const fournisseurParId = new Map((fournisseurs ?? []).map((f) => [f.id, f.nom]));
   const commandesFournisseur = (commandes ?? []).map((c) => ({
     id: c.id,
-    numero: c.numero,
+    numero: c.brouillon ? "Commande en cours" : c.numero,
     fournisseurNom: fournisseurParId.get(c.fournisseur_id) ?? "",
     montantTtc: calculerTotaux((c.lignes as unknown as LigneCommande[]) ?? [], c.taux_tva).ttc,
   }));

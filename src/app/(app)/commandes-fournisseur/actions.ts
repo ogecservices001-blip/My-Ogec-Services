@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
+import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { initialesDe } from "@/lib/devis/numerotation";
 import { aujourdhuiReunion } from "@/lib/devis/suivi-commercial";
@@ -40,7 +41,68 @@ export type NouvelleCommandeInput = {
   dateLivraisonPrevue: string;
   port: string;
   incoterm: string;
+  brouillonId?: string;
 };
+
+function champsSaisis(input: NouvelleCommandeInput) {
+  const lignesValides = input.lignes.filter((l) => l.designation.trim());
+  return {
+    devis_id: input.devisId,
+    type_commande: input.devisId ? "affaire" : "consommables",
+    fournisseur_id: input.fournisseurId,
+    interlocuteur: input.interlocuteur,
+    lignes: input.tvaNonApplicable ? lignesValides.map((l) => ({ ...l, tva: "" })) : lignesValides,
+    taux_tva: input.tvaNonApplicable ? 0 : input.tauxTva,
+    tva_non_applicable: input.tvaNonApplicable,
+    devis_fournisseur_numero: input.devisFournisseurNumero,
+    devis_fournisseur_date: input.devisFournisseurDate,
+    validite_offre: input.validiteOffre,
+    conditions_paiement: input.conditionsPaiement,
+    adresse_livraison: input.adresseLivraison,
+    date_livraison_prevue: input.dateLivraisonPrevue,
+    port: input.port,
+    incoterm: input.incoterm,
+  };
+}
+
+export async function enregistrerBrouillonCommande(input: NouvelleCommandeInput): Promise<ActionResult & { id?: string }> {
+  const profil = await requireAdmin();
+  if (!input.fournisseurId) return { ok: false, erreur: "Choisis un fournisseur." };
+  const supabase = await createClient();
+  const champs = { ...champsSaisis(input), brouillon: true, redacteur: profil.name };
+  const { data, error } = input.brouillonId
+    ? await supabase.from("commandes_fournisseur").update(champs).eq("id", input.brouillonId).eq("brouillon", true).select("id").single()
+    : await supabase.from("commandes_fournisseur").insert({ ...champs, numero: "" }).select("id").single();
+  if (error || !data) return { ok: false, erreur: error?.message ?? "Commande en cours introuvable." };
+  revalidatePath("/commandes-fournisseur");
+  if (input.devisId) revalidatePath(`/devis/${input.devisId}/statut`);
+  return { ok: true, id: data.id };
+}
+
+export async function apercuCommande(input: NouvelleCommandeInput): Promise<ActionResult & { pdf?: string }> {
+  const profil = await requireAdmin();
+  if (!input.fournisseurId) return { ok: false, erreur: "Choisis un fournisseur." };
+  const supabase = await createClient();
+  const [{ data: fournisseur }, { data: devis }] = await Promise.all([
+    supabase.from("fournisseurs").select("*").eq("id", input.fournisseurId).single(),
+    input.devisId ? supabase.from("devis").select("*").eq("id", input.devisId).single() : Promise.resolve({ data: null }),
+  ]);
+  if (!fournisseur) return { ok: false, erreur: "Fournisseur introuvable." };
+  const commande = {
+    ...champsSaisis(input),
+    id: "",
+    numero: "(aperçu)",
+    brouillon: true,
+    redacteur: profil.name,
+    date_commande: new Date().toLocaleDateString("fr-FR"),
+  } as unknown as Tables<"commandes_fournisseur">;
+  try {
+    const pdf = await genererPdfCommande({ commande, devis, fournisseur });
+    return { ok: true, pdf: Buffer.from(pdf).toString("base64") };
+  } catch (e) {
+    return { ok: false, erreur: e instanceof Error ? e.message : "Aperçu indisponible." };
+  }
+}
 
 /// Crée une commande fournisseur, numéro attribué à l'enregistrement
 /// (même principe que les devis : retry si collision de chrono).
@@ -100,33 +162,19 @@ export async function creerCommandeFournisseur(input: NouvelleCommandeInput): Pr
           chrono,
         });
 
-    const { data, error } = await supabase
-      .from("commandes_fournisseur")
-      .insert({
-        numero,
-        devis_id: input.devisId,
-        type_commande: input.devisId ? "affaire" : "consommables",
-        fournisseur_id: input.fournisseurId,
-        interlocuteur: input.interlocuteur,
-        chrono_fournisseur: chrono,
-        code_fournisseur: initialesFournisseur,
-        annee_chrono: annee,
-        redacteur: profil.name,
-        date_commande: dateCommande,
-        lignes: input.tvaNonApplicable ? lignesValides.map((l) => ({ ...l, tva: "" })) : lignesValides,
-        taux_tva: input.tvaNonApplicable ? 0 : input.tauxTva,
-        tva_non_applicable: input.tvaNonApplicable,
-        devis_fournisseur_numero: input.devisFournisseurNumero,
-        devis_fournisseur_date: input.devisFournisseurDate,
-        validite_offre: input.validiteOffre,
-        conditions_paiement: input.conditionsPaiement,
-        adresse_livraison: input.adresseLivraison,
-        date_livraison_prevue: input.dateLivraisonPrevue,
-        port: input.port,
-        incoterm: input.incoterm,
-      })
-      .select("id")
-      .single();
+    const valeurs = {
+      ...champsSaisis(input),
+      numero,
+      brouillon: false,
+      chrono_fournisseur: chrono,
+      code_fournisseur: initialesFournisseur,
+      annee_chrono: annee,
+      redacteur: profil.name,
+      date_commande: dateCommande,
+    };
+    const { data, error } = input.brouillonId
+      ? await supabase.from("commandes_fournisseur").update(valeurs).eq("id", input.brouillonId).eq("brouillon", true).select("id").single()
+      : await supabase.from("commandes_fournisseur").insert(valeurs).select("id").single();
     if (!error && data) {
       revalidatePath("/commandes-fournisseur");
       if (input.devisId) revalidatePath(`/devis/${input.devisId}/statut`);

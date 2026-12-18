@@ -719,6 +719,7 @@ export type Database = {
           annee_chrono: string
           ar_fichiers: NonNullable<Json>
           ar_fournisseur: string
+          brouillon: boolean
           chrono_fournisseur: number
           code_fournisseur: string
           conditions_paiement: string
@@ -752,6 +753,7 @@ export type Database = {
           annee_chrono?: string
           ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
+          brouillon?: boolean
           chrono_fournisseur?: number
           code_fournisseur?: string
           conditions_paiement?: string
@@ -784,6 +786,7 @@ export type Database = {
           annee_chrono?: string
           ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
+          brouillon?: boolean
           chrono_fournisseur?: number
           code_fournisseur?: string
           conditions_paiement?: string

@@ -40,6 +40,7 @@ export default async function CommandesFournisseurPage() {
       livre: c.livre,
       dateLivraison: c.date_livraison_prevue ?? "",
       stockFournisseur: enStockFournisseur(c.adresse_livraison),
+      brouillon: c.brouillon,
       envoyeeLe: c.envoyee_le,
     };
   });

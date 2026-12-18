@@ -82,7 +82,7 @@ export async function chargerSuiviPieces(
   const devisIds = devis.map((d) => d.id);
   const [{ data: commandes }, { data: bonsDevis }] = devisIds.length
     ? await Promise.all([
-        supabase.from("commandes_fournisseur").select("id, numero, devis_id, date_commande, livre").in("devis_id", devisIds),
+        supabase.from("commandes_fournisseur").select("id, numero, devis_id, date_commande, livre").eq("brouillon", false).in("devis_id", devisIds),
         supabase.from("bons_intervention").select("id, numero, statut, devis_id, date_intervention, date_fin, date_debut").in("devis_id", devisIds),
       ])
     : [{ data: [] }, { data: [] }];

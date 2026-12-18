@@ -24,6 +24,7 @@ export type CommandeResume = {
   livre: boolean;
   dateLivraison: string;
   stockFournisseur: boolean;
+  brouillon: boolean;
   envoyeeLe: string;
 };
 
@@ -40,8 +41,13 @@ const COLONNES: ColonneTableur[] = [
 
 type FiltreType = "" | "affaire" | "consommables";
 
+function numeroAffiche(c: CommandeResume): string {
+  return c.brouillon ? "Commande en cours" : c.numero;
+}
+
 function celluleLivraison(c: CommandeResume, aujourdhui: string) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? c.dateLivraison.slice(0, 10) : "";
+  if (c.brouillon) return <span className="text-slate-400">—</span>;
   if (c.livre) return <span className="text-slate-600">Livré</span>;
   if (!date && c.stockFournisseur) return <span className="font-semibold text-sky-700">Stock fournisseur</span>;
   if (!date) return <span className="font-semibold text-orange-600">À préciser</span>;
@@ -87,13 +93,13 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
         if (fournisseur && c.fournisseurNom !== fournisseur) return false;
         const cible = recherche.toLowerCase();
         return (
-          c.numero.toLowerCase().includes(cible) ||
+          numeroAffiche(c).toLowerCase().includes(cible) ||
           c.fournisseurNom.toLowerCase().includes(cible)
         );
       }),
     [duClient, recherche, type, fournisseur],
   );
-  const ttcDe = (c: CommandeResume) => calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva).ttc;
+  const ttcDe = (c: CommandeResume) => (c.brouillon ? 0 : calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva).ttc);
   const totalTtc = filtres.reduce((s, c) => s + ttcDe(c), 0);
   const totalGeneral = commandes.reduce((s, c) => s + ttcDe(c), 0);
 
@@ -165,20 +171,28 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
         lignes={filtres.map((c) => {
           const totaux = calculerTotaux((c.lignes as LigneCommande[]) ?? [], c.tauxTva);
           return [
-            <Link key="numero" href={`/commandes-fournisseur/${c.id}`} className="font-bold text-slate-900 hover:underline">
-              {c.numero}
+            <Link
+              key="numero"
+              href={`/commandes-fournisseur/${c.id}`}
+              className={`font-bold hover:underline ${c.brouillon ? "text-orange-600" : "text-slate-900"}`}
+            >
+              {numeroAffiche(c)}
             </Link>,
             c.fournisseurNom,
             c.consommables ? "Consommables" : [c.devisNumero, c.clientNom].filter(Boolean).join(" — "),
             c.dateCommande,
             <span key="livraison">{celluleLivraison(c, aujourdhui)}</span>,
             eur(totaux.ttc),
-            c.envoyeeLe ? c.envoyeeLe : (
+            c.brouillon ? (
+              <span key="envoi" className="text-slate-400">—</span>
+            ) : c.envoyeeLe ? c.envoyeeLe : (
               <span key="envoi" className="font-semibold text-red-600">
                 À envoyer
               </span>
             ),
-            c.livre ? (
+            c.brouillon ? (
+              <span key="livre" className="text-slate-400">—</span>
+            ) : c.livre ? (
               <span key="livre" className="font-semibold text-blue-900">
                 Oui
               </span>
@@ -192,13 +206,13 @@ export function CommandesFournisseurListe({ commandes, aujourdhui }: { commandes
         valeurs={filtres.map((c) => {
           const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? formaterDate(c.dateLivraison.slice(0, 10)) : "";
           return [
-            c.numero,
+            numeroAffiche(c),
             null,
             null,
             null,
-            c.livre ? "Livré" : date || "À préciser",
+            c.brouillon ? "—" : c.livre ? "Livré" : date || (c.stockFournisseur ? "Stock fournisseur" : "À préciser"),
             null,
-            c.envoyeeLe || "À envoyer",
+            c.brouillon ? "—" : c.envoyeeLe || "À envoyer",
             c.livre ? "Oui" : "Non",
           ];
         })}

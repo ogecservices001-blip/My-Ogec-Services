@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { chargerPrevisionnel } from "@/lib/planning/previsionnel";
 import { genererPdfPrevisionnel } from "@/lib/planning/previsionnel-pdf";
 import { resoudreCiblePrevisionnel } from "@/lib/planning/previsionnel-cible";
-import { filtrerLignes, libelleFiltre, lireFiltre, sitesFiltres } from "@/lib/planning/previsionnel-filtre";
+import { filtrerLignes, lireFiltre, sitesFiltres } from "@/lib/planning/previsionnel-filtre";
 
 export async function GET(request: NextRequest) {
   await requireAdmin();
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const p = await chargerPrevisionnel(supabase, cible.sites, annee);
   const lignes = filtrerLignes(p.lignes, filtre);
   const sites = sitesFiltres(cible.sites, filtre, lignes);
-  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, cible.client, sites.map((s) => s.libelle), libelleFiltre(filtre));
+  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, cible.client, sites.map((s) => s.libelle));
   const nom = `Planning previsionnel ${annee} ${cible.client}${sites.length === 1 ? ` ${sites[0].libelle}` : ""}`.normalize("NFD").replace(/[^\w -]+/g, "").trim();
   return new NextResponse(new Uint8Array(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${nom}.pdf"` },

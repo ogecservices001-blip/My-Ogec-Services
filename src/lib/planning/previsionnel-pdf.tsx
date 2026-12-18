@@ -53,7 +53,7 @@ function PrevisionnelDocument({ p, client, sousTitre, avecSite, logo, edite }: {
           </View>
         </View>
         <Text style={styles.client}>{client}</Text>
-        <Text style={styles.intro}>{sousTitre}</Text>
+        {sousTitre ? <Text style={styles.intro}>{sousTitre}</Text> : null}
         <View style={styles.enteteTable} fixed>
           {colonnes.map((c) => (
             <Text key={c.titre} style={[styles.cellule, { width: c.largeur }]}>
@@ -86,9 +86,9 @@ function PrevisionnelDocument({ p, client, sousTitre, avecSite, logo, edite }: {
   );
 }
 
-export async function genererPdfPrevisionnel(p: Previsionnel, client: string, sites: string[], filtre = ""): Promise<Buffer> {
+export async function genererPdfPrevisionnel(p: Previsionnel, client: string, sites: string[]): Promise<Buffer> {
   const logo = await chargerLogo();
-  const sousTitre = (filtre ? `${filtre} — ` : "") + (sites.length > 1 ? `Sites : ${sites.join(" · ")}` : `Site : ${sites[0] ?? ""}`);
+  const sousTitre = sites.length === 1 ? `Site : ${sites[0]}` : "";
   const edite = formaterDate(new Date().toLocaleDateString("sv-SE", { timeZone: "Indian/Reunion" }));
   return renderToBuffer(<PrevisionnelDocument p={p} client={client} sousTitre={sousTitre} avecSite={sites.length > 1} logo={logo} edite={edite} />);
 }

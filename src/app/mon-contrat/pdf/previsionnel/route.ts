@@ -3,7 +3,7 @@ import { accesClient } from "@/lib/espace-client/session-site";
 import { reponsePdf } from "@/lib/espace-client/pdf";
 import { anneeClient, libellesSites, nomClient, previsionnelClient } from "@/lib/espace-client/previsionnel";
 import { genererPdfPrevisionnel } from "@/lib/planning/previsionnel-pdf";
-import { filtrerLignes, libelleFiltre, lireFiltre, sitesFiltres } from "@/lib/planning/previsionnel-filtre";
+import { filtrerLignes, lireFiltre, sitesFiltres } from "@/lib/planning/previsionnel-filtre";
 
 export async function GET(request: NextRequest) {
   const { admin, sites } = await accesClient();
@@ -14,6 +14,6 @@ export async function GET(request: NextRequest) {
   const p = await previsionnelClient(admin, sites, annee);
   const lignes = filtrerLignes(p.lignes, filtre);
   const libelles = sitesFiltres(libellesSites(sites), filtre, lignes).map((s) => s.libelle);
-  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, nomClient(sites), libelles, libelleFiltre(filtre));
+  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, nomClient(sites), libelles);
   return reponsePdf(new Uint8Array(pdf), `Planning previsionnel ${annee}.pdf`);
 }

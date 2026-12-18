@@ -1,6 +1,6 @@
 "use server";
 
-import { FILTRE_VIDE, filtrerLignes, libelleFiltre, sitesFiltres, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
+import { FILTRE_VIDE, filtrerLignes, sitesFiltres, type FiltrePrevisionnel } from "@/lib/planning/previsionnel-filtre";
 import nodemailer from "nodemailer";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
@@ -37,7 +37,7 @@ export async function envoyerPrevisionnel(
   const lignes = filtrerLignes(p.lignes, filtre);
   if (lignes.length === 0) return { ok: false, erreur: "Aucune visite ne correspond aux filtres : rien à envoyer." };
   const sitesEnvoi = sitesFiltres(r.sites, filtre, lignes);
-  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, r.client, sitesEnvoi.map((s) => s.libelle), libelleFiltre(filtre));
+  const pdf = await genererPdfPrevisionnel({ ...p, lignes }, r.client, sitesEnvoi.map((s) => s.libelle));
   const nomFichier = `Planning previsionnel ${annee} ${r.client}`.normalize("NFD").replace(/[^\w -]+/g, "").trim() + ".pdf";
   const html = message
     .trim()

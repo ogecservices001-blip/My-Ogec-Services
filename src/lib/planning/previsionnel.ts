@@ -103,7 +103,7 @@ export async function chargerPrevisionnel(supabase: Client, sites: { id: string;
       .map((x) => libelleVisite(x.numero, x.total))
       .join(" + ");
     const confirme = g.dates.length > 0;
-    const periode = g.moisDebut === g.moisFin ? `${MOIS_LONGS[g.moisDebut - 1]} ${annee}` : `${MOIS[g.moisDebut - 1]} → ${MOIS[g.moisFin - 1]} ${annee}`;
+    const periode = g.moisDebut === g.moisFin ? `${MOIS_LONGS[g.moisDebut - 1]} ${annee}` : `${MOIS[g.moisDebut - 1]} à ${MOIS[g.moisFin - 1]} ${annee}`;
     return {
       siteId: g.siteId,
       site: libelle.get(g.siteId) ?? "",

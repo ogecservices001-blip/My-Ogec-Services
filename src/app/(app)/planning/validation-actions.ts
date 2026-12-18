@@ -10,6 +10,8 @@ import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
 import { cleIntervention, creneauxDesInterventions, type CreneauIntervention } from "@/lib/planning/intervention";
 import { joursOuvresAPartirDe, lienValidation } from "@/lib/planning/validation";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
+import { messageDemandeClient, objetDemandeCourt } from "@/lib/planning/demande-client-email";
+import { demandeClientDesCreneaux } from "@/lib/planning/intervenants-demande";
 import {
   envoyerConfirmationNouvelleDate,
   envoyerCopieInformation,
@@ -31,13 +33,13 @@ export type PreparationDemande = {
   demandeEnCours: { statut: string; envoyeLe: string; destinataire: string } | null;
 };
 
-type CreneauComplet = CreneauIntervention & { heure_debut: string | null; client_nom: string; site: string };
+type CreneauComplet = CreneauIntervention & { heure_debut: string | null; client_nom: string; site: string; demande_contact: string };
 
 async function groupeDuCreneau(creneauId: string) {
   const supabase = await createClient();
   const { data: creneau } = await supabase
     .from("creneaux_planning")
-    .select("id, site_id, devis_id, visite_numero, visite_annee, visite_total, autres_series, date, heure_debut, client_nom, site")
+    .select("id, site_id, devis_id, visite_numero, visite_annee, visite_total, autres_series, date, heure_debut, client_nom, site, demande_nature, demande_contact")
     .eq("id", creneauId)
     .single();
   if (!creneau || !creneau.site_id) return null;
@@ -49,7 +51,11 @@ async function groupeDuCreneau(creneauId: string) {
     .in("id", groupe.map((c) => c.id))
     .order("date");
   let objet = "Intervention";
-  if (creneau.devis_id) {
+  const ids = (details ?? []).map((d) => d.id);
+  const demandeClient = creneau.demande_nature ? await demandeClientDesCreneaux(supabase, ids) : null;
+  if (demandeClient) {
+    objet = objetDemandeCourt(demandeClient.nature, demandeClient.objet);
+  } else if (creneau.devis_id) {
     const { data: devis } = await supabase.from("devis").select("numero, libelle").eq("id", creneau.devis_id).single();
     objet = `Travaux — devis ${[devis?.numero, devis?.libelle].filter(Boolean).join(" — ")}`;
   } else if (creneau.visite_numero) {
@@ -59,7 +65,7 @@ async function groupeDuCreneau(creneauId: string) {
   }
   const jours: JourDemande[] = [];
   for (const d of details ?? []) if (!jours.some((j) => j.date === d.date)) jours.push({ date: d.date, heure: d.heure_debut });
-  return { supabase, creneau: creneau as CreneauComplet, cle, ids: (details ?? []).map((d) => d.id), infos: { client_nom: creneau.client_nom, site: creneau.site, objet, jours } };
+  return { supabase, creneau: creneau as CreneauComplet, cle, ids, infos: { client_nom: creneau.client_nom, site: creneau.site, objet, jours, demandeClient } };
 }
 
 export async function preparerDemandeValidation(creneauId: string): Promise<PreparationDemande | null> {
@@ -88,7 +94,8 @@ export async function preparerDemandeValidation(creneauId: string): Promise<Prep
         ] as const).map(([n, nom, role, email]) => ({ role: role?.trim() ? `Tiers ${n} (${role.trim()})` : `Tiers ${n}`, nom, email })),
       ].filter((c) => c.email?.trim())
     : [];
-  const destinataire = contacts[0] ?? null;
+  const nomContact = (g.creneau.demande_contact ?? "").split(" — ")[0].trim().toLowerCase();
+  const destinataire = (nomContact && contacts.find((c) => c.nom.trim().toLowerCase() === nomContact)) || contacts[0] || null;
   const { data: enCours } = await g.supabase
     .from("demandes_validation_client")
     .select("statut, envoye_le, destinataire_email")
@@ -106,7 +113,9 @@ export async function preparerDemandeValidation(creneauId: string): Promise<Prep
     infos: g.infos,
     contacts,
     destinataire,
-    message: messageParDefaut(destinataire?.nom ?? "", g.infos, (anciennes ?? 0) > 0),
+    message: g.infos.demandeClient
+      ? messageDemandeClient({ nom: destinataire?.nom ?? "", site: g.infos.site, jours: g.infos.jours, demande: g.infos.demandeClient, changement: (anciennes ?? 0) > 0 })
+      : messageParDefaut(destinataire?.nom ?? "", g.infos, (anciennes ?? 0) > 0),
     demandeEnCours: enCours?.[0]
       ? { statut: enCours[0].statut, envoyeLe: enCours[0].envoye_le, destinataire: enCours[0].destinataire_email }
       : null,
@@ -257,7 +266,7 @@ export async function accepterDateClient(demandeId: string): Promise<{ ok: true 
     await envoyerConfirmationNouvelleDate({
       destinataire: d.destinataire_email,
       nom: d.destinataire_nom,
-      infos: { client_nom: d.client_nom, site: d.site, objet: d.objet, jours },
+      infos: { client_nom: d.client_nom, site: d.site, objet: d.objet, jours, demandeClient: await demandeClientDesCreneaux(supabase, (d.creneau_ids as string[]) ?? []) },
     });
   } catch (e) {
     // Les créneaux sont déplacés ; seul le mail de confirmation a échoué.

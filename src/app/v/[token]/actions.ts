@@ -4,6 +4,7 @@ import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estJourOuvre, type DateProposee } from "@/lib/planning/periode";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
+import { demandeClientDesCreneaux } from "@/lib/planning/intervenants-demande";
 import { envoyerAccuseClient, envoyerAlerteBureau, type InfosDemande, type JourDemande } from "@/lib/planning/validation-email";
 
 /// Page publique de validation d'un créneau par le client : seul le jeton
@@ -110,7 +111,7 @@ export async function repondreDemande(
     await envoyerAccuseClient({
       destinataire: d.destinataire_email,
       nom: d.destinataire_nom,
-      infos,
+      infos: { ...infos, demandeClient: await demandeClientDesCreneaux(admin, (d.creneau_ids as string[]) ?? []) },
       reponse: reponse.accepte ? "valide" : "autre_date",
       proposees: reponse.accepte ? undefined : reponse.dates,
     });

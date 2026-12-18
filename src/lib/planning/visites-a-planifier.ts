@@ -40,6 +40,7 @@ export type LigneVisiteAPlanifier = {
   heures: number;
   heuresProgrammees: number;
   heuresFaites: number;
+  programmeesParMois: number[];
   aPlanifier: boolean;
   equipementsFaits: number;
   equipementsConcernes: number;
@@ -66,7 +67,7 @@ export async function chargerVisitesAPlanifier(
   const qPeriodes = supabase.from("periodes_visites").select("site_id, visite_numero, visite_total, mois_debut, mois_fin, origine, semaine").eq("annee", annee);
   const qCreneaux = supabase
     .from("creneaux_planning")
-    .select("site_id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
+    .select("site_id, date, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
     .eq("visite_annee", annee)
     .eq("annule", false)
     .is("devis_id", null);
@@ -135,11 +136,20 @@ export async function chargerVisitesAPlanifier(
     );
     const heuresParSerie = new Map(visitesSite.map((v) => [cleSerie(v), v.heures]));
     const programmees = new Map<string, number>();
+    const programmeesMois = new Map<string, number[]>();
     for (const c of creneauxParSite.get(s.id) ?? []) {
       const portees = seriesDe(c);
       const posees = Number(c.heures_prevues) * Math.max(1, ((c.creneau_techniciens as unknown[] | null) ?? []).length);
       const parts = partagerHeures(posees, portees.map((p) => heuresParSerie.get(cleSerie(p)) ?? 0));
-      portees.forEach((p, i) => programmees.set(cleSerie(p), (programmees.get(cleSerie(p)) ?? 0) + parts[i]));
+      const moisCreneau = String(c.date ?? "").startsWith(String(annee)) ? Number(String(c.date).slice(5, 7)) : 0;
+      portees.forEach((p, i) => {
+        programmees.set(cleSerie(p), (programmees.get(cleSerie(p)) ?? 0) + parts[i]);
+        if (moisCreneau) {
+          const t = programmeesMois.get(cleSerie(p)) ?? Array.from({ length: 12 }, () => 0);
+          t[moisCreneau - 1] += parts[i];
+          programmeesMois.set(cleSerie(p), t);
+        }
+      });
     }
 
     for (const { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes } of visitesSite) {
@@ -182,6 +192,7 @@ export async function chargerVisitesAPlanifier(
         heures: Math.round(heures * 100) / 100,
         heuresProgrammees,
         heuresFaites: Math.round(heuresFaites * 100) / 100,
+        programmeesParMois: (programmeesMois.get(cleSerie({ numero, total: frequence })) ?? Array.from({ length: 12 }, () => 0)).map((x) => Math.round(x * 100) / 100),
         aPlanifier,
         equipementsFaits: faits,
         equipementsConcernes: concernes,

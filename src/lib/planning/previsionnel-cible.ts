@@ -9,7 +9,7 @@ export type CiblePrevisionnel = { siteId?: string; groupe?: string };
 export type ResolutionCible = { client: string; sites: { id: string; libelle: string }[]; contacts: ContactCourriel[]; emailParDefaut: string };
 
 export async function resoudreCiblePrevisionnel(supabase: Client, cible: CiblePrevisionnel): Promise<ResolutionCible | null> {
-  const requete = supabase.from("sites").select("*").eq("hors_contrat", false).order("n_affaire");
+  const requete = supabase.from("sites_view").select("*").eq("hors_contrat", false).order("n_affaire");
   const { data } = cible.siteId ? await requete.eq("id", cible.siteId) : cible.groupe ? await requete.eq("nom", cible.groupe) : { data: null };
   const sites = (data ?? []) as Record<string, unknown>[];
   if (sites.length === 0) return null;

@@ -16,12 +16,19 @@ export async function envoyerDevis(params: {
   pdfBytes: Buffer;
   piecesJointes?: { filename: string; content: Buffer; contentType: string }[];
   biJoint?: { numero: string; date: string | null } | null;
+  message?: string;
 }): Promise<void> {
-  const { devis, site, destinataire, pdfBytes, piecesJointes = [], biJoint } = params;
+  const { devis, site, destinataire, pdfBytes, piecesJointes = [], biJoint, message } = params;
   const motDePasse = process.env.GMAIL_APP_PASSWORD;
   if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
 
-  const html = `
+  const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const html = message
+    ? message
+        .split(/\n{2,}/)
+        .map((p) => `<p>${echapper(p).replace(/\n/g, "<br/>")}</p>`)
+        .join("")
+    : `
     <p>Bonjour,</p>
     <p>Veuillez trouver ci-joint notre devis ${devis.numero}${site ? ` concernant ${[site.nom, site.site].filter(Boolean).join(" — ")}` : ""}.</p>${biJoint ? `
     <p>Ce devis fait suite à notre intervention${biJoint.date ? ` du ${formaterDate(biJoint.date)}` : ""} (bon d'intervention ${biJoint.numero} joint, avec les photos).</p>` : ""}

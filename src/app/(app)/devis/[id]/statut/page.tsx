@@ -7,6 +7,8 @@ import { sommeDurees } from "@/lib/bi/format";
 import { calculerTotaux, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { STATUTS_BI_REALISE } from "../../statut";
 import { StatutDevisForm } from "./statut-form";
+import { Poles } from "@/lib/bi/constants";
+import { contactsAvecCourriel } from "@/lib/repertoire/contacts-courriel";
 
 export default async function StatutDevisPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminOuAccueil();
@@ -18,7 +20,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
   if (!devis) notFound();
 
   const [{ data: site }, { data: bons }, { data: equipements }, { data: commandes }] = await Promise.all([
-    supabase.from("sites").select("nom, site, courriel_responsable").eq("id", devis.site_id).single(),
+    supabase.from("sites").select("*").eq("id", devis.site_id).single(),
     supabase
       .from("bons_intervention")
       .select("id, numero, statut, date_intervention, date_debut, date_fin, temps_passe, nombre_deplacements")
@@ -41,8 +43,11 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     .eq("devis_id", id);
   const numeroBiOrigine = (devis.signalement_bi ?? "").split("|")[0].trim();
   const { data: biOrigine } = numeroBiOrigine
-    ? await supabase.from("bons_intervention").select("numero, date_intervention, statut").eq("numero", numeroBiOrigine).maybeSingle()
+    ? await supabase.from("bons_intervention").select("numero, date_intervention, statut, pole, techniciens, equipement_nom, equipement_localisation, compte_rendu, etat_equipement, signataire").eq("numero", numeroBiOrigine).maybeSingle()
     : { data: null };
+  const normaliser = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+  const signataire = normaliser(biOrigine?.signataire ?? "");
+  const contactSignataire = signataire ? contactsAvecCourriel(site as Record<string, unknown> | null).find((c) => normaliser(c.nom) === signataire) : undefined;
   const bonsRealises = (bons ?? []).filter((b) => STATUTS_BI_REALISE.has(b.statut));
   const realise = bonsRealises.length > 0 || Boolean(devis.bi_reference_historique);
 
@@ -74,7 +79,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     <StatutDevisForm
       devis={devis as Tables<"devis">}
       site={site as Pick<Site, "nom" | "site"> | null}
-      emailClient={devis.email_responsable_contrat || site?.courriel_responsable || ""}
+      emailClient={contactSignataire?.email || devis.email_responsable_contrat || site?.courriel_responsable || ""}
       realise={realise}
       equipements={equipements ?? []}
       commandesFournisseur={commandesFournisseur}
@@ -84,7 +89,20 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
       deplacementsExecutes={deplacementsExecutes}
       isAdmin={profile?.role === "admin"}
       nbCreneaux={nbCreneaux ?? 0}
-      biOrigine={biOrigine && biOrigine.statut !== "brouillon" ? { numero: biOrigine.numero, date: biOrigine.date_intervention } : null}
+      biOrigine={
+        biOrigine && biOrigine.statut !== "brouillon"
+          ? {
+              numero: biOrigine.numero,
+              date: biOrigine.date_intervention,
+              depannage: String(biOrigine.pole) === String(Poles.depannage),
+              techniciens: (biOrigine.techniciens as string[] | null) ?? [],
+              equipement: biOrigine.equipement_nom ?? "",
+              localisation: biOrigine.equipement_localisation ?? "",
+              compteRendu: biOrigine.compte_rendu ?? "",
+              horsService: ((biOrigine.etat_equipement as string[] | null) ?? []).includes("hors_service"),
+            }
+          : null
+      }
       revisions={(revisions ?? []).map((r) => ({
         id: r.id,
         numero: r.numero,

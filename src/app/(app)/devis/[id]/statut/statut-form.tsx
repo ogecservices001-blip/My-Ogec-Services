@@ -3,6 +3,7 @@
 import { ListeRecherche } from "@/components/liste-recherche";
 import { useChampManquant } from "@/components/champ-manquant";
 import { ModaleEnvoiDevis } from "./modale-envoi";
+import type { BiPourMessage } from "@/lib/devis/message-envoi";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -65,7 +66,7 @@ export function StatutDevisForm({
   isAdmin: boolean;
   nbCreneaux: number;
   revisions: { id: string; numero: string; date: string; revisePar: string }[];
-  biOrigine: { numero: string; date: string } | null;
+  biOrigine: BiPourMessage | null;
 }) {
   const router = useRouter();
   const [modification, setModification] = useState(false);
@@ -454,6 +455,10 @@ export function StatutDevisForm({
             siteId={devis.site_id}
             emailParDefaut={emailClient}
             biOrigine={biOrigine}
+            devisNumero={devis.numero}
+            devisLibelle={devis.libelle ?? ""}
+            redacteur={devis.redacteur ?? ""}
+            site={site}
             onClose={() => setModaleEnvoi(false)}
           />
         )}

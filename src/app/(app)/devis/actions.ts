@@ -506,6 +506,7 @@ export async function envoyerDevisParEmail(
   rappel: boolean,
   joindreBi = false,
   pieces?: FormData,
+  message?: string,
 ): Promise<ActionResult> {
   await requireAdmin();
   const choix = validerDestinataires(destinataires);
@@ -535,7 +536,7 @@ export async function envoyerDevisParEmail(
   }
 
   try {
-    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes, piecesJointes, biJoint });
+    await envoyerDevis({ devis, site: site ?? null, destinataire: choix.emails, pdfBytes, piecesJointes, biJoint, message: message?.trim().slice(0, 10000) });
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi." };
   }

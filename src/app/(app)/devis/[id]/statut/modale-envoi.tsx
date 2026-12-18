@@ -6,6 +6,7 @@ import { Paperclip, Send, X } from "lucide-react";
 import { formaterDate } from "@/lib/format";
 import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
 import { envoyerDevisParEmail } from "../../actions";
+import { messageEnvoiDevis, type BiPourMessage } from "@/lib/devis/message-envoi";
 
 /// Envoi du devis au client : contacts du site à cocher (responsable
 /// contrat coché d'office), PDF en pièce jointe.
@@ -20,12 +21,20 @@ export function ModaleEnvoiDevis({
   siteId,
   emailParDefaut,
   biOrigine,
+  devisNumero,
+  devisLibelle,
+  redacteur,
+  site,
   onClose,
 }: {
   devisId: string;
   siteId: string | null;
   emailParDefaut: string;
-  biOrigine: { numero: string; date: string } | null;
+  biOrigine: BiPourMessage | null;
+  devisNumero: string;
+  devisLibelle: string;
+  redacteur: string;
+  site: { nom: string; site: string } | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -37,6 +46,19 @@ export function ModaleEnvoiDevis({
   const [fichiers, setFichiers] = useState<File[]>([]);
   const champFichiers = useRef<HTMLInputElement>(null);
   const tailleTotale = fichiers.reduce((t, f) => t + f.size, 0);
+  const premier = destinataires.coches[0]?.toLowerCase() ?? "";
+  const nomDestinataire = destinataires.contacts?.find((c) => c.email.toLowerCase() === premier)?.nom ?? "";
+  const messageAuto = messageEnvoiDevis({
+    nom: nomDestinataire,
+    numero: devisNumero,
+    libelle: devisLibelle,
+    site,
+    redacteur,
+    bi: biOrigine,
+    biJoint: Boolean(biOrigine) && joindreBi,
+  });
+  const [messageSaisi, setMessageSaisi] = useState<string | null>(null);
+  const message = messageSaisi ?? messageAuto;
 
   function ajouterFichiers(liste: FileList | null) {
     if (!liste) return;
@@ -55,6 +77,11 @@ export function ModaleEnvoiDevis({
       setErreur("Choisis s'il faut un rappel de relance dans 1 mois (Oui ou Non).");
       return;
     }
+    if (!message.trim()) {
+      setErreur("Le texte du mail est vide.");
+      document.getElementById("devis-message-envoi")?.focus();
+      return;
+    }
     if (tailleTotale > TAILLE_MAX) {
       setErreur(`Pièces jointes trop lourdes (${mo(tailleTotale)}) : 14 Mo maximum en tout. Retire un fichier.`);
       return;
@@ -62,7 +89,7 @@ export function ModaleEnvoiDevis({
     const pieces = new FormData();
     for (const f of fichiers) pieces.append("fichiers", f);
     startEnvoi(async () => {
-      const res = await envoyerDevisParEmail(devisId, destinataires.destinataires(), rappel, joindreBi, pieces);
+      const res = await envoyerDevisParEmail(devisId, destinataires.destinataires(), rappel, joindreBi, pieces, message.trim());
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -74,7 +101,7 @@ export function ModaleEnvoiDevis({
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900">Envoyer le devis au client</h2>
           <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">
@@ -83,6 +110,27 @@ export function ModaleEnvoiDevis({
         </div>
         <p className="mb-3 text-xs text-slate-500">Le PDF du devis sera joint à l&apos;email, avec les pièces choisies ci-dessous.</p>
         <ChoixDestinataires etat={destinataires} />
+        <div className="mt-4">
+          <div className="mb-1 flex items-center justify-between">
+            <label htmlFor="devis-message-envoi" className="text-sm font-semibold text-slate-800">Texte du mail</label>
+            {messageSaisi !== null && (
+              <button
+                type="button"
+                onClick={() => setMessageSaisi(null)}
+                className="text-xs font-semibold text-brand-green hover:underline"
+              >
+                Revenir au texte proposé
+              </button>
+            )}
+          </div>
+          <textarea
+            id="devis-message-envoi"
+            value={message}
+            onChange={(e) => setMessageSaisi(e.target.value)}
+            rows={12}
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-brand-green focus:outline-none"
+          />
+        </div>
         <div className="mt-4 rounded-xl border border-slate-200 p-3">
           <p className="text-sm font-semibold text-slate-800">Pièces jointes en plus du devis</p>
           {biOrigine && (

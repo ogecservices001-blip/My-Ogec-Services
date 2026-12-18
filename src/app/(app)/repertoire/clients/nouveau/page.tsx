@@ -3,6 +3,8 @@ import { ModalEcran } from "@/components/modal-ecran";
 import { createClient } from "@/lib/supabase/server";
 import { SiteForm } from "../site-form";
 
+export const maxDuration = 300;
+
 export default async function NouveauSitePage({ searchParams }: { searchParams: Promise<{ horsContrat?: string }> }) {
   await requireAdminOuAccueil();
   const { horsContrat } = await searchParams;

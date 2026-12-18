@@ -11,6 +11,8 @@ import type { ContactExtraitResultat } from "@/lib/repertoire/contact-ocr";
 import { EMPLACEMENTS_CONTACT, colonneQualiteContact, contactDeLEmplacement, libelleEmplacement, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import { estHorsContrat, proposerNumeroAffaire, type SiteNumerote } from "@/lib/repertoire/numero-affaire";
 import type { ActionResult } from "@/lib/action-result";
+import { champsDepuisContrat, equipementsDepuisContrat, pointsAVerifier, type ContratLuResultat, type EquipementContrat, type PointAVerifier } from "@/lib/repertoire/contrat-lu";
+import { BoutonLireContrat, RapportContrat, TableauEquipementsContrat } from "./contrat-lecture";
 
 /// `creation` : nouveau site — choix Sous contrat / Hors contrat, N° Affaire
 /// proposé et lecture des contacts depuis une capture.
@@ -64,6 +66,28 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
     const n = champ("n_affaire");
     if (n && n.value.trim() && estHorsContrat(n.value) !== hors) n.value = "";
     majNumero(hors);
+  }
+
+  const [pointsContrat, setPointsContrat] = useState<PointAVerifier[] | null>(null);
+  const [equipementsContrat, setEquipementsContrat] = useState<EquipementContrat[]>([]);
+
+  function remplirDepuisContrat(lu: ContratLuResultat) {
+    choisirContrat(false);
+    for (const [cle, valeur] of Object.entries(champsDepuisContrat(lu))) {
+      const input = champ(cle);
+      if (input && valeur) input.value = valeur;
+    }
+    majNumero(false);
+    const equipements = equipementsDepuisContrat(lu);
+    setEquipementsContrat(equipements);
+    setPointsContrat(pointsAVerifier(lu, equipements));
+  }
+
+  function allerAuChamp(cle: keyof SiteInput) {
+    const input = champ(cle);
+    if (!input) return;
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
   }
 
   function lireEmplacements(): ChoixEmplacementContact[] {
@@ -129,11 +153,16 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
           infosSite
           classeBouton="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 shadow-sm transition hover:bg-green-100"
         />
+        <BoutonLireContrat surLu={remplirDepuisContrat} />
       </div>
+    )}
+    {creation && pointsContrat && (
+      <RapportContrat points={pointsContrat} nbEquipements={equipementsContrat.length} allerA={allerAuChamp} fermer={() => setPointsContrat(null)} />
     )}
     <form ref={formRef} onSubmit={envoyer} onInvalidCapture={surChampInvalide}>
       {fenetre}
       {creation && <input type="hidden" name="type_contrat" value={horsContrat ? "hors" : "contrat"} />}
+      {creation && equipementsContrat.length > 0 && <input type="hidden" name="equipements_contrat" value={JSON.stringify(equipementsContrat)} />}
       {state && !state.ok && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.erreur}
@@ -184,6 +213,8 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
           </div>
         </div>
       ))}
+
+      {creation && equipementsContrat.length > 0 && <TableauEquipementsContrat lignes={equipementsContrat} changer={setEquipementsContrat} />}
 
       <div className="sticky bottom-4 mt-6 flex justify-end gap-3">
         <button

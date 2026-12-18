@@ -22,6 +22,9 @@ export default async function DevisAEtablirPage() {
           compteRendu: l.compteRendu,
           objet: l.objet,
           biNumero: l.biNumero,
+          biId: l.biId,
+          siteId: l.siteId,
+          equipements: l.entrees.map((e) => ({ id: e.equipementId, nom: e.equipementNom })),
           lien: lienCreerDevis(l),
         }))}
       />

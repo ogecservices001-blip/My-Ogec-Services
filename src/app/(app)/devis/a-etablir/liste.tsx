@@ -13,6 +13,9 @@ export type DevisAEtablirLigne = {
   compteRendu: string;
   objet: string;
   biNumero: string;
+  biId: string;
+  siteId: string | null;
+  equipements: { id: string | null; nom: string }[];
   lien: string;
 };
 
@@ -31,11 +34,32 @@ export function DevisAEtablirListe({ lignes }: { lignes: DevisAEtablirLigne[] })
           { titre: "", largeur: "6%" },
         ]}
         lignes={filtrees.map((l) => [
-          [l.client, l.site].filter(Boolean).join(" — "),
-          l.equipement,
+          l.siteId ? (
+            <Link key="site" href={`/repertoire/clients/${l.siteId}`} className="text-blue-700 hover:underline">
+              {[l.client, l.site].filter(Boolean).join(" — ")}
+            </Link>
+          ) : (
+            [l.client, l.site].filter(Boolean).join(" — ")
+          ),
+          <span key="eq">
+            {l.equipements.map((e, i) => (
+              <span key={e.id ?? e.nom}>
+                {i > 0 && ", "}
+                {e.id && l.siteId ? (
+                  <Link href={`/gmao/clients/${l.siteId}/equipements/${e.id}`} className="text-blue-700 hover:underline">
+                    {e.nom}
+                  </Link>
+                ) : (
+                  e.nom
+                )}
+              </span>
+            ))}
+          </span>,
           <span key="objet" className="font-semibold text-amber-800">{l.objet || "—"}</span>,
           l.compteRendu,
-          l.biNumero,
+          <Link key="bi" href={`/bi/${l.biId}`} className="font-semibold text-blue-700 hover:underline">
+            {l.biNumero}
+          </Link>,
           <Link
             key="creer"
             href={l.lien}
@@ -46,6 +70,7 @@ export function DevisAEtablirListe({ lignes }: { lignes: DevisAEtablirLigne[] })
             Devis
           </Link>,
         ])}
+        valeurs={filtrees.map((l) => [[l.client, l.site].filter(Boolean).join(" — "), l.equipement, l.objet, l.compteRendu, l.biNumero, null])}
         vide="Aucun devis à établir pour l'instant"
       />
     </>

@@ -10,6 +10,7 @@ export type DevisAEtablir = {
   site: string;
   siteId: string | null;
   biNumero: string;
+  biId: string;
   compteRendu: string;
   objet: string;
   entrees: { equipementId: string | null; equipementNom: string; localisation: string; compteRendu: string; objet: string }[];
@@ -68,7 +69,7 @@ export async function chargerDevisAEtablir(siteIds?: string[]): Promise<DevisAEt
   const supabase = await createClient();
   let requete = supabase
     .from("bons_intervention")
-    .select("numero, client_nom, site, site_id, equipement_id, equipement_nom, equipement_localisation, compte_rendu, etat_equipement, devis_objet, interventions_supplementaires")
+    .select("id, numero, client_nom, site, site_id, equipement_id, equipement_nom, equipement_localisation, compte_rendu, etat_equipement, devis_objet, interventions_supplementaires")
     .eq("pole", Poles.depannage)
     .neq("statut", "brouillon");
   if (siteIds) requete = requete.in("site_id", siteIds);
@@ -103,6 +104,7 @@ export async function chargerDevisAEtablir(siteIds?: string[]): Promise<DevisAEt
       site: b.site,
       siteId: b.site_id,
       biNumero: b.numero,
+      biId: b.id,
       compteRendu:
         entrees.length === 1
           ? entrees[0].compte_rendu

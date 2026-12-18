@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, Mail, X } from "lucide-react";
 import {
   chargerInfoVisiteSite,
+  chargerInterlocuteursSite,
+  type InterlocuteurSite,
   chercherConflitsAbsence,
   creerCreneaux,
   modifierCreneau,
@@ -97,6 +99,7 @@ export function NouveauCreneauForm({
   const [demandeNature, setDemandeNature] = useState(creneauAModifier?.demande_nature ?? "");
   const [demandeObjet, setDemandeObjet] = useState(creneauAModifier?.demande_objet ?? "");
   const [demandeContact, setDemandeContact] = useState(creneauAModifier?.demande_contact ?? "");
+  const [interlocuteurs, setInterlocuteurs] = useState<{ siteId: string; liste: InterlocuteurSite[] } | null>(null);
   const siteVisiteInitiale = visiteInitiale ? sites.find((s) => s.id === visiteInitiale.siteId) : undefined;
   const [clientNom, setClientNom] = useState(creneauAModifier?.client_nom ?? devisInitial?.client_nom ?? siteVisiteInitiale?.nom ?? "");
   const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? devisInitial?.site_id ?? siteVisiteInitiale?.id ?? "");
@@ -190,6 +193,19 @@ export function NouveauCreneauForm({
       annule = true;
     };
   }, [cleInfo, siteId, anneeVisite, creneauAModifier]);
+
+  const siteDemande = onglet === "demande" ? siteId : "";
+  useEffect(() => {
+    if (!siteDemande) return;
+    let annule = false;
+    chargerInterlocuteursSite(siteDemande).then((liste) => {
+      if (!annule) setInterlocuteurs({ siteId: siteDemande, liste });
+    });
+    return () => {
+      annule = true;
+    };
+  }, [siteDemande]);
+  const interlocuteursSite = interlocuteurs && interlocuteurs.siteId === siteDemande ? interlocuteurs.liste : [];
 
   const serieInfo = info && visite ? info.series.find((s) => s.frequence === visite.total) : undefined;
   const visiteInfo = visite ? serieInfo?.visites.find((v) => v.numero === visite.numero) : undefined;
@@ -667,6 +683,23 @@ export function NouveauCreneauForm({
                     </div>
                     <div>
                       <label className={ETIQUETTE}>Contact sur place (optionnel)</label>
+                      {interlocuteursSite.length > 0 && (
+                        <select
+                          value=""
+                          onChange={(e) => e.target.value && setDemandeContact(e.target.value)}
+                          className={`${CHAMP} mb-2`}
+                        >
+                          <option value="">— choisir un interlocuteur du site —</option>
+                          {interlocuteursSite.map((i) => (
+                            <option key={i.role} value={i.texte}>
+                              {i.role} : {i.texte}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {siteId && interlocuteurs?.siteId === siteDemande && interlocuteursSite.length === 0 && (
+                        <p className="mb-1 text-xs text-slate-400">Aucun interlocuteur renseigné sur la fiche de ce site.</p>
+                      )}
                       <input
                         value={demandeContact}
                         onChange={(e) => setDemandeContact(e.target.value)}

@@ -20,6 +20,7 @@ import { envoyerAnnoncePassage } from "@/lib/planning/email";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
 import { chargerDepannagesPlanning, heuresDepannageDuJour } from "@/lib/planning/depannages";
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
+import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, telephoneContact } from "@/lib/repertoire/emplacements-contact";
 import { calculerHeuresVisite } from "@/lib/gmao/calcul-heures-visite";
 import type { ChampsEnTeteEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 
@@ -750,4 +751,26 @@ export async function deplacerDepannage(demandeId: string, date: string, technic
   revalidatePath("/depannages");
   revalidatePath(`/depannages/${demandeId}`);
   return { ok: true };
+}
+
+export type InterlocuteurSite = { role: string; texte: string };
+
+export async function chargerInterlocuteursSite(siteId: string): Promise<InterlocuteurSite[]> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data: site } = await supabase.from("sites").select("*").eq("id", siteId).single();
+  if (!site) return [];
+  const fiche = site as unknown as Record<string, unknown>;
+  const vus = new Set<string>();
+  const resultat: InterlocuteurSite[] = [];
+  for (const e of EMPLACEMENTS_CONTACT) {
+    const c = contactDeLEmplacement(fiche, e.valeur);
+    if (!c.nom) continue;
+    const tel = [c.portable, c.fixe].filter(Boolean).map(telephoneContact).join(" / ");
+    const texte = [c.nom, tel].filter(Boolean).join(" — ");
+    if (vus.has(texte.toLowerCase())) continue;
+    vus.add(texte.toLowerCase());
+    resultat.push({ role: libelleEmplacement(fiche, e), texte });
+  }
+  return resultat;
 }

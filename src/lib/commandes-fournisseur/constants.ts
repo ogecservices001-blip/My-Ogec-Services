@@ -35,8 +35,22 @@ export const INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "DAP", "DDP"];
 export const DESTINATION_CONSOMMABLES = "Stock OGEC Services";
 export const ADRESSE_OGEC = `${OGEC.adresse}, ${OGEC.codePostalCommune}`;
 
+export const STOCK_FOURNISSEUR =
+  "Matériel à conserver en stock chez vous, au nom d'OGEC Services — livraison sur appel de notre part";
+
+export function enStockFournisseur(adresse: string | null | undefined): boolean {
+  return (adresse ?? "").trim() === STOCK_FOURNISSEUR;
+}
+
+export function phraseAccuseReception(adresse: string | null | undefined): string {
+  return enStockFournisseur(adresse)
+    ? "Veuillez accuser réception de ce bon de commande et nous confirmer la mise en stock du matériel à notre nom."
+    : "Veuillez accuser réception de ce bon de commande et nous confirmer la date de livraison ou de mise à disposition.";
+}
+
 export const ADRESSES_LIVRAISON_PRESETS = [
   "À laisser à disposition dans vos locaux",
+  STOCK_FOURNISSEUR,
   ADRESSE_OGEC,
   "OUTRE MER FRET — Bât. 124G, Rue du Thé, 94394 Orly Aérogare — Tél. 01 49 75 50 07 — aerien@outremerfret.com",
 ];

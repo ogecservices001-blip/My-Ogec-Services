@@ -7,6 +7,7 @@ import { labelNatureDevis } from "@/lib/devis/constants";
 import { pavesDuDevis } from "@/lib/devis/paves";
 import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { formaterDate } from "@/lib/format";
+import { enStockFournisseur } from "@/lib/commandes-fournisseur/constants";
 
 /// Devis vu par le technicien depuis son planning : travaux et matériel,
 /// commandes, sans aucun prix ni montant. Accessible seulement pour un devis
@@ -39,7 +40,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
     supabase.from("sites").select("nom, site").eq("id", devis.site_id).single(),
     supabase
       .from("commandes_fournisseur")
-      .select("id, numero, fournisseur_id, date_commande, date_livraison_prevue, livre, lignes")
+      .select("id, numero, fournisseur_id, date_commande, date_livraison_prevue, adresse_livraison, livre, lignes")
       .eq("devis_id", id)
       .order("created_at"),
   ]);
@@ -147,7 +148,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
                       c.livre ? "bg-brand-green/15 text-brand-green-dark" : "bg-amber-100 text-amber-700"
                     }`}
                   >
-                    {c.livre ? "Livré" : c.date_livraison_prevue ? `Livraison prévue le ${formaterDate(c.date_livraison_prevue)}` : "Pas encore livré"}
+                    {c.livre ? "Livré" : c.date_livraison_prevue ? `Livraison prévue le ${formaterDate(c.date_livraison_prevue)}` : enStockFournisseur(c.adresse_livraison) ? "En stock fournisseur (sur appel)" : "Pas encore livré"}
                   </span>
                 </div>
                 {c.date_commande && <p className="mb-1 text-xs text-slate-400">Commandé le {c.date_commande}</p>}

@@ -9,6 +9,7 @@ import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import {
   INCOTERMS,
   ADRESSES_LIVRAISON_PRESETS,
+  enStockFournisseur,
   ADRESSE_OGEC,
   DESTINATION_CONSOMMABLES,
   tauxTvaDefaut,
@@ -300,7 +301,7 @@ export function NouvelleCommandeForm({
       signaler("Précise l'adresse de livraison", adresseLibreRef, "adresseLibre");
       return;
     }
-    if (!dateLivraisonPrevue.trim()) {
+    if (!enStockFournisseur(adresseLivraison) && !dateLivraisonPrevue.trim()) {
       signaler("Renseigne la date de livraison prévue", dateLivraisonRef, "dateLivraison");
       return;
     }
@@ -492,7 +493,7 @@ export function NouvelleCommandeForm({
             )}
           </div>
           <div>
-            <label className={ETIQUETTE}>Date de livraison prévue *</label>
+            <label className={ETIQUETTE}>Date de livraison prévue{enStockFournisseur(adresseLivraison) ? "" : " *"}</label>
             <input
               ref={dateLivraisonRef}
               type="date"
@@ -500,6 +501,9 @@ export function NouvelleCommandeForm({
               onChange={(e) => setDateLivraisonPrevue(e.target.value)}
               className={classeChamp("dateLivraison")}
             />
+            {enStockFournisseur(adresseLivraison) && !dateLivraisonPrevue && (
+              <p className="mt-1 text-xs text-sky-700">Sur appel — le bon de commande indiquera « Sur appel ».</p>
+            )}
           </div>
           {metropole && (
             <>

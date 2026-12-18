@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { formaterDate } from "@/lib/format";
+import { phraseAccuseReception } from "./constants";
 
 type Commande = Tables<"commandes_fournisseur">;
 type Fournisseur = Tables<"fournisseurs">;
@@ -34,7 +35,7 @@ export async function envoyerCommandeFournisseur(params: {
         ? ` correspondant à votre devis ${commande.devis_fournisseur_numero}${commande.devis_fournisseur_date ? ` du ${formaterDate(commande.devis_fournisseur_date)}` : ""}`
         : ""
     }.</p>
-    <p>Veuillez accuser réception de ce bon de commande et nous confirmer la date de livraison ou de mise à disposition.</p>
+    <p>${phraseAccuseReception(commande.adresse_livraison)}</p>
     <p>Merci par avance.</p>
     <p>Cordialement,<br/>${commande.redacteur}<br/>OGEC Services</p>
   `;

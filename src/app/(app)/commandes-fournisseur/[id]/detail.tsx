@@ -1,6 +1,6 @@
 "use client";
 
-import { DESTINATION_CONSOMMABLES } from "@/lib/commandes-fournisseur/constants";
+import { DESTINATION_CONSOMMABLES, enStockFournisseur } from "@/lib/commandes-fournisseur/constants";
 import { useChampManquant } from "@/components/champ-manquant";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -176,6 +176,9 @@ export function CommandeDetail({
               onChange={(e) => setDateLivraisonPrevue(e.target.value)}
               className={CHAMP}
             />
+            {enStockFournisseur(commande.adresse_livraison) && !dateLivraisonPrevue && (
+              <p className="mt-1 text-xs text-sky-700">Stock fournisseur — sur appel. Mets la date le jour où tu appelles le matériel.</p>
+            )}
           </div>
           <div className="flex items-end pb-2.5">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">

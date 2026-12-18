@@ -23,6 +23,7 @@ export type CommandeResume = {
   tauxTva: number;
   livre: boolean;
   dateLivraison: string;
+  stockFournisseur: boolean;
   envoyeeLe: string;
 };
 
@@ -42,6 +43,7 @@ type FiltreType = "" | "affaire" | "consommables";
 function celluleLivraison(c: CommandeResume, aujourdhui: string) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(c.dateLivraison) ? c.dateLivraison.slice(0, 10) : "";
   if (c.livre) return <span className="text-slate-600">Livré</span>;
+  if (!date && c.stockFournisseur) return <span className="font-semibold text-sky-700">Stock fournisseur</span>;
   if (!date) return <span className="font-semibold text-orange-600">À préciser</span>;
   if (date < aujourdhui) return <span className="font-semibold text-red-600">{formaterDate(date)}</span>;
   return <span className="font-semibold text-orange-600">{formaterDate(date)}</span>;

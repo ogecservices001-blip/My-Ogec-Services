@@ -5,7 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import type { Tables } from "@/lib/types";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
 import { formaterDate, telInternational, indicatifTel } from "@/lib/format";
-import { OGEC, ATTESTATION_CAPACITE, DESTINATION_CONSOMMABLES } from "./constants";
+import { OGEC, ATTESTATION_CAPACITE, DESTINATION_CONSOMMABLES, enStockFournisseur, phraseAccuseReception } from "./constants";
 import { type LigneCommande, montantLigne, calculerTotaux, eur, libelleLigneTva } from "./format";
 
 type Commande = Tables<"commandes_fournisseur">;
@@ -186,7 +186,16 @@ function CommandeDocument({
 
         <Section styles={styles} titre="LIVRAISON" />
         <Kv styles={styles} largeur={128} k="Adresse de livraison" v={commande.adresse_livraison} />
-        <Kv styles={styles} largeur={128} k="Date de livraison prévue" v={formaterDate(commande.date_livraison_prevue)} />
+        <Kv
+          styles={styles}
+          largeur={128}
+          k="Date de livraison prévue"
+          v={
+            enStockFournisseur(commande.adresse_livraison) && !commande.date_livraison_prevue
+              ? "Sur appel"
+              : formaterDate(commande.date_livraison_prevue)
+          }
+        />
         {metropole && <Kv styles={styles} largeur={128} k="Port" v={commande.port} />}
         {metropole && <Kv styles={styles} largeur={128} k="Incoterm" v={commande.incoterm} />}
 
@@ -238,8 +247,7 @@ function CommandeDocument({
 
         <View style={{ marginTop: ESPACE * 5 }} wrap={false}>
           <Text style={{ fontSize: 9.5 * echelle }}>
-            Veuillez accuser réception de ce bon de commande et nous confirmer la date de livraison ou de mise à
-            disposition.
+            {phraseAccuseReception(commande.adresse_livraison)}
           </Text>
           <Text style={{ fontSize: 9.5 * echelle, marginTop: ESPACE * 2.5 }}>Pour OGEC Services,</Text>
           <Text style={{ fontSize: 9.5 * echelle }}>{commande.redacteur}</Text>

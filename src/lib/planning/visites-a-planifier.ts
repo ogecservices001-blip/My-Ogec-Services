@@ -34,6 +34,8 @@ export type LigneVisiteAPlanifier = {
   annee: number;
   moisDebut: number;
   moisFin: number;
+  semaine: number | null;
+  groupes: string[];
   origine: OriginePeriode;
   heures: number;
   heuresProgrammees: number;
@@ -58,20 +60,29 @@ export async function chargerVisitesAPlanifier(
   moisCourant: number,
   anneeCourante: number,
   toutes = false,
+  siteIds?: string[],
 ): Promise<LigneVisiteAPlanifier[]> {
+  const qSites = supabase.from("sites_view").select("id, nom, site, n_affaire, date_prise_effet_contrat, freq_entretien_an, denonciation_fin").eq("hors_contrat", false);
+  const qPeriodes = supabase.from("periodes_visites").select("site_id, visite_numero, visite_total, mois_debut, mois_fin, origine, semaine").eq("annee", annee);
+  const qCreneaux = supabase
+    .from("creneaux_planning")
+    .select("site_id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
+    .eq("visite_annee", annee)
+    .eq("annule", false)
+    .is("devis_id", null);
   const [{ data: sites }, equipements, { data: references }, { data: periodes }, { data: creneaux }] = await Promise.all([
-    supabase.from("sites_view").select("id, nom, site, n_affaire, date_prise_effet_contrat, freq_entretien_an, denonciation_fin").eq("hors_contrat", false),
-    recupererToutesLesLignes<{ id: string; site_id: string; champs_en_tete: ChampsEnTeteEquipement }>((d, f) =>
-      supabase.from("equipements").select("id, site_id, champs_en_tete").eq("hors_contrat", false).order("id").range(d, f),
+    siteIds ? qSites.in("id", siteIds) : qSites,
+    recupererToutesLesLignes<{ id: string; site_id: string; groupe: string | null; champs_en_tete: ChampsEnTeteEquipement }>((d, f) =>
+      (siteIds
+        ? supabase.from("equipements").select("id, site_id, groupe, champs_en_tete").eq("hors_contrat", false).in("site_id", siteIds)
+        : supabase.from("equipements").select("id, site_id, groupe, champs_en_tete").eq("hors_contrat", false)
+      )
+        .order("id")
+        .range(d, f),
     ),
     supabase.from("references_horaires").select("*"),
-    supabase.from("periodes_visites").select("site_id, visite_numero, visite_total, mois_debut, mois_fin, origine").eq("annee", annee),
-    supabase
-      .from("creneaux_planning")
-      .select("site_id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
-      .eq("visite_annee", annee)
-      .eq("annule", false)
-      .is("devis_id", null),
+    siteIds ? qPeriodes.in("site_id", siteIds) : qPeriodes,
+    siteIds ? qCreneaux.in("site_id", siteIds) : qCreneaux,
   ]);
   const faites = await recupererToutesLesLignes<{ equipement_id: string; visite_numero: number }>((d, f) =>
     supabase.from("visites_entretien").select("equipement_id, visite_numero").eq("annee", annee).order("id").range(d, f),
@@ -80,11 +91,11 @@ export async function chargerVisitesAPlanifier(
   for (const v of faites) faitesParEq.set(v.equipement_id, (faitesParEq.get(v.equipement_id) ?? new Set()).add(v.visite_numero));
 
   const refs = (references ?? []) as ReferenceHoraire[];
-  const parcParSite = new Map<string, { id: string; freq: number; reference: ReferenceHoraire | null }[]>();
+  const parcParSite = new Map<string, { id: string; freq: number; groupe: string; reference: ReferenceHoraire | null }[]>();
   for (const e of equipements) {
     const brut = e.champs_en_tete?.freqEntretienAnnuelle;
     const freq = typeof brut === "string" ? parseInt(brut, 10) : NaN;
-    const ligne = { id: e.id, freq, reference: analyserReference(e.champs_en_tete ?? {}, refs).reference };
+    const ligne = { id: e.id, freq, groupe: (e.groupe ?? "").trim(), reference: analyserReference(e.champs_en_tete ?? {}, refs).reference };
     parcParSite.set(e.site_id, [...(parcParSite.get(e.site_id) ?? []), ligne]);
   }
   const periodeStockee = new Map((periodes ?? []).map((p) => [`${p.site_id}|${p.visite_total}|${p.visite_numero}`, p]));
@@ -106,18 +117,20 @@ export async function chargerVisitesAPlanifier(
         let concernes = 0;
         let faits = 0;
         let heuresFaites = 0;
+        const groupes = new Set<string>();
         for (const e of parc) {
           if (!e.reference || e.freq !== frequence) continue;
           const h = calculerHeuresVisite(e.freq, numero, e.reference);
           const total = h ? (Number(h.heuresTech) || 0) + (Number(h.heuresAssistant) || 0) : 0;
           if (total <= 0) continue;
           concernes += 1;
+          if (e.groupe) groupes.add(e.groupe);
           if (faitesParEq.get(e.id)?.has(numero)) {
             faits += 1;
             heuresFaites += total;
           } else heures += total;
         }
-        return { numero, total: frequence, heures, concernes, faits, heuresFaites };
+        return { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes: [...groupes].sort((a, b) => a.localeCompare(b, "fr")) };
       }),
     );
     const heuresParSerie = new Map(visitesSite.map((v) => [cleSerie(v), v.heures]));
@@ -129,11 +142,12 @@ export async function chargerVisitesAPlanifier(
       portees.forEach((p, i) => programmees.set(cleSerie(p), (programmees.get(cleSerie(p)) ?? 0) + parts[i]));
     }
 
-    for (const { numero, total: frequence, heures, concernes, faits, heuresFaites } of visitesSite) {
+    for (const { numero, total: frequence, heures, concernes, faits, heuresFaites, groupes } of visitesSite) {
       const terminee = concernes > 0 && faits >= concernes;
       if (!toutes && terminee) continue;
 
-      const periode = periodeVisite(periodeStockee.get(`${s.id}|${frequence}|${numero}`), moisContrat, frequence, numero);
+      const stockee = periodeStockee.get(`${s.id}|${frequence}|${numero}`);
+      const periode = periodeVisite(stockee, moisContrat, frequence, numero);
       if (!periode) continue;
       if (s.denonciation_fin) {
         const anneeFin = Number(s.denonciation_fin.slice(0, 4));
@@ -162,6 +176,8 @@ export async function chargerVisitesAPlanifier(
         annee,
         moisDebut: periode.debut,
         moisFin: periode.fin,
+        semaine: stockee?.semaine ?? null,
+        groupes,
         origine: periode.origine,
         heures: Math.round(heures * 100) / 100,
         heuresProgrammees,

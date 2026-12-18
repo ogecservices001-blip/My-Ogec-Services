@@ -2,18 +2,21 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { FilAjouter } from "@/components/fil-extra-context";
+import { Onglets } from "../../previsionnel/onglets";
 import { InterventionsVue } from "../../interventions-vue";
+import { PrevisionnelVue, anneePrevisionnel } from "../../previsionnel/previsionnel-vue";
 
 export default async function InterventionsSitePage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ annee?: string }>;
+  searchParams: Promise<{ annee?: string; vue?: string; an?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { annee } = await searchParams;
+  const { annee, vue, an } = await searchParams;
+  const base = `/repertoire/clients/${id}/interventions`;
   const supabase = await createClient();
   const { data: site } = await supabase.from("sites_view").select("id, nom, site, hors_contrat").eq("id", id).single();
   if (!site) notFound();
@@ -31,7 +34,12 @@ export default async function InterventionsSitePage({
         <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">Interventions</h1>
         <p className="text-sm text-slate-500">{[site.nom, site.site].filter(Boolean).join(" — ")}</p>
       </div>
-      <InterventionsVue sites={[{ id: site.id, libelle: site.site }]} annee={annee} base={`/repertoire/clients/${id}/interventions`} />
+      <Onglets base={base} vue={vue} />
+      {vue === "previsionnel" ? (
+        <PrevisionnelVue cible={{ siteId: id }} annee={anneePrevisionnel(an)} lienAnnee={(a) => `${base}?vue=previsionnel&an=${a}`} />
+      ) : (
+        <InterventionsVue sites={[{ id: site.id, libelle: site.site }]} annee={annee} base={base} />
+      )}
     </div>
   );
 }

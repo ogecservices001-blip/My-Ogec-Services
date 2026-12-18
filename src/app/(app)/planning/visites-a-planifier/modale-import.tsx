@@ -31,7 +31,7 @@ export function ModaleImportPeriodes({ annee, onClose }: { annee: number; onClos
     start(async () => {
       const r = await appliquerImportPeriodes(
         annee,
-        apercu.changements.map(({ siteId, numero, total, moisDebut, moisFin }) => ({ siteId, numero, total, moisDebut, moisFin })),
+        apercu.changements.map(({ siteId, numero, total, moisDebut, moisFin, semaine }) => ({ siteId, numero, total, moisDebut, moisFin, semaine })),
       );
       if (!r.ok) return setErreur(r.erreur);
       onClose();

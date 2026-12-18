@@ -18,7 +18,8 @@ const STYLE_ETAT: Record<EtatVisite, string> = {
   commencee: "bg-teal-100 text-teal-700",
 };
 const h = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} h`;
-const periode = (l: LigneVisiteAPlanifier) => (l.moisDebut === l.moisFin ? MOIS[l.moisDebut - 1] : `${MOIS[l.moisDebut - 1]} → ${MOIS[l.moisFin - 1]}`);
+const periode = (l: LigneVisiteAPlanifier) =>
+  `${l.moisDebut === l.moisFin ? MOIS[l.moisDebut - 1] : `${MOIS[l.moisDebut - 1]} → ${MOIS[l.moisFin - 1]}`}${l.semaine ? ` · S${String(l.semaine).padStart(2, "0")}` : ""}`;
 
 function lundiPour(l: LigneVisiteAPlanifier, aujourdhui: string): string {
   const debut = `${l.annee}-${String(l.moisDebut).padStart(2, "0")}-01`;
@@ -31,6 +32,7 @@ function ModifierPeriode({ l, onFini }: { l: LigneVisiteAPlanifier; onFini: () =
   const router = useRouter();
   const [debut, setDebut] = useState(l.moisDebut);
   const [fin, setFin] = useState(l.moisFin);
+  const [semaine, setSemaine] = useState<number | null>(l.semaine);
   const [pending, start] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const choix = (v: number, set: (n: number) => void) => (
@@ -45,11 +47,24 @@ function ModifierPeriode({ l, onFini }: { l: LigneVisiteAPlanifier; onFini: () =
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {choix(debut, setDebut)} → {choix(fin, setFin)}
+      <select
+        value={semaine ?? ""}
+        onChange={(e) => setSemaine(e.target.value ? Number(e.target.value) : null)}
+        title="Semaine prévue"
+        className="rounded-lg border border-slate-200 px-1.5 py-1 text-xs"
+      >
+        <option value="">Sem. —</option>
+        {Array.from({ length: 53 }, (_, i) => i + 1).map((n) => (
+          <option key={n} value={n}>
+            S{String(n).padStart(2, "0")}
+          </option>
+        ))}
+      </select>
       <button
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const r = await enregistrerPeriodeVisite(l.siteId, l.annee, l.numero, l.total, debut, fin);
+            const r = await enregistrerPeriodeVisite(l.siteId, l.annee, l.numero, l.total, debut, fin, semaine);
             if (!r.ok) return setErreur(r.erreur);
             onFini();
             router.refresh();
@@ -204,7 +219,7 @@ export function TableauVisites({ lignes, annee, aujourdhui }: { lignes: LigneVis
       <RecapHeures lignes={filtrees} annee={annee} />
       <Tableur
         colonnes={[
-          { titre: "Période", largeur: "130px" },
+          { titre: "Période / semaine", largeur: "170px" },
           { titre: "État", largeur: "150px" },
           { titre: "Client" },
           { titre: "Site", retourLigne: true },

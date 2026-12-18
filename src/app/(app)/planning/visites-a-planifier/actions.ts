@@ -13,14 +13,16 @@ export async function enregistrerPeriodeVisite(
   total: number,
   moisDebut: number,
   moisFin: number,
+  semaine: number | null = null,
 ): Promise<ActionResult> {
   await requireAdmin();
+  if (semaine !== null && (!Number.isInteger(semaine) || semaine < 1 || semaine > 53)) return { ok: false, erreur: "Semaine invalide (1 à 53)." };
   if (!Number.isInteger(total) || total < 1 || total > 12 || numero < 1 || numero > total) return { ok: false, erreur: "Visite invalide." };
   if (![moisDebut, moisFin].every((m) => Number.isInteger(m) && m >= 1 && m <= 12)) return { ok: false, erreur: "Mois invalide." };
   if (moisFin < moisDebut) return { ok: false, erreur: "Le mois de fin est avant le mois de début." };
   const supabase = await createClient();
   const { error } = await supabase.from("periodes_visites").upsert(
-    { site_id: siteId, annee, visite_numero: numero, visite_total: total, mois_debut: moisDebut, mois_fin: moisFin, origine: "manuel", updated_at: new Date().toISOString() },
+    { site_id: siteId, annee, visite_numero: numero, visite_total: total, mois_debut: moisDebut, mois_fin: moisFin, semaine, origine: "manuel", updated_at: new Date().toISOString() },
     { onConflict: "site_id,annee,visite_total,visite_numero" },
   );
   if (error) return { ok: false, erreur: error.message };
@@ -40,12 +42,15 @@ export async function appliquerImportPeriodes(annee: number, periodes: PeriodeIm
   await requireAdmin();
   const mois = (m: number) => Number.isInteger(m) && m >= 1 && m <= 12;
   if (!Number.isInteger(annee) || periodes.length === 0) return { ok: false, erreur: "Rien à enregistrer." };
+  if (periodes.some((p) => p.semaine !== undefined && p.semaine !== null && (!Number.isInteger(p.semaine) || p.semaine < 1 || p.semaine > 53)))
+    return { ok: false, erreur: "Semaine invalide : rien n'a été enregistré." };
   if (periodes.some((p) => !mois(p.moisDebut) || !mois(p.moisFin) || p.moisFin < p.moisDebut || !mois(p.total) || !mois(p.numero) || p.numero > p.total))
     return { ok: false, erreur: "Période invalide : rien n'a été enregistré." };
   const supabase = await createClient();
   const { error } = await supabase.from("periodes_visites").upsert(
     periodes.map((p) => ({
       site_id: p.siteId, annee, visite_numero: p.numero, visite_total: p.total, mois_debut: p.moisDebut, mois_fin: p.moisFin,
+      ...(p.semaine !== undefined ? { semaine: p.semaine } : {}),
       origine: "manuel", updated_at: new Date().toISOString(),
     })),
     { onConflict: "site_id,annee,visite_total,visite_numero" },

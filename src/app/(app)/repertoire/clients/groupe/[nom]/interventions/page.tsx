@@ -2,18 +2,20 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { InterventionsVue } from "../../../interventions-vue";
+import { Onglets } from "../../../previsionnel/onglets";
+import { PrevisionnelVue, anneePrevisionnel } from "../../../previsionnel/previsionnel-vue";
 
 export default async function InterventionsGroupePage({
   params,
   searchParams,
 }: {
   params: Promise<{ nom: string }>;
-  searchParams: Promise<{ horsContrat?: string; annee?: string }>;
+  searchParams: Promise<{ horsContrat?: string; annee?: string; vue?: string; an?: string }>;
 }) {
   await requireAdmin();
   const { nom } = await params;
   const nomDecode = decodeURIComponent(nom);
-  const { horsContrat: horsContratParam, annee } = await searchParams;
+  const { horsContrat: horsContratParam, annee, vue, an } = await searchParams;
   const horsContrat = horsContratParam === "1";
   const supabase = await createClient();
   const { data: sites } = await supabase
@@ -38,11 +40,20 @@ export default async function InterventionsGroupePage({
           {nomDecode} — {liste.length} site{liste.length > 1 ? "s" : ""}
         </p>
       </div>
-      <InterventionsVue
-        sites={liste}
-        annee={annee}
-        base={`/repertoire/clients/groupe/${encodeURIComponent(nomDecode)}/interventions?horsContrat=${horsContrat ? 1 : 0}`}
-      />
+      <Onglets base={`/repertoire/clients/groupe/${encodeURIComponent(nomDecode)}/interventions?horsContrat=${horsContrat ? 1 : 0}`} vue={vue} />
+      {vue === "previsionnel" ? (
+        <PrevisionnelVue
+          cible={{ groupe: nomDecode }}
+          annee={anneePrevisionnel(an)}
+          lienAnnee={(a) => `/repertoire/clients/groupe/${encodeURIComponent(nomDecode)}/interventions?horsContrat=${horsContrat ? 1 : 0}&vue=previsionnel&an=${a}`}
+        />
+      ) : (
+        <InterventionsVue
+          sites={liste}
+          annee={annee}
+          base={`/repertoire/clients/groupe/${encodeURIComponent(nomDecode)}/interventions?horsContrat=${horsContrat ? 1 : 0}`}
+        />
+      )}
     </div>
   );
 }

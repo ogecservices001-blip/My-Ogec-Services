@@ -1867,6 +1867,7 @@ export type Database = {
           updated_at: string
           visite_numero: number
           visite_total: number
+          semaine: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1879,6 +1880,7 @@ export type Database = {
           updated_at?: string
           visite_numero: number
           visite_total: number
+          semaine?: number | null
         }
         Update: {
           annee?: number
@@ -1890,6 +1892,7 @@ export type Database = {
           updated_at?: string
           visite_numero?: number
           visite_total?: number
+          semaine?: number | null
         }
         Relationships: [
           {

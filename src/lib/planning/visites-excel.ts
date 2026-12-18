@@ -19,7 +19,7 @@ export function aujourdhuiReunion(): { jour: string; annee: number; mois: number
 }
 
 const LIBELLE_ETAT: Record<EtatVisite, string> = { retard: "En retard", ce_mois: "À placer maintenant", a_venir: "À venir", commencee: "Commencée" };
-const ENTETES = ["N° affaire", "Client", "Site", "Année", "Visite", "Visites par an", "Mois début", "Mois fin", "État", "Heures de la visite", "Heures déjà posées", "Reste à programmer", "Origine de la période"];
+const ENTETES = ["N° affaire", "Client", "Site", "Année", "Visite", "Visites par an", "Mois début", "Mois fin", "Semaine prévue", "État", "Heures de la visite", "Heures déjà posées", "Reste à programmer", "Origine de la période"];
 const ENTETES_APPAREILS = [
   "N° affaire", "Client", "Site", "Année", "Visite", "Visites par an", "Mois début", "Mois fin",
   "N° équipement", "Équipement", "Groupe", "Localisation", "Type 1", "Type 2", "Type 3", "Marque", "Référence U. int.", "Référence U. ext.",
@@ -39,10 +39,10 @@ export async function construireClasseurVisites(supabase: Client, annee: number,
   const workbook = new ExcelJS.Workbook();
   const visites = workbook.addWorksheet("Visites", { views: [{ state: "frozen", ySplit: 1 }] });
   visites.addRow(ENTETES).font = { bold: true };
-  for (const col of [7, 8]) visites.getRow(1).getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC6EFCE" } };
+  for (const col of [7, 8, 9]) visites.getRow(1).getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC6EFCE" } };
   for (const l of lignes) {
     visites.addRow([
-      l.nAffaire, l.client, l.site, l.annee, l.numero, l.total, MOIS[l.moisDebut - 1], MOIS[l.moisFin - 1], LIBELLE_ETAT[l.etat],
+      l.nAffaire, l.client, l.site, l.annee, l.numero, l.total, MOIS[l.moisDebut - 1], MOIS[l.moisFin - 1], l.semaine ?? "", LIBELLE_ETAT[l.etat],
       l.heures, l.heuresProgrammees, arrondi(Math.max(0, l.heures - l.heuresProgrammees)), LIBELLE_ORIGINE[l.origine],
     ]);
   }
@@ -111,7 +111,7 @@ export async function construireClasseurVisites(supabase: Client, annee: number,
   return workbook;
 }
 
-export type PeriodeImport = { siteId: string; numero: number; total: number; moisDebut: number; moisFin: number };
+export type PeriodeImport = { siteId: string; numero: number; total: number; moisDebut: number; moisFin: number; semaine?: number | null };
 export type ChangementPeriode = PeriodeImport & { libelle: string; avant: string; apres: string };
 export type ApercuPeriodes = { changements: ChangementPeriode[]; inchangees: number; refus: string[] };
 
@@ -143,7 +143,8 @@ export async function analyserClasseurVisites(supabase: Client, contenu: ArrayBu
 
   const auj = aujourdhuiReunion();
   const visites = await chargerVisitesAPlanifier(supabase, annee, auj.mois, auj.annee, true);
-  const mois = (d: number, f: number) => (d === f ? MOIS[d - 1] : `${MOIS[d - 1]} → ${MOIS[f - 1]}`);
+  const mois = (d: number, f: number, s: number | null) => `${d === f ? MOIS[d - 1] : `${MOIS[d - 1]} → ${MOIS[f - 1]}`}${s ? ` · S${s}` : ""}`;
+  const avecSemaine = colonnes.has(normaliser("Semaine prévue"));
 
   const changements: ChangementPeriode[] = [];
   const refus: string[] = [];
@@ -183,14 +184,20 @@ export async function analyserClasseurVisites(supabase: Client, contenu: ArrayBu
       refus.push(`${nom} : le mois de fin est avant le mois de début.`);
       continue;
     }
-    if (debut === v.moisDebut && fin === v.moisFin) {
+    const brutSemaine = avecSemaine ? lire("Semaine prévue").replace(/^s/i, "").trim() : "";
+    const semaine = avecSemaine ? (brutSemaine ? Number(brutSemaine) : null) : v.semaine;
+    if (semaine !== null && (!Number.isInteger(semaine) || semaine < 1 || semaine > 53)) {
+      refus.push(`${nom} : semaine « ${lire("Semaine prévue")} » non reconnue (1 à 53).`);
+      continue;
+    }
+    if (debut === v.moisDebut && fin === v.moisFin && semaine === v.semaine) {
       inchangees += 1;
       continue;
     }
     changements.push({
-      siteId: v.siteId, numero, total, moisDebut: debut, moisFin: fin,
+      siteId: v.siteId, numero, total, moisDebut: debut, moisFin: fin, semaine,
       libelle: `${v.client} — ${v.site}, visite ${numero} de ${total}`,
-      avant: mois(v.moisDebut, v.moisFin), apres: mois(debut, fin),
+      avant: mois(v.moisDebut, v.moisFin, v.semaine), apres: mois(debut, fin, semaine),
     });
   }
   return { changements, inchangees, refus };

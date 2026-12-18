@@ -3,7 +3,7 @@ import type { SiteInput } from "@/lib/validation/site";
 import type { ReferenceHoraire } from "@/lib/gmao/types";
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 
-const texte = (description: string) => z.string().default("").describe(description);
+const texte = (description: string) => z.string().describe(`${description} Chaîne vide si absent.`);
 
 export const EquipementLu = z.object({
   categorie: z
@@ -16,7 +16,7 @@ export const EquipementLu = z.object({
   puissance_kw: texte("Puissance frigorifique en kW avec un point décimal (ex. 1.7). Vide si absente."),
   debit_m3h: texte("Débit en m3/h pour un extracteur. Vide si absent."),
   localisation: texte("Localisation si écrite."),
-  quantite: z.number().int().default(1).describe("Nombre d'appareils identiques sur cette ligne."),
+  quantite: z.number().int().describe("Nombre d'appareils identiques sur cette ligne."),
   frequence_an: texte("Nombre de visites d'entretien par an pour cet appareil, si l'annexe des gammes le précise. Vide sinon."),
 });
 
@@ -27,7 +27,6 @@ export const GammeLue = z.object({
   categorie: z.enum(CATEGORIES).describe("Type d'appareil concerné par cette gamme, mêmes catégories que les équipements."),
   periodicites_cochees: z
     .array(z.enum(["J", "H", "M", "T", "S", "A"]))
-    .default([])
     .describe(
       "Colonnes de périodicité dans lesquelles au moins une opération de cette gamme est cochée d'un X. " +
         "Les colonnes sont en en-tête du tableau : J = journalière, H = hebdomadaire, M = mensuelle, T = trimestrielle, S = semestrielle, A = annuelle. " +
@@ -35,7 +34,7 @@ export const GammeLue = z.object({
     ),
 });
 
-export const ContratLu = z.object({
+export const ContratInfosLues = z.object({
   client: texte("Raison sociale du client."),
   site: texte("Nom du site ou de l'établissement couvert (ex. « Etude Saint Pierre »)."),
   adresse: texte("Adresse de l'installation (numéro et voie)."),
@@ -45,7 +44,7 @@ export const ContratLu = z.object({
   representant: texte("Représentant du client signataire (nom et qualité). Vide si la ligne est vide."),
   tel_client: texte("Téléphone du client écrit dans le contrat. Vide si la ligne est vide."),
   email_client: texte("Email du client écrit dans le contrat. Vide si la ligne est vide."),
-  numeros_contrat: z.array(z.string()).default([]).describe("Tous les numéros de contrat ou d'offre écrits dans le document, sans doublon, tels qu'écrits (ex. « 2026-018 », « 25-018 »)."),
+  numeros_contrat: z.array(z.string()).describe("Tous les numéros de contrat ou d'offre écrits dans le document, sans doublon, tels qu'écrits (ex. « 2026-018 », « 25-018 »)."),
   date_offre: texte("Date de l'offre ou du contrat au format AAAA-MM-JJ. Vide si absente."),
   date_prise_effet: texte("Date de prise d'effet au format AAAA-MM-JJ si elle est remplie. Vide si laissée en blanc."),
   date_fin: texte("Date de fin du contrat au format AAAA-MM-JJ si elle est écrite. Vide sinon."),
@@ -63,11 +62,16 @@ export const ContratLu = z.object({
   valeur_indice_s: texte("Valeur de l'indice salaires de référence S° / So, avec un point décimal."),
   date_indice_i: texte("Date (mois) de l'indice matériel/produits de référence I° / Io / CH° au format AAAA-MM-01. Vide si absente."),
   valeur_indice_i: texte("Valeur de l'indice matériel/produits de référence I° / Io / CH°, avec un point décimal."),
-  signe_client: z.boolean().default(false).describe("Vrai seulement si une signature du client est visible."),
-  remarques: z.array(z.string()).default([]).describe("Points à vérifier remarqués à la lecture : incohérences, cases laissées vides, montants ou dates contradictoires. Phrases courtes."),
-  equipements: z.array(EquipementLu).default([]).describe("Liste des appareils de l'annexe des installations (Annexe I)."),
-  gammes: z.array(GammeLue).default([]).describe("Une entrée par gamme technique de l'annexe des opérations d'entretien (Annexe II)."),
+  signe_client: z.boolean().describe("Vrai seulement si une signature du client est visible."),
+  remarques: z.array(z.string()).describe("Points à vérifier remarqués à la lecture : incohérences, cases laissées vides, montants ou dates contradictoires. Phrases courtes."),
 });
+
+export const AnnexesLues = z.object({
+  equipements: z.array(EquipementLu).describe("Liste des appareils de l'annexe des installations (Annexe I)."),
+  gammes: z.array(GammeLue).describe("Une entrée par gamme technique de l'annexe des opérations d'entretien (Annexe II)."),
+});
+
+export const ContratLu = ContratInfosLues.extend(AnnexesLues.shape);
 
 export type ContratLuResultat = z.infer<typeof ContratLu>;
 type EquipementLuResultat = z.infer<typeof EquipementLu>;

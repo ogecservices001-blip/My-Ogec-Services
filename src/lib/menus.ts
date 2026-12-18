@@ -178,6 +178,7 @@ export function construireModules(isAdmin: boolean): Module[] {
               { nom: "À facturer", href: "/facturation" },
               { nom: "Facturés", href: "/facturation/factures" },
               { nom: "CA facturable", href: "/facturation/ca-facturable" },
+              { nom: "Prévisionnel contrats", href: "/facturation/previsionnel" },
             ],
           },
           {

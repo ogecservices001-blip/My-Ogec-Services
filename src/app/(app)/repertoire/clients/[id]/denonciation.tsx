@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileX2, Loader2, X } from "lucide-react";
+import { FileX2, Loader2, ScanText, X } from "lucide-react";
 import { useChampManquant } from "@/components/champ-manquant";
 import { formaterDate } from "@/lib/format";
 import { MOTIFS_DENONCIATION, PARTIES_DENONCIATION } from "@/lib/repertoire/denonciation";
-import { annulerDenonciation, enregistrerDenonciation } from "../denonciation-actions";
+import { annulerDenonciation, enregistrerDenonciation, lireCourrierDenonciation } from "../denonciation-actions";
 
 const CHAMP = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100";
 const ETIQUETTE = "mb-1 block text-xs font-medium text-slate-600";
@@ -24,6 +24,31 @@ export function BoutonDenonciation({ siteId, echeanceProposee, courriers }: { si
   const [motif, setMotif] = useState("");
   const [observation, setObservation] = useState("");
   const [courrierId, setCourrierId] = useState(courriers[0]?.id ?? "");
+  const [lecture, demarrerLecture] = useTransition();
+  const [messageLecture, setMessageLecture] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  function lireLeCourrier() {
+    if (!courrierId) return;
+    setMessageLecture(null);
+    demarrerLecture(async () => {
+      const r = await lireCourrierDenonciation(siteId, courrierId);
+      if (!r.ok) {
+        setMessageLecture({ ok: false, texte: r.erreur });
+        return;
+      }
+      const lu = r.lu;
+      if (lu.par) setPar(lu.par);
+      if (lu.dateCourrier) setDateCourrier(lu.dateCourrier);
+      if (lu.fin) setFin(lu.fin);
+      if (lu.motif) setMotif(lu.motif);
+      if (lu.observation) setObservation(lu.observation);
+      const manque = [!lu.dateCourrier && "date du courrier", !lu.fin && "date de fin", !lu.motif && "motif"].filter(Boolean).join(", ");
+      setMessageLecture({
+        ok: true,
+        texte: manque ? `Courrier lu. Non trouvé dans le courrier : ${manque}. Vérifie avant d'enregistrer.` : "Courrier lu. Vérifie avant d'enregistrer.",
+      });
+    });
+  }
 
   function valider() {
     if (!dateCourrier) return signaler("Renseigne « Date du courrier »", "denon-date");
@@ -114,10 +139,26 @@ export function BoutonDenonciation({ siteId, echeanceProposee, courriers }: { si
                     ))}
                   </select>
                 )}
+                {courrierId && (
+                  <button
+                    type="button"
+                    onClick={lireLeCourrier}
+                    disabled={lecture}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-green-dark disabled:opacity-60"
+                  >
+                    {lecture ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ScanText className="h-3.5 w-3.5" />}
+                    {lecture ? "Lecture du courrier…" : "Lire le courrier"}
+                  </button>
+                )}
+                {messageLecture && (
+                  <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${messageLecture.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
+                    {messageLecture.texte}
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="denon-obs" className={ETIQUETTE}>Observation (facultatif)</label>
-                <textarea id="denon-obs" rows={2} value={observation} onChange={(e) => setObservation(e.target.value)} className={CHAMP} />
+                <textarea id="denon-obs" rows={4} value={observation} onChange={(e) => setObservation(e.target.value)} className={CHAMP} />
               </div>
             </div>
             <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">

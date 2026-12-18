@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/action-result";
 import { MOTIFS_DENONCIATION, PARTIES_DENONCIATION, type SaisieDenonciation } from "@/lib/repertoire/denonciation";
+import { lireDenonciationDepuisFichier, type DenonciationLueResultat } from "@/lib/repertoire/courrier-ocr";
 
 const dateValide = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 
@@ -14,6 +15,24 @@ function rafraichir(siteId: string) {
   revalidatePath("/repertoire/echeances-contrats");
   revalidatePath("/planning/visites-a-planifier");
   revalidatePath("/");
+}
+
+export async function lireCourrierDenonciation(
+  siteId: string,
+  courrierId: string,
+): Promise<{ ok: true; lu: DenonciationLueResultat } | { ok: false; erreur: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("courriers").select("fichier_path").eq("id", courrierId).eq("site_id", siteId).maybeSingle();
+  if (!c?.fichier_path) return { ok: false, erreur: "Courrier introuvable pour ce site." };
+  const { data, error } = await supabase.storage.from("courriers").download(c.fichier_path);
+  if (error || !data) return { ok: false, erreur: "Fichier du courrier introuvable." };
+  try {
+    const lu = await lireDenonciationDepuisFichier({ bytes: Buffer.from(await data.arrayBuffer()), mimeType: data.type || "application/pdf" });
+    return { ok: true, lu };
+  } catch (e) {
+    return { ok: false, erreur: e instanceof Error ? e.message : "Échec de la lecture automatique." };
+  }
 }
 
 export async function enregistrerDenonciation(siteId: string, s: SaisieDenonciation): Promise<ActionResult> {

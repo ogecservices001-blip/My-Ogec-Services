@@ -25,7 +25,7 @@ export async function lireContratDepuisFichier(fichier: { bytes: Buffer; mimeTyp
             type: "text",
             text:
               "Voici un contrat de maintenance de génie climatique établi par la société OGEC Services (OMNIUM Génie Climatique Services), le prestataire. " +
-              "Le client est l'autre partie, jamais OGEC Services. Extrais les informations demandées et la liste des appareils de l'annexe. " +
+              "Le client est l'autre partie, jamais OGEC Services. Extrais les informations demandées, la liste des appareils de l'annexe I et, pour chaque gamme technique de l'annexe II, les colonnes de périodicité (M, T, S, A…) où des opérations sont cochées. " +
               "Laisse vide ce qui est absent ou laissé en blanc — n'invente rien.",
           },
         ],

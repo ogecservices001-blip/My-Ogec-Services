@@ -9,11 +9,11 @@ export default async function NouveauSitePage({ searchParams }: { searchParams: 
   await requireAdminOuAccueil();
   const { horsContrat } = await searchParams;
   const supabase = await createClient();
-  const { data: sites } = await supabase.from("sites").select("nom, n_affaire");
+  const [{ data: sites }, { data: references }] = await Promise.all([supabase.from("sites").select("nom, n_affaire"), supabase.from("references_horaires").select("*")]);
 
   return (
     <ModalEcran titre="Nouveau site" hrefFermer="/repertoire/clients" large>
-      <SiteForm creation={{ horsContrat: horsContrat === "1", sites: sites ?? [] }} />
+      <SiteForm creation={{ horsContrat: horsContrat === "1", sites: sites ?? [], references: references ?? [] }} />
     </ModalEcran>
   );
 }

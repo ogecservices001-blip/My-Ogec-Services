@@ -1,7 +1,7 @@
 "use client";
 
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
-import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CHAMPS_CONTRAT, groupesChampsSite, type SiteInput } from "@/lib/validation/site";
 import { creerSite, modifierSite } from "./actions";
@@ -11,12 +11,13 @@ import type { ContactExtraitResultat } from "@/lib/repertoire/contact-ocr";
 import { EMPLACEMENTS_CONTACT, colonneQualiteContact, contactDeLEmplacement, libelleEmplacement, telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import { estHorsContrat, proposerNumeroAffaire, type SiteNumerote } from "@/lib/repertoire/numero-affaire";
 import type { ActionResult } from "@/lib/action-result";
-import { champsDepuisContrat, equipementsDepuisContrat, pointsAVerifier, type ContratLuResultat, type EquipementContrat, type PointAVerifier } from "@/lib/repertoire/contrat-lu";
-import { BoutonLireContrat, RapportContrat, TableauEquipementsContrat } from "./contrat-lecture";
+import { champsDepuisContrat, equipementsDepuisContrat, heuresContrat, pointsAVerifier, type ContratLuResultat, type EquipementContrat, type PointAVerifier } from "@/lib/repertoire/contrat-lu";
+import { BoutonLireContrat, HeuresCalculees, RapportContrat, TableauEquipementsContrat } from "./contrat-lecture";
+import type { ReferenceHoraire } from "@/lib/gmao/types";
 
 /// `creation` : nouveau site — choix Sous contrat / Hors contrat, N° Affaire
 /// proposé et lecture des contacts depuis une capture.
-export function SiteForm({ site, creation }: { site?: Site; creation?: { horsContrat: boolean; sites: SiteNumerote[] } }) {
+export function SiteForm({ site, creation }: { site?: Site; creation?: { horsContrat: boolean; sites: SiteNumerote[]; references?: ReferenceHoraire[] } }) {
   const router = useRouter();
   const action = site ? modifierSite.bind(null, site.id) : creerSite;
   const [state, formAction, pending] = useActionState(action, null);
@@ -70,6 +71,7 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
 
   const [pointsContrat, setPointsContrat] = useState<PointAVerifier[] | null>(null);
   const [equipementsContrat, setEquipementsContrat] = useState<EquipementContrat[]>([]);
+  const heures = useMemo(() => heuresContrat(equipementsContrat, creation?.references ?? []), [equipementsContrat, creation?.references]);
 
   function remplirDepuisContrat(lu: ContratLuResultat) {
     choisirContrat(false);
@@ -157,7 +159,7 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
       </div>
     )}
     {creation && pointsContrat && (
-      <RapportContrat points={pointsContrat} nbEquipements={equipementsContrat.length} allerA={allerAuChamp} fermer={() => setPointsContrat(null)} />
+      <RapportContrat points={pointsContrat} nbEquipements={equipementsContrat.length} heures={heures} allerA={allerAuChamp} fermer={() => setPointsContrat(null)} />
     )}
     <form ref={formRef} onSubmit={envoyer} onInvalidCapture={surChampInvalide}>
       {fenetre}
@@ -214,7 +216,12 @@ export function SiteForm({ site, creation }: { site?: Site; creation?: { horsCon
         </div>
       ))}
 
-      {creation && equipementsContrat.length > 0 && <TableauEquipementsContrat lignes={equipementsContrat} changer={setEquipementsContrat} />}
+      {creation && equipementsContrat.length > 0 && (
+        <div className="mb-5">
+          <TableauEquipementsContrat lignes={equipementsContrat} changer={setEquipementsContrat} />
+          <HeuresCalculees heures={heures} />
+        </div>
+      )}
 
       <div className="sticky bottom-4 mt-6 flex justify-end gap-3">
         <button

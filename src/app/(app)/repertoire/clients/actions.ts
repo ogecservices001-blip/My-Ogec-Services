@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { siteSchema } from "@/lib/validation/site";
 import { estHorsContrat } from "@/lib/repertoire/numero-affaire";
 import type { ActionResult } from "@/lib/action-result";
-import { TYPES_EQUIPEMENT_CONTRAT, type ContratLuResultat, type EquipementContrat } from "@/lib/repertoire/contrat-lu";
+import { TYPES_EQUIPEMENT_CONTRAT, champsEquipement, type ContratLuResultat, type EquipementContrat } from "@/lib/repertoire/contrat-lu";
 import { lireContratDepuisFichier } from "@/lib/repertoire/contrat-ocr";
 
 export async function lireContrat(formData: FormData): Promise<{ ok: true; lu: ContratLuResultat } | { ok: false; erreur: string }> {
@@ -37,19 +37,6 @@ function lireEquipementsContrat(formData: FormData): EquipementContrat[] | strin
   const sansNom = retenus.filter((e) => !String(e.nom ?? "").trim()).length;
   if (sansNom) return `${sansNom} équipement(s) sans nom dans le tableau.`;
   return retenus;
-}
-
-function champsEquipement(e: EquipementContrat): Record<string, string> {
-  const champs: Record<string, string> = {
-    marque: e.marque.trim(),
-    [e.type_equipement_id === "mod_uevrv" ? "referenceUExt" : "referenceUInt"]: e.reference.trim(),
-    puissance: /kW$/.test(e.famille3) ? e.famille3 : /kW$/.test(e.famille2) ? e.famille2 : "",
-    typeEquipement1: e.famille1.trim(),
-    typeEquipement2: e.famille2.trim(),
-    typeEquipement3: e.famille3.trim(),
-    freqEntretienAnnuelle: e.frequence.trim(),
-  };
-  return Object.fromEntries(Object.entries(champs).filter(([, v]) => v));
 }
 
 function lireFormulaire(formData: FormData): Record<string, string> {

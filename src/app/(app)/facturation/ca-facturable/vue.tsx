@@ -27,9 +27,21 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
         const mm = String(i + 1).padStart(2, "0");
         const duMois = lignes.filter((l) => l.mois === `${mm}-${annee}`);
         const devis = duMois.filter((l) => l.type === "devis");
-        const bis = duMois.filter((l) => l.type === "bi");
+        const bis = duMois.filter((l) => l.type === "bi" && !l.contrat);
+        const contrats = duMois.filter((l) => l.contrat);
         const somme = (ls: LigneCa[]) => ls.reduce((t, l) => t + l.montant, 0);
-        return { mm, nom, lignes: duMois, nbDevis: devis.length, montantDevis: somme(devis), nbBi: bis.length, montantBi: somme(bis), total: somme(duMois) };
+        return {
+          mm,
+          nom,
+          lignes: duMois,
+          nbDevis: devis.length,
+          montantDevis: somme(devis),
+          nbBi: bis.length,
+          montantBi: somme(bis),
+          nbContrat: contrats.length,
+          montantContrat: somme(contrats),
+          total: somme(duMois),
+        };
       }),
     [lignes, annee],
   );
@@ -43,7 +55,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">CA facturable</h1>
           <p className="text-sm text-slate-500">
-            Par mois de facturation : devis passés « Facturable » + BI hors devis classés « À facturer » (montants HT).
+            Par mois de facturation : devis passés « Facturable » + BI hors devis classés « À facturer » + visites d&apos;entretien sous contrat (montants HT).
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -69,6 +81,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
               <th className="border-b border-slate-200 px-4 py-2">Mois</th>
               <th className="border-b border-slate-200 px-4 py-2 text-right">Devis</th>
               <th className="border-b border-slate-200 px-4 py-2 text-right">BI hors devis</th>
+              <th className="border-b border-slate-200 px-4 py-2 text-right">Contrat</th>
               <th className="border-b border-slate-200 px-4 py-2 text-right">Total HT</th>
             </tr>
           </thead>
@@ -86,6 +99,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
                   {m.nbDevis ? `${eur(m.montantDevis)} (${m.nbDevis})` : "—"}
                 </td>
                 <td className="px-4 py-2 text-right text-slate-600">{m.nbBi ? `${eur(m.montantBi)} (${m.nbBi})` : "—"}</td>
+                <td className="px-4 py-2 text-right text-slate-600">{m.nbContrat ? `${eur(m.montantContrat)} (${m.nbContrat})` : "—"}</td>
                 <td className="px-4 py-2 text-right font-bold text-slate-900">{m.total ? eur(m.total) : "—"}</td>
               </tr>
             ))}
@@ -95,6 +109,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
               <td className="px-4 py-2">Total {annee}</td>
               <td className="px-4 py-2 text-right">{eur(parMois.reduce((t, m) => t + m.montantDevis, 0))}</td>
               <td className="px-4 py-2 text-right">{eur(parMois.reduce((t, m) => t + m.montantBi, 0))}</td>
+              <td className="px-4 py-2 text-right">{eur(parMois.reduce((t, m) => t + m.montantContrat, 0))}</td>
               <td className="px-4 py-2 text-right">{eur(totalAnnee)}</td>
             </tr>
           </tfoot>
@@ -112,9 +127,9 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
               lignes={lignesDetail.map((l) => [
                 <span
                   key="type"
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : l.contrat ? "bg-teal-100 text-teal-700" : "bg-violet-100 text-violet-700"}`}
                 >
-                  {l.type === "devis" ? "Devis" : "BI"}
+                  {l.type === "devis" ? "Devis" : l.contrat ? "Contrat" : "BI"}
                 </span>,
                 <Link key="numero" href={l.href} className="font-semibold text-slate-800 hover:underline">
                   {l.numero}
@@ -123,7 +138,7 @@ export function VueCaFacturable({ lignes }: { lignes: LigneCa[] }) {
                 l.libelle ?? "",
                 eur(l.montant),
               ])}
-              valeurs={lignesDetail.map((l) => [l.type === "devis" ? "Devis" : "BI", l.numero, null, null, l.montant])}
+              valeurs={lignesDetail.map((l) => [l.type === "devis" ? "Devis" : l.contrat ? "Contrat" : "BI", l.numero, null, null, l.montant])}
               piedSelon={(affichees) => [
                 `Total (${affichees.length})`,
                 "",

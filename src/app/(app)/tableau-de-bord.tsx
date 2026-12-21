@@ -516,8 +516,9 @@ function TuileTransformation({ taux }: { taux: ReturnType<typeof transformation>
 }
 
 function TuileCaMois({ lignes, mois }: { lignes: Awaited<ReturnType<typeof chargerCaFacturable>>; mois: string }) {
-  const somme = (type: "devis" | "bi") => lignes.filter((l) => l.type === type).reduce((t, l) => t + l.montant, 0);
-  const total = somme("devis") + somme("bi");
+  const somme = (type: "devis" | "bi" | "contrat") =>
+    lignes.filter((l) => (type === "contrat" ? l.contrat : l.type === type && !l.contrat)).reduce((t, l) => t + l.montant, 0);
+  const total = somme("devis") + somme("bi") + somme("contrat");
   const eur0 = (v: number) => `${v.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €`;
   return (
     <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -539,6 +540,9 @@ function TuileCaMois({ lignes, mois }: { lignes: Awaited<ReturnType<typeof charg
         </p>
         <p className="text-slate-500">
           BI hors devis : <span className="font-semibold text-slate-800">{eur0(somme("bi"))}</span>
+        </p>
+        <p className="text-slate-500">
+          Contrat : <span className="font-semibold text-slate-800">{eur0(somme("contrat"))}</span>
         </p>
       </div>
       <Link href="/facturation/ca-facturable" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">

@@ -4,18 +4,6 @@ import { aujourdhuiReunion } from "@/lib/planning/visites-excel";
 
 type Client = Parameters<typeof chargerVisitesAPlanifier>[0];
 
-export type ModeEcheances = "effet" | "visites" | "calendrier";
-
-export const MODES_ECHEANCES: { valeur: ModeEcheances; libelle: string; detail: string }[] = [
-  { valeur: "effet", libelle: "Date de prise d'effet", detail: "1re échéance au mois de prise d'effet du contrat, puis tous les 12/F mois" },
-  { valeur: "visites", libelle: "Mois des visites", detail: "une échéance au mois de chaque passage d'entretien (date au planning, sinon mois prévu)" },
-  { valeur: "calendrier", libelle: "Calendrier fixe", detail: "2/an : janvier et juillet · 4/an : janvier, avril, juillet, octobre…" },
-];
-
-export function lireMode(v: string | undefined | null): ModeEcheances {
-  return v === "visites" || v === "calendrier" ? v : "effet";
-}
-
 export type LignePrevFacturation = {
   siteId: string;
   nAffaire: string;
@@ -31,7 +19,7 @@ export type LignePrevFacturation = {
 
 export type ContratACompleter = { siteId: string; nAffaire: string; client: string; site: string; manque: string };
 
-export type PrevFacturation = { annee: number; mode: ModeEcheances; lignes: LignePrevFacturation[]; aCompleter: ContratACompleter[] };
+export type PrevFacturation = { annee: number; lignes: LignePrevFacturation[]; aCompleter: ContratACompleter[] };
 
 const nombre = (v: unknown) => {
   const n = parseFloat(String(v ?? "").replace(/\s|€/g, "").replace(",", "."));
@@ -49,7 +37,7 @@ function moisEtAnnee(v: string | null | undefined): { annee: number; mois: numbe
 
 const calendrier = (f: number) => Array.from({ length: f }, (_, k) => 1 + Math.floor((k * 12) / f));
 
-export async function chargerPrevFacturation(supabase: Client, annee: number, mode: ModeEcheances): Promise<PrevFacturation> {
+export async function chargerPrevFacturation(supabase: Client, annee: number): Promise<PrevFacturation> {
   const { data: sites } = await supabase
     .from("sites_view")
     .select("id, n_affaire, nom, site, montant_contrat_av, freq_factu_annuelle, date_prise_effet_contrat, denonciation_fin")
@@ -57,7 +45,7 @@ export async function chargerPrevFacturation(supabase: Client, annee: number, mo
     .order("nom");
 
   const moisVisites = new Map<string, number[]>();
-  if (mode === "visites") {
+  {
     const auj = aujourdhuiReunion();
     const [visites, { data: creneaux }] = await Promise.all([
       chargerVisitesAPlanifier(supabase, annee, auj.mois, auj.annee, true),
@@ -88,7 +76,9 @@ export async function chargerPrevFacturation(supabase: Client, annee: number, mo
     const base = { siteId: s.id, nAffaire: s.n_affaire ?? "", client: s.nom ?? "", site: s.site ?? "" };
     const montant = nombre(s.montant_contrat_av);
     const frequence = Math.round(nombre(s.freq_factu_annuelle));
-    const manques = [!(montant > 0) && "montant du contrat", !(frequence >= 1 && frequence <= 12) && "fréquence de facturation"].filter(Boolean);
+    const mv = moisVisites.get(s.id) ?? [];
+    const frequenceOk = frequence >= 1 && frequence <= 12;
+    const manques = [!(montant > 0) && "montant du contrat", !frequenceOk && mv.length === 0 && "fréquence de facturation"].filter(Boolean);
     if (manques.length) {
       aCompleter.push({ ...base, manque: manques.join(" et ") });
       continue;
@@ -101,19 +91,12 @@ export async function chargerPrevFacturation(supabase: Client, annee: number, mo
 
     let remarque = "";
     let moisEcheances: number[];
-    if (mode === "visites") {
-      const mv = moisVisites.get(s.id);
-      if (mv && mv.length) moisEcheances = mv;
-      else {
-        moisEcheances = calendrier(frequence);
-        remarque = "Aucune visite trouvée : calendrier fixe";
-      }
-    } else if (mode === "effet" && effet) {
-      const pas = 12 / frequence;
-      moisEcheances = Array.from({ length: frequence }, (_, k) => ((Math.round(effet.mois - 1 + k * pas) % 12) + 12) % 12 + 1);
+    if (mv.length) {
+      moisEcheances = mv;
+      if (frequenceOk && frequence !== mv.length) remarque = `${mv.length} visite${mv.length > 1 ? "s" : ""}, facturé ${frequence} fois/an`;
     } else {
       moisEcheances = calendrier(frequence);
-      if (mode === "effet") remarque = "Date de prise d'effet manquante : calendrier fixe";
+      remarque = "Aucune visite trouvée : échéances réparties sur l'année";
     }
 
     const parEcheance = Math.round((montant / moisEcheances.length) * 100) / 100;
@@ -137,5 +120,5 @@ export async function chargerPrevFacturation(supabase: Client, annee: number, mo
   }
   lignes.sort((a, b) => a.client.localeCompare(b.client, "fr") || a.nAffaire.localeCompare(b.nAffaire, "fr", { numeric: true }));
   aCompleter.sort((a, b) => a.client.localeCompare(b.client, "fr"));
-  return { annee, mode, lignes, aCompleter };
+  return { annee, lignes, aCompleter };
 }

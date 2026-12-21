@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { finaliserFeuille, nomFichierAvecDate } from "@/lib/excel-export";
-import { chargerPrevFacturation, lireMode, MODES_ECHEANCES } from "@/lib/facturation/previsionnel-contrats";
+import { chargerPrevFacturation } from "@/lib/facturation/previsionnel-contrats";
 
 const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const annee = Number(params.get("annee"));
   if (!Number.isInteger(annee) || annee < 2020 || annee > 2100) return NextResponse.json({ erreur: "Année invalide." }, { status: 400 });
-  const p = await chargerPrevFacturation(await createClient(), annee, lireMode(params.get("mode")));
+  const p = await chargerPrevFacturation(await createClient(), annee);
   const wb = new ExcelJS.Workbook();
   const f = wb.addWorksheet("Prévisionnel", { views: [{ state: "frozen", ySplit: 1 }] });
   f.addRow(["N° affaire", "Client", "Site", "Montant annuel", "Échéances", ...MOIS, "Total", "Remarque"]).font = { bold: true };
@@ -25,11 +25,10 @@ export async function GET(request: NextRequest) {
   a.addRow(["N° affaire", "Client", "Site", "Manque"]).font = { bold: true };
   for (const c of p.aCompleter) a.addRow([c.nAffaire, c.client, c.site, c.manque]);
   finaliserFeuille(a);
-  const mode = MODES_ECHEANCES.find((m) => m.valeur === p.mode)!.libelle.normalize("NFD").replace(/[^\w]+/g, "_");
   return new NextResponse(await wb.xlsx.writeBuffer(), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${nomFichierAvecDate(`Previsionnel_facturation_${annee}_${mode}.xlsx`)}"`,
+      "Content-Disposition": `attachment; filename="${nomFichierAvecDate(`Previsionnel_facturation_${annee}.xlsx`)}"`,
     },
   });
 }

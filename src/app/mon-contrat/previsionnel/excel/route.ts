@@ -24,7 +24,11 @@ export async function GET(request: NextRequest) {
   ];
   f.getRow(1).font = { bold: true };
   for (const l of lignes) {
-    const dates = l.confirme ? l.datesIso.map((d) => formaterDate(d)).join(" · ") : `À confirmer (${l.periode})`;
+    const dates = l.confirme
+      ? l.datesIso.map((d) => formaterDate(d)).join(" · ")
+      : l.semaines
+        ? `Semaine ${l.semaines.replace(/^S0?/, "")} (${l.periode}) — date à confirmer`
+        : `À confirmer (${l.periode})`;
     f.addRow([l.region, l.site, dates]);
   }
   f.autoFilter = { from: "A1", to: "C1" };

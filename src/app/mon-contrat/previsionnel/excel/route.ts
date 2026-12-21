@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
   f.columns = [
     { header: "Zone", width: 14 },
     { header: "Site", width: 40 },
+    { header: "Visite", width: 14 },
     { header: "Date", width: 36 },
   ];
   f.getRow(1).font = { bold: true };
@@ -29,9 +30,9 @@ export async function GET(request: NextRequest) {
       : l.semaines
         ? `Semaine ${l.semaines.replace(/^S0?/, "")} (${l.periode}) — date à confirmer`
         : `À confirmer (${l.periode})`;
-    f.addRow([l.region, l.site, dates]);
+    f.addRow([l.region, l.site, l.visites, dates]);
   }
-  f.autoFilter = { from: "A1", to: "C1" };
+  f.autoFilter = { from: "A1", to: "D1" };
 
   return new NextResponse(await wb.xlsx.writeBuffer(), {
     headers: {

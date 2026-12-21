@@ -183,9 +183,9 @@ export function AuditHeuresTableau({ lignes, annee }: { lignes: LigneAuditHeures
       {filtrees.length === 0 ? (
         <p className="py-10 text-center text-sm text-slate-500">Aucun résultat</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+        <div className="md:max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl bg-white shadow-sm">
           <table className="w-full min-w-[920px] border-collapse text-sm">
-            <thead>
+            <thead className="sticky top-0 z-20 bg-white">
               <tr>
                 <th rowSpan={2} className="sticky left-0 border-b border-slate-200 bg-white px-2 py-2 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
                   <BoutonTri libelle="N°" col={0} tri={tri} onTri={onTri} />

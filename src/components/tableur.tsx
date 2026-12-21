@@ -254,9 +254,9 @@ export function Tableur({
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm md:block">
+      <div className="hidden md:max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl bg-white shadow-sm md:block">
         <table className="w-full table-auto border-collapse text-sm" style={{ minWidth: largeurMin }}>
-          <thead>
+          <thead className="sticky top-0 z-20 bg-white">
             <tr>
               {ordre.map((c, position) => {
                 const col = colonnes[c];

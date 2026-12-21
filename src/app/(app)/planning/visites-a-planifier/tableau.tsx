@@ -141,9 +141,9 @@ function RecapHeures({ lignes, annee, capacite, filtre }: { lignes: LigneVisiteA
           )}
       </div>
       {ouvert && (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 md:max-h-[calc(100vh-9rem)] overflow-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead>
+            <thead className="sticky top-0 z-20 bg-white">
               <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                 <th className="py-1.5 pr-2">Mois</th>
                 {avecCapacite && <th className="py-1.5 pr-2 text-right">Capacité</th>}

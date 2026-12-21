@@ -239,9 +239,9 @@ export function EtatVue({ etat }: { etat: EtatPreparatoire }) {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      <div className="md:max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-500">
+          <thead className="sticky top-0 z-20 bg-slate-50 text-xs text-slate-500">
             <tr>
               <th className="px-2 py-2 text-left">Nom et Prénom</th>
               <th className="px-2 py-2 text-right">Heures travaillées</th>

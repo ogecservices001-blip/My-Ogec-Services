@@ -154,6 +154,16 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       alerte: true,
     }));
 
+  const enCours: Ligne[] = ouverts
+    .filter((d) => d.intervenant_id && !(d.date_intervention_prevue && d.date_intervention_prevue < jour))
+    .sort((a, b) => (a.date_intervention_prevue ?? "9999").localeCompare(b.date_intervention_prevue ?? "9999"))
+    .map((d) => ({
+      id: d.id,
+      href: `/depannages/${d.id}`,
+      titre: `N°${d.numero} — ${clientSite(d.client_nom, d.client_site)}`,
+      detail: `${d.date_intervention_prevue ? `Prévu le ${formaterJourCourt(d.date_intervention_prevue)}` : "Sans date"} · ${nomProfil.get(d.intervenant_id as string) ?? "?"}`,
+    }));
+
   // ---------- Devis ----------
   const devisRealises = new Set(
     (bonsDevis ?? []).filter((b) => b.devis_id && STATUTS_BI_REALISE.has(b.statut)).map((b) => b.devis_id as string),
@@ -318,7 +328,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {lignesIncidents.length > 0 && (
           <Tuile icone={TriangleAlert} couleur="red" titre="Erreurs à traiter" lignes={lignesIncidents} lienTout="/erreurs" vide="" />
         )}
@@ -339,6 +349,15 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           lignes={nonFaits}
           lienTout="/depannages"
           vide="Aucun dépannage en retard."
+        />
+        <Tuile
+          icone={Wrench}
+          couleur="green"
+          titre="Dépannages en cours"
+          sousTitre="Affectés, à faire"
+          lignes={enCours}
+          lienTout="/depannages"
+          vide="Aucun dépannage en cours."
         />
         <Tuile
           icone={CalendarClock}
@@ -443,19 +462,37 @@ function Tuile({
     <section className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${n ? "border-slate-200/80" : "border-slate-100 opacity-75"}`}>
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Icone className={`h-4 w-4 shrink-0 ${c.icone}`} strokeWidth={2.25} />
-            {titre}
-          </p>
+          {lienTout ? (
+            <Link href={lienTout} className="flex items-center gap-2 text-sm font-bold text-slate-900 hover:underline">
+              <Icone className={`h-4 w-4 shrink-0 ${c.icone}`} strokeWidth={2.25} />
+              {titre}
+            </Link>
+          ) : (
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Icone className={`h-4 w-4 shrink-0 ${c.icone}`} strokeWidth={2.25} />
+              {titre}
+            </p>
+          )}
           {sousTitre && <p className="mt-0.5 text-xs text-slate-500">{sousTitre}</p>}
         </div>
-        <span
-          className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl px-2 text-lg font-bold ${
-            n ? `${c.pastille} text-white` : "bg-slate-100 text-slate-400"
-          }`}
-        >
-          {n}
-        </span>
+        {lienTout ? (
+          <Link
+            href={lienTout}
+            className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl px-2 text-lg font-bold ${
+              n ? `${c.pastille} text-white` : "bg-slate-100 text-slate-400"
+            }`}
+          >
+            {n}
+          </Link>
+        ) : (
+          <span
+            className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl px-2 text-lg font-bold ${
+              n ? `${c.pastille} text-white` : "bg-slate-100 text-slate-400"
+            }`}
+          >
+            {n}
+          </span>
+        )}
       </div>
 
       {n === 0 ? (

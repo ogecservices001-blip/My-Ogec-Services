@@ -81,6 +81,7 @@ const COLONNES_TRAITEES: ColonneTableur[] = [
   { titre: "Créé le" },
   { titre: "Traité le" },
   { titre: "Technicien" },
+  { titre: "BI" },
   { titre: "Délai", droite: true },
 ];
 
@@ -94,6 +95,7 @@ export function DepannagesListe({
   brouillonBiParDepannageId = {},
   moiId,
   localisations = {},
+  numeroBi = {},
 }: {
   demandes: Tables<"demandes_depannage">[];
   techniciensParId: TechniciensParId;
@@ -105,6 +107,7 @@ export function DepannagesListe({
   /// Technicien connecté : peut reprendre un dépannage d'un collègue.
   moiId?: string;
   localisations?: Record<string, string>;
+  numeroBi?: Record<string, string>;
 }) {
   const localisationParId = new Map(Object.entries(localisations));
   const lieuDe = (d: Tables<"demandes_depannage">, separateur: string) => lieuComplet(d, localisationParId, separateur);
@@ -185,12 +188,24 @@ export function DepannagesListe({
               ""
             ),
             d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",
+            d.bon_intervention_id && numeroBi[d.bon_intervention_id] ? (
+              <Link key="bi" href={`/bi/${d.bon_intervention_id}`} className="whitespace-nowrap font-semibold text-violet-700 hover:underline">
+                {numeroBi[d.bon_intervention_id]}
+              </Link>
+            ) : (
+              ""
+            ),
             formaterDelaiEntre(d.date_creation, d.date_traitement),
           ])}
           valeurs={filtrees.map((d) => [
             d.numero,
             [d.client_nom, d.client_site].filter(Boolean).join(" — "),
             [d.equipement_nom, lieuDe(d, " / ")].filter(Boolean).join(" — "),
+            motifComplet(d, " / "),
+            formaterDateHeure(d.date_creation),
+            d.sans_suite_le ? "Sans suite" : d.date_traitement ? formaterDateHeure(d.date_traitement) : "",
+            d.intervenant_id ? (techniciensParId[d.intervenant_id]?.name ?? "") : "",
+            d.bon_intervention_id ? (numeroBi[d.bon_intervention_id] ?? "") : "",
           ])}
           vide="Aucun dépannage traité"
         />

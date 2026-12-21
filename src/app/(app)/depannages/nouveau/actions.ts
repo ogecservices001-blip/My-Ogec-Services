@@ -28,17 +28,36 @@ export type EquipementDuSite = {
   numero_equipement: string;
   localisation: string;
   groupe: string;
+  fiche: string;
 };
+
+function ficheEquipement(champs: unknown): string {
+  const c = (champs ?? {}) as Record<string, unknown>;
+  const v = (cle: string) => {
+    const t = String(c[cle] ?? "").trim();
+    return t && !/^sans objet$/i.test(t) ? t : "";
+  };
+  return [
+    v("typeEquipement1"),
+    v("typeEquipement2"),
+    v("typeEquipement3"),
+    v("marque"),
+    v("referenceUInt") && `Réf. UI ${v("referenceUInt")}`,
+    v("referenceUExt") && `Réf. UE ${v("referenceUExt")}`,
+  ]
+    .filter(Boolean)
+    .join(" - ");
+}
 
 export async function chargerEquipementsDuSite(siteId: string): Promise<EquipementDuSite[]> {
   await requireProfile();
   const supabase = await createClient();
   const { data } = await supabase
     .from("equipements")
-    .select("id, nom, numero_equipement, localisation, groupe")
+    .select("id, nom, numero_equipement, localisation, groupe, champs_en_tete")
     .eq("site_id", siteId)
     .order("nom");
-  return data ?? [];
+  return (data ?? []).map(({ champs_en_tete, ...e }) => ({ ...e, fiche: ficheEquipement(champs_en_tete) }));
 }
 
 /// Contact principal, plus les copies choisies par le bureau (admin seulement).

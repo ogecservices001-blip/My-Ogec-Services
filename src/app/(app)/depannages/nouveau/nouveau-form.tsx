@@ -380,6 +380,7 @@ export function NouveauDepannageForm({
               />
             </div>
           </div>
+          <FicheEquipement equipement={equipements.find((e) => e.id === equipementId)} />
 
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h2 className="text-sm font-bold text-slate-900">
@@ -464,6 +465,7 @@ export function NouveauDepannageForm({
                     />
                   </div>
                 </div>
+                <FicheEquipement equipement={equipements.find((e) => e.id === a.equipementId)} />
                 <div>
                   <h3 className="mb-2 text-sm font-bold text-slate-900">
                     Détails de la demande{nom ? ` — ${nom}` : ""}
@@ -632,5 +634,15 @@ export function NouveauDepannageForm({
         </div>
       </form>
     </div>
+  );
+}
+
+function FicheEquipement({ equipement }: { equipement: EquipementDuSite | undefined }) {
+  if (!equipement) return null;
+  return (
+    <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+      <span className="font-semibold text-slate-900">{equipement.nom}</span>
+      {equipement.fiche ? ` : ${equipement.fiche}` : " : fiche équipement non renseignée"}
+    </p>
   );
 }

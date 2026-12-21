@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { montantAFacturer } from "@/lib/devis/facturation-partielle";
+import { COLONNES_SITE_CONTRAT, forfaitVisite, type SiteContrat } from "@/lib/facturation/contrat-visite";
 import { Statuts, sansMontant } from "@/lib/bi/constants";
 import { montantDeplacements, montantMainDoeuvre, totalHT, type Presta, type TauxSite } from "@/lib/bi/format";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
@@ -42,6 +43,7 @@ export type LigneCa = {
   libelle: string;
   montant: number;
   partiel?: boolean;
+  contrat?: boolean;
   factureNumero: string;
   factureLe: string;
 };
@@ -62,12 +64,12 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       .eq("annule", false),
     supabase
       .from("bons_intervention")
-      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, facture_numero, facture_le, taux_horaire_facture, forfait_deplacement_facture")
+      .select("id, numero, pole, client_nom, site, site_id, devis_id, equipement_nom, compte_rendu, mois_facturation, classement, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, facture_numero, facture_le, taux_horaire_facture, forfait_deplacement_facture, visite_total")
       .in("statut", STATUTS_BI_VALIDES)
-      .eq("classement", "facturer")
+      .in("classement", ["facturer", "maintenance"])
       .neq("mois_facturation", "")
       .is("devis_id", null),
-    supabase.from("sites").select("id, nom, site, n_affaire, taux_horaire_regie, forfait_deplacement"),
+    supabase.from("sites").select(`id, nom, site, n_affaire, taux_horaire_regie, forfait_deplacement, ${COLONNES_SITE_CONTRAT}`),
     chargerTarifRegieDefaut(supabase),
   ]);
   const siteParId = new Map((sites ?? []).map((s) => [s.id as string, s]));
@@ -94,7 +96,8 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
   for (const b of bons ?? []) {
     if (!MOIS.test(String(b.mois_facturation).trim())) continue;
     const s = b.site_id ? siteParId.get(b.site_id) : undefined;
-    const montant = montantBi(b, tauxDuBi(b, s, defaut));
+    const contrat = b.classement === "maintenance";
+    const montant = contrat ? (s ? forfaitVisite(s as unknown as SiteContrat, b.visite_total) : null) : montantBi(b, tauxDuBi(b, s, defaut));
     if (montant === null) continue;
     lignes.push({
       type: "bi",
@@ -106,6 +109,7 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       site: b.site,
       libelle: b.equipement_nom || (b.compte_rendu ?? "").split("\n")[0].slice(0, 80),
       montant,
+      contrat,
       factureNumero: b.facture_numero ?? "",
       factureLe: b.facture_le ?? "",
     });

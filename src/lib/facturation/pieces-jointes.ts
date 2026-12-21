@@ -8,6 +8,7 @@ import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { STATUTS_BI_REALISE } from "@/app/(app)/devis/statut";
 import type { ObjetFacture } from "./facture-preparee";
+import { chargerRapportVisite, genererPdfRapportVisite } from "@/lib/gmao/rapport-visite";
 
 export type PiecesJointes = { pdf: Buffer; manquants: string[] };
 
@@ -52,7 +53,7 @@ async function piecesDevis(supabase: Client, id: string): Promise<PiecesJointes 
   return { pdf, manquants };
 }
 
-async function piecesBis(supabase: Client, ids: string[]): Promise<PiecesJointes | null> {
+async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean): Promise<PiecesJointes | null> {
   const { data } = await supabase.from("bons_intervention").select("*").in("id", ids);
   const bons = (data ?? []).sort((a, b) => a.numero.localeCompare(b.numero));
   if (bons.length === 0) return null;
@@ -62,6 +63,13 @@ async function piecesBis(supabase: Client, ids: string[]): Promise<PiecesJointes
     try {
       const source = await PDFDocument.load(await pdfDuBi(supabase, bon));
       for (const page of await document.copyPages(source, source.getPageIndices())) document.addPage(page);
+      if (avecReleves) {
+        const rapport = await chargerRapportVisite(supabase, bon.id);
+        if (rapport.ok) {
+          const releves = await PDFDocument.load(await genererPdfRapportVisite(rapport.donnees));
+          for (const page of await document.copyPages(releves, releves.getPageIndices())) document.addPage(page);
+        } else manquants.push(`Relevés du ${bon.numero || "BI"} : ${rapport.erreur}`);
+      }
     } catch (e) {
       manquants.push(`PDF du ${bon.numero || "BI"} impossible à produire`);
       await signalerIncident({ source: "archive_bi", titre: `PDF du ${bon.numero} pour la pièce jointe de facture`, detail: messageErreur(e), objetType: "bi", objetId: bon.id, lien: `/bi/${bon.id}` });
@@ -71,7 +79,7 @@ async function piecesBis(supabase: Client, ids: string[]): Promise<PiecesJointes
   return { pdf: Buffer.from(await document.save()), manquants };
 }
 
-export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[]): Promise<PiecesJointes | null> {
+export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[], avecReleves = false): Promise<PiecesJointes | null> {
   if (objets.length === 1 && objets[0].type === "devis") return piecesDevis(supabase, objets[0].id);
-  return piecesBis(supabase, objets.map((o) => o.id));
+  return piecesBis(supabase, objets.map((o) => o.id), avecReleves);
 }

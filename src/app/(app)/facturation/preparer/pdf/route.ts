@@ -8,10 +8,11 @@ export const maxDuration = 60;
 
 export async function GET(req: Request) {
   await requireAdmin();
-  const objets = lireObjets(new URL(req.url).searchParams.get("objets") ?? undefined);
+  const params = new URL(req.url).searchParams;
+  const objets = lireObjets(params.get("objets") ?? undefined);
   if (!objets) return new NextResponse("Facture introuvable", { status: 404 });
   const supabase = await createClient();
-  const pieces = await preparerPiecesJointes(supabase, objets);
+  const pieces = await preparerPiecesJointes(supabase, objets, params.get("releves") === "1");
   if (!pieces) return new NextResponse("Facture introuvable", { status: 404 });
   return new NextResponse(new Uint8Array(pieces.pdf), {
     headers: {

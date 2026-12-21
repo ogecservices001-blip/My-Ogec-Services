@@ -12,7 +12,7 @@ import { annulerFacture, marquerFacture } from "./actions";
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
-const libelleType = (l: LigneCa) => (l.type === "devis" ? "Devis" : "BI hors devis");
+const libelleType = (l: LigneCa) => (l.type === "devis" ? "Devis" : l.contrat ? "Contrat" : "BI hors devis");
 
 export function VueFacturation({
   lignes: toutes,
@@ -200,7 +200,7 @@ export function VueFacturation({
             : []),
           <span
             key="type"
-            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.type === "devis" ? "bg-amber-100 text-amber-700" : l.contrat ? "bg-teal-100 text-teal-700" : "bg-violet-100 text-violet-700"}`}
           >
             {libelleType(l)}
           </span>,

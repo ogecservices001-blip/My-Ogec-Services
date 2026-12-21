@@ -5,6 +5,7 @@ import { dureeEnHeures, parsePu, type Presta } from "@/lib/bi/format";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import { pavesDuDevis } from "@/lib/devis/paves";
 import { clesNonFacturees } from "@/lib/devis/facturation-partielle";
+import { COLONNES_SITE_CONTRAT, forfaitVisite, periodicite, visitesParAn, type SiteContrat } from "@/lib/facturation/contrat-visite";
 import {
   calculerPrixRevient,
   libelleRemise,
@@ -62,10 +63,14 @@ type SiteFacture = Pick<
   | "portable_interlocuteur_site"
   | "taux_horaire_regie"
   | "forfait_deplacement"
+  | "montant_contrat_av"
+  | "montant_contrat_av_revise"
+  | "freq_entretien_an"
+  | "freq_factu_annuelle"
 >;
 
 const COLONNES_SITE =
-  "id, nom, site, n_affaire, adresse, complement_adresse, code_postal, commune, adresse_facturation, complement_adresse_facturation, code_postal_facturation, commune_facturation, conditions_paiement, tel_fixe_interlocuteur_site, portable_interlocuteur_site, taux_horaire_regie, forfait_deplacement";
+  "id, nom, site, n_affaire, adresse, complement_adresse, code_postal, commune, adresse_facturation, complement_adresse_facturation, code_postal_facturation, commune_facturation, conditions_paiement, tel_fixe_interlocuteur_site, portable_interlocuteur_site, taux_horaire_regie, forfait_deplacement, " + COLONNES_SITE_CONTRAT;
 
 export function nombreFr(v: number): string {
   return String(Math.round(v * 100) / 100).replace(".", ",");
@@ -145,12 +150,22 @@ type BiFacture = {
   interventions_supplementaires: unknown;
   taux_horaire_facture: string | null;
   forfait_deplacement_facture: string | null;
+  classement: string;
+  visite_numero: number | null;
+  visite_total: number | null;
+  visite_annee: number | null;
 };
 
 const COLONNES_BI =
-  "id, numero, pole, client_nom, site, site_id, date_intervention, equipement_nom, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, taux_horaire_facture, forfait_deplacement_facture";
+  "id, numero, pole, client_nom, site, site_id, date_intervention, equipement_nom, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, taux_horaire_facture, forfait_deplacement_facture, classement, visite_numero, visite_total, visite_annee";
 
-function lignesDuBi(b: BiFacture, taux: { taux_horaire_regie: string; forfait_deplacement: string }): LigneFacture[] {
+const estContrat = (b: BiFacture) => b.classement === "maintenance";
+
+function lignesDuBi(b: BiFacture, taux: { taux_horaire_regie: string; forfait_deplacement: string }, site?: SiteFacture): LigneFacture[] {
+  if (estContrat(b)) {
+    const forfait = site ? forfaitVisite(site as SiteContrat, b.visite_total) : null;
+    return [{ quantite: "1", designation: `Forfait Entretien selon contrat (${site?.site || b.site})`, pu: forfait !== null ? nombreFr(forfait) : "" }];
+  }
   const lignes: LigneFacture[] = [];
   const heures = dureeEnHeures(b.temps_passe);
   if (heures) lignes.push({ quantite: nombreFr(heures), designation: "Main d'œuvre", pu: taux.taux_horaire_regie });
@@ -185,16 +200,24 @@ export async function preparerDepuisBis(supabase: SupabaseClient<any>, ids: stri
       const titre = [`B.I n°${numeroCourtBi(b.numero)} du ${formaterDate(b.date_intervention)}`, siteBi?.site ?? b.site, b.equipement_nom].filter(Boolean).join(" – ");
       lignes.push({ quantite: "", designation: titre, pu: "" });
     }
-    lignes.push(...lignesDuBi(b, tauxDuBi(b, siteBi, defaut)));
+    lignes.push(...lignesDuBi(b, tauxDuBi(b, siteBi, defaut), siteBi));
   }
 
   const sitesDifferents = sitesIds.length > 1;
+  const contratSeul = !groupee && estContrat(premier);
   const titre = groupee
     ? [sitesDifferents ? premier.client_nom : (s?.site ?? premier.site), poles.length === 1 ? labelPole(premier.pole) : "Interventions"].filter(Boolean).join(" - ")
-    : [s?.site ?? premier.site, labelPole(premier.pole)].filter(Boolean).join(" - ");
+    : contratSeul
+      ? [s?.site ?? premier.site, `Entretien ${periodicite(s ? visitesParAn(s as SiteContrat, premier.visite_total) : premier.visite_total ?? 0)} de la Climatisation`].join(" - ")
+      : [s?.site ?? premier.site, labelPole(premier.pole)].filter(Boolean).join(" - ");
   const references = groupee
     ? completer([`${bis.length} bons d'intervention`], 3)
-    : completer([`B.I n°${numeroCourtBi(premier.numero)} du ${formaterDate(premier.date_intervention)}`, premier.equipement_nom ? `Équipement : ${premier.equipement_nom}` : ""], 3);
+    : contratSeul
+      ? completer([
+          `B.I n°${numeroCourtBi(premier.numero)} du ${formaterDate(premier.date_intervention)}`,
+          premier.visite_numero && premier.visite_total ? `Visite ${premier.visite_numero}/${premier.visite_total}${premier.visite_annee ? ` – ${premier.visite_annee}` : ""}` : "",
+        ], 3)
+      : completer([`B.I n°${numeroCourtBi(premier.numero)} du ${formaterDate(premier.date_intervention)}`, premier.equipement_nom ? `Équipement : ${premier.equipement_nom}` : ""], 3);
 
   return {
     numeroClient: s ? numeroClient(premier.pole, s.n_affaire) : "",

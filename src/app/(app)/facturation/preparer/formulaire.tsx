@@ -35,6 +35,8 @@ export function FormulaireFacture({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const { signaler, fenetre } = useChampManquant();
+  const factureDeBi = !objets.startsWith("devis:");
+  const [avecReleves, setAvecReleves] = useState(true);
 
   const maj = <K extends keyof FacturePreparee>(cle: K, valeur: FacturePreparee[K]) => setF((x) => ({ ...x, [cle]: valeur }));
   const majTableau = (cle: "adresse" | "references", i: number, v: string) =>
@@ -92,7 +94,7 @@ export function FormulaireFacture({
   function telechargerPdf() {
     setMessage(null);
     startTransition(async () => {
-      const reponse = await fetch(`/facturation/preparer/pdf?objets=${encodeURIComponent(objets)}`);
+      const reponse = await fetch(`/facturation/preparer/pdf?objets=${encodeURIComponent(objets)}${factureDeBi && avecReleves ? "&releves=1" : ""}`);
       if (!reponse.ok) return setMessage({ ok: false, texte: "Le PDF joint n'a pas pu être produit." });
       const manquants = JSON.parse(decodeURIComponent(reponse.headers.get("X-Manquants") ?? "%5B%5D")) as string[];
       const url = URL.createObjectURL(await reponse.blob());
@@ -169,6 +171,12 @@ export function FormulaireFacture({
           >
             <Download className="h-4 w-4" /> Télécharger l&apos;Excel
           </button>
+          {factureDeBi && (
+            <label className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
+              <input type="checkbox" checked={avecReleves} onChange={(e) => setAvecReleves(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+              Joindre les relevés
+            </label>
+          )}
           <button
             onClick={telechargerPdf}
             disabled={pending}

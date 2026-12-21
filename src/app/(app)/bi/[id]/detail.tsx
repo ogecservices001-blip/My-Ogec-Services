@@ -664,7 +664,7 @@ function BlocClassement({
   function enregistrerMois() {
     setErreur(null);
     startTransition(async () => {
-      const res = await classerBI(bon.id, "facturer", moisFacturation.trim(), ...tarifsAEnvoyer("facturer"));
+      const res = await classerBI(bon.id, classement, moisFacturation.trim(), ...tarifsAEnvoyer(classement));
       if (!res.ok) {
         setErreur(res.erreur);
         return;
@@ -690,9 +690,9 @@ function BlocClassement({
         ))}
       </div>
 
-      {classement === "facturer" && (
+      {(classement === "facturer" || classement === "maintenance") && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          {avecTarifs && (
+          {avecTarifs && classement === "facturer" && (
             <>
               <div className="w-36">
                 <label className="mb-1 block text-xs font-medium text-slate-600">Taux horaire (€/h)</label>
@@ -723,7 +723,9 @@ function BlocClassement({
             </>
           )}
           <div className="min-w-40 flex-1">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Mois de facturation (MM-AAAA)</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600">
+              {classement === "maintenance" ? "Mois de facturation du contrat (MM-AAAA)" : "Mois de facturation (MM-AAAA)"}
+            </label>
             <input
               id="bi-mois"
               value={moisFacturation}
@@ -744,7 +746,7 @@ function BlocClassement({
           </button>
         </div>
       )}
-      {classement === "facturer" && bon.mois_facturation && (
+      {(classement === "facturer" || classement === "maintenance") && bon.mois_facturation && (bon.classement === classement) && (
         <p className="mt-2 inline-flex rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-700">Facturable</p>
       )}
       {erreur && <p className="mt-2 text-xs text-red-600">{erreur}</p>}
@@ -1001,7 +1003,7 @@ function VueCorrection({
       })),
       equipement_nom: poleDe(0) === Poles.installationNeuve ? equipementNom.trim() : bon.equipement_nom,
       equipement_numero: poleDe(0) === Poles.installationNeuve ? equipementNumero.trim() : bon.equipement_numero,
-      mois_facturation: classementFinal === "facturer" ? moisActuel.trim() : "",
+      mois_facturation: classementFinal === "facturer" || classementFinal === "maintenance" ? moisActuel.trim() : "",
       ...(classementFinal === "facturer" && !sansMontant(pole, bon.devis_id)
         ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
         : {}),

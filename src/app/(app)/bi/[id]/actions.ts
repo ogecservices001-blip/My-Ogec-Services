@@ -26,6 +26,7 @@ import {
   type VisiteSaisie,
 } from "@/lib/gmao/visites";
 import type { ActionResult } from "@/lib/action-result";
+import { COLONNES_SITE_CONTRAT, forfaitVisite, type SiteContrat } from "@/lib/facturation/contrat-visite";
 import { blocageFacturationDevis } from "@/lib/devis/facturation";
 import type { Tables } from "@/lib/types";
 import { lireTexteImage } from "@/lib/gmao/ocr-vision";
@@ -471,7 +472,7 @@ function preparerCorrection(original: Bon, input: CorrectionInput, classement: s
     equipement_nom: input.equipement_nom,
     equipement_numero: input.equipement_numero,
     interventions_supplementaires: input.interventions_supplementaires,
-    mois_facturation: classement === "facturer" ? input.mois_facturation : "",
+    mois_facturation: classement === "facturer" || classement === "maintenance" ? input.mois_facturation : "",
     ...(classement === "facturer" && input.taux_horaire_facture !== undefined
       ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
       : {}),
@@ -672,11 +673,15 @@ export async function classerBI(
   if (!tarifs) return { ok: false, erreur: "Taux horaire et forfait déplacement : saisis un nombre (ex : 75 ou 52,50)." };
 
   const supabase = await createClient();
+  if (classement === "maintenance" && moisFacturation) {
+    const blocage = await blocageFacturationContrat(supabase, id);
+    if (blocage) return { ok: false, erreur: blocage };
+  }
   const { error } = await supabase
     .from("bons_intervention")
     .update({
       classement,
-      mois_facturation: classement === "facturer" ? moisFacturation : "",
+      mois_facturation: classement === "facturer" || classement === "maintenance" ? moisFacturation : "",
       ...(classement === "facturer" && tauxHoraire !== undefined
         ? { taux_horaire_facture: tarifs.taux, forfait_deplacement_facture: tarifs.forfait }
         : {}),
@@ -688,6 +693,33 @@ export async function classerBI(
   revalidatePath("/bi/valides");
   revalidatePath("/facturation");
   return { ok: true };
+}
+
+async function blocageFacturationContrat(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<string | null> {
+  const { data: bon } = await supabase
+    .from("bons_intervention")
+    .select("id, site_id, visite_numero, visite_total, visite_annee")
+    .eq("id", id)
+    .single();
+  if (!bon?.site_id) return "Ce BI n'est rattaché à aucun site.";
+  const { data: site } = await supabase.from("sites").select(`site, ${COLONNES_SITE_CONTRAT}`).eq("id", bon.site_id).single();
+  if (!site || forfaitVisite(site as unknown as SiteContrat, bon.visite_total) === null) {
+    return "Montant du contrat ou nombre de visites manquant sur la fiche site : complète-les avant de mettre en facturation.";
+  }
+  if (bon.visite_numero && bon.visite_annee) {
+    const { data: autres } = await supabase
+      .from("bons_intervention")
+      .select("numero")
+      .eq("site_id", bon.site_id)
+      .eq("visite_numero", bon.visite_numero)
+      .eq("visite_annee", bon.visite_annee)
+      .eq("classement", "maintenance")
+      .neq("mois_facturation", "")
+      .neq("id", id);
+    const autre = (autres ?? [])[0];
+    if (autre) return `Visite déjà mise en facturation par ${autre.numero}.`;
+  }
+  return null;
 }
 
 /// Passe le devis du BI en Facturable (mois de facturation du devis), une

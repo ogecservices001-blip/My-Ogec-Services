@@ -28,6 +28,7 @@ export type DevisRegistreLigne = {
   envoye: boolean;
   planification: EtatPlanification | null;
   commandeFournisseur: EtatCommandeFournisseur | null;
+  miseADisposition: string;
   motifPerte: string;
 };
 
@@ -105,7 +106,7 @@ export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistr
           </span>
         ),
         <PastillePlanification key="planification" etat={d.planification} />,
-        <PastilleCommandeFournisseur key="commande-fournisseur" etat={d.commandeFournisseur} />,
+        <PastilleCommandeFournisseur key="commande-fournisseur" etat={d.commandeFournisseur} miseADisposition={d.miseADisposition} />,
       ])}
       piedSelon={
         isAdmin

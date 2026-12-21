@@ -40,6 +40,18 @@ export const LABEL_COMMANDE_FOURNISSEUR: Record<EtatCommandeFournisseur, string>
   fait: "Fait",
   a_faire: "À faire",
 };
+export function dateCourte(valeur: string | null | undefined): string {
+  const fr = /^(\d{2})\/(\d{2})\/\d{2}(\d{2})/.exec(valeur ?? "");
+  if (fr) return `${fr[1]}/${fr[2]}/${fr[3]}`;
+  const iso = /^\d{2}(\d{2})-(\d{2})-(\d{2})/.exec(valeur ?? "");
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : "";
+}
+
+export function libelleCommandeFournisseur(etat: EtatCommandeFournisseur, miseADisposition?: string | null): string {
+  const date = etat === "fait" ? dateCourte(miseADisposition) : "";
+  return date ? `${LABEL_COMMANDE_FOURNISSEUR.fait} – ${date}` : LABEL_COMMANDE_FOURNISSEUR[etat];
+}
+
 export const TEINTE_COMMANDE_FOURNISSEUR: Record<EtatCommandeFournisseur, string> = {
   sans_objet: "bg-green-100 text-brand-green-dark",
   stock: "bg-green-100 text-brand-green-dark",

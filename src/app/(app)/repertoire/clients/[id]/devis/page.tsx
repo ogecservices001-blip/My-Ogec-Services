@@ -47,7 +47,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
     supabase.from("sites_view").select("id, nom, site, hors_contrat").eq("id", id).single(),
     supabase
       .from("devis")
-      .select("id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee")
+      .select("id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture")
       .eq("site_id", id),
     supabase.from("bons_intervention").select("devis_id, statut").eq("site_id", id).not("devis_id", "is", null),
     chargerDevisAEtablir([id]),
@@ -70,6 +70,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
     dateCommande: string;
     planification: EtatPlanification | null;
     commandeFournisseur: EtatCommandeFournisseur | null;
+    miseADisposition: string;
     moisFacturation: string;
     href: string;
   };
@@ -90,6 +91,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
       dateCommande: formaterDate(d.date_commande_client),
       planification: etatPlanification(d, planifies.has(d.id)),
       commandeFournisseur: etatCommandeFournisseur(d),
+      miseADisposition: d.date_mise_a_disposition_fourniture,
       moisFacturation: d.mois_facturation,
       href: `/devis/${d.id}/statut`,
     });
@@ -105,6 +107,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
       dateCommande: "",
       planification: null,
       commandeFournisseur: null,
+      miseADisposition: "",
       moisFacturation: "",
       href: lienCreerDevis(a),
     });
@@ -140,7 +143,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
           ...(isAdmin ? [l.montant !== null ? eur(l.montant) : ""] : []),
           l.dateCommande,
           <PastillePlanification key="planif" etat={l.planification} />,
-          <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} />,
+          <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} miseADisposition={l.miseADisposition} />,
           ...(isAdmin ? [l.moisFacturation] : []),
         ])}
         valeurs={lignes.map((l) => [l.statut, l.dateDevis, l.nature, l.numero, l.libelle, ...(isAdmin ? [null] : []), l.dateCommande, l.planification ? LABEL_PLANIFICATION[l.planification] : "", l.commandeFournisseur ? LABEL_COMMANDE_FOURNISSEUR[l.commandeFournisseur] : "", ...(isAdmin ? [l.moisFacturation] : [])])}

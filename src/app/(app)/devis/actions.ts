@@ -641,7 +641,7 @@ export async function marquerDevisPerdu(id: string, motif: string): Promise<Acti
 
 export async function majSuiviFournitures(
   id: string,
-  valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean },
+  valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean; date_mise_a_disposition_fourniture?: string },
 ): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();

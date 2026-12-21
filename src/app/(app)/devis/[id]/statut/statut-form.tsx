@@ -52,8 +52,10 @@ export function StatutDevisForm({
   nbCreneaux,
   revisions,
   biOrigine,
+  livraisonPrevue,
 }: {
   devis: Devis;
+  livraisonPrevue: string;
   site: { nom: string; site: string } | null;
   emailClient: string;
   realise: boolean;
@@ -164,7 +166,7 @@ export function StatutDevisForm({
   const etatPlanif = etatPlanification(devis, nbCreneaux > 0);
   const etatFournitures = etatCommandeFournisseur(devis);
 
-  function majFournitures(valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean }) {
+  function majFournitures(valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean; date_mise_a_disposition_fourniture?: string }) {
     setErreur(null);
     startTransition(async () => {
       const res = await majSuiviFournitures(devis.id, valeurs);
@@ -322,7 +324,7 @@ export function StatutDevisForm({
               Planification : <PastillePlanification etat={etatPlanif} grande />
             </span>
             <span className="flex items-center gap-1.5">
-              Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} grande />
+              Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} miseADisposition={devis.date_mise_a_disposition_fourniture} grande />
             </span>
             {isAdmin && (
               <label className="flex items-center gap-1.5">
@@ -342,10 +344,28 @@ export function StatutDevisForm({
                   type="checkbox"
                   checked={devis.commande_fournisseur_terminee}
                   disabled={pending}
-                  onChange={(e) => majFournitures({ commande_fournisseur_terminee: e.target.checked })}
+                  onChange={(e) =>
+                    majFournitures(
+                      e.target.checked && !devis.date_mise_a_disposition_fourniture && livraisonPrevue
+                        ? { commande_fournisseur_terminee: true, date_mise_a_disposition_fourniture: formaterDate(livraisonPrevue) }
+                        : { commande_fournisseur_terminee: e.target.checked },
+                    )
+                  }
                   className="h-4 w-4 accent-brand-green"
                 />
                 Toutes les fournitures sont commandées
+              </label>
+            )}
+            {isAdmin && !devis.fourniture_stock_comptoir && devis.commande_fournisseur_terminee && (devis.debours_materiel_prevu ?? 0) > 0 && (
+              <label className="flex items-center gap-1.5">
+                Mise à disposition le
+                <input
+                  type="date"
+                  value={dateFrVersIso(devis.date_mise_a_disposition_fourniture)}
+                  disabled={pending}
+                  onChange={(e) => majFournitures({ date_mise_a_disposition_fourniture: formaterDate(e.target.value) })}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-sm text-slate-800"
+                />
               </label>
             )}
           </div>

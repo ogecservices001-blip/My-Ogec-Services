@@ -56,6 +56,7 @@ export default async function DevisChronoPage() {
         envoye: Boolean(d.envoyee_le),
         planification: etatPlanification(d, planifies.has(d.id)),
         commandeFournisseur: etatCommandeFournisseur(d),
+        miseADisposition: d.date_mise_a_disposition_fourniture,
         motifPerte: d.motif_perte,
       };
     });

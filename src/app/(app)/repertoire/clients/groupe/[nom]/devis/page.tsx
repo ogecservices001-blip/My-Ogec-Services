@@ -67,7 +67,7 @@ export default async function DevisGroupeClientPage({
       ? supabase
           .from("devis")
           .select(
-            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, site_id",
+            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture, site_id",
           )
           .in("site_id", siteIds)
       : Promise.resolve({ data: [] }),
@@ -93,6 +93,7 @@ export default async function DevisGroupeClientPage({
     dateCommande: string;
     planification: EtatPlanification | null;
     commandeFournisseur: EtatCommandeFournisseur | null;
+    miseADisposition: string;
     moisFacturation: string;
     href: string;
   };
@@ -114,6 +115,7 @@ export default async function DevisGroupeClientPage({
       dateCommande: formaterDate(d.date_commande_client),
       planification: etatPlanification(d, planifies.has(d.id)),
       commandeFournisseur: etatCommandeFournisseur(d),
+      miseADisposition: d.date_mise_a_disposition_fourniture,
       moisFacturation: d.mois_facturation,
       href: `/devis/${d.id}/statut`,
     });
@@ -130,6 +132,7 @@ export default async function DevisGroupeClientPage({
       dateCommande: "",
       planification: null,
       commandeFournisseur: null,
+      miseADisposition: "",
       moisFacturation: "",
       href: lienCreerDevis(a),
     });
@@ -160,7 +163,7 @@ export default async function DevisGroupeClientPage({
           ...(isAdmin ? [l.montant !== null ? eur(l.montant) : ""] : []),
           l.dateCommande,
           <PastillePlanification key="planif" etat={l.planification} />,
-          <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} />,
+          <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} miseADisposition={l.miseADisposition} />,
           ...(isAdmin ? [l.moisFacturation] : []),
         ])}
         valeurs={lignes.map((l) => [l.statut, l.site, l.dateDevis, l.nature, l.numero, l.libelle, ...(isAdmin ? [null] : []), l.dateCommande, l.planification ? LABEL_PLANIFICATION[l.planification] : "", l.commandeFournisseur ? LABEL_COMMANDE_FOURNISSEUR[l.commandeFournisseur] : "", ...(isAdmin ? [l.moisFacturation] : [])])}

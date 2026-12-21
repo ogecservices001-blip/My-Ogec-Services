@@ -28,7 +28,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     supabase.from("equipements").select("id, nom, numero_equipement, localisation").eq("site_id", devis.site_id).order("nom"),
     supabase
       .from("commandes_fournisseur")
-      .select("id, numero, brouillon, fournisseur_id, lignes, taux_tva")
+      .select("id, numero, brouillon, fournisseur_id, lignes, taux_tva, date_livraison_prevue")
       .eq("devis_id", id)
       .order("created_at", { ascending: false }),
   ]);
@@ -68,6 +68,11 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
       ? await supabase.from("fournisseurs").select("id, nom").in("id", fournisseurIds)
       : { data: [] };
   const fournisseurParId = new Map((fournisseurs ?? []).map((f) => [f.id, f.nom]));
+  const livraisonPrevue = (commandes ?? [])
+    .filter((c) => !c.brouillon && c.date_livraison_prevue)
+    .map((c) => c.date_livraison_prevue)
+    .sort()
+    .pop() ?? "";
   const commandesFournisseur = (commandes ?? []).map((c) => ({
     id: c.id,
     numero: c.brouillon ? "Commande en cours" : c.numero,
@@ -78,6 +83,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
   return (
     <StatutDevisForm
       devis={devis as Tables<"devis">}
+      livraisonPrevue={livraisonPrevue}
       site={site as Pick<Site, "nom" | "site"> | null}
       emailClient={contactSignataire?.email || devis.email_responsable_contrat || site?.courriel_responsable || ""}
       realise={realise}

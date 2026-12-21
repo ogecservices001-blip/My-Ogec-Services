@@ -6,7 +6,7 @@ import { labelNatureDevis } from "@/lib/devis/constants";
 import { finaliserFeuille, nomFichierAvecDate } from "@/lib/excel-export";
 import { numeroAffaireDuSite } from "@/lib/devis/numerotation";
 import { STATUTS_BI_REALISE, calculerStatutDevis, LABEL_STATUT_DEVIS } from "../statut";
-import { devisPlanifies, etatCommandeFournisseur, etatPlanification, LABEL_COMMANDE_FOURNISSEUR, LABEL_PLANIFICATION } from "@/lib/devis/suivi-execution";
+import { devisPlanifies, etatCommandeFournisseur, etatPlanification, libelleCommandeFournisseur, LABEL_PLANIFICATION } from "@/lib/devis/suivi-execution";
 
 const COLONNES = [
   "Référence devis",
@@ -118,7 +118,7 @@ export async function GET(request: Request) {
       d.heures_prevues,
       LABEL_STATUT_DEVIS[statut],
       planif ? LABEL_PLANIFICATION[planif] : "",
-      fournitures ? LABEL_COMMANDE_FOURNISSEUR[fournitures] : "",
+      fournitures ? libelleCommandeFournisseur(fournitures, d.date_mise_a_disposition_fourniture) : "",
     ]);
   }
 

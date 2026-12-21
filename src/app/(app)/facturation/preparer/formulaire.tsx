@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Plus, RotateCcw, Save, X } from "lucide-react";
 import { useChampManquant } from "@/components/champ-manquant";
+import { formaterDate } from "@/lib/format";
 import type { LigneCa } from "@/lib/facturation/ca-facturable";
 import {
   LIGNES_MAX_FACTURE,
@@ -24,11 +25,13 @@ export function FormulaireFacture({
   initiale,
   modifiee,
   lignes: lignesCa,
+  cerfas,
 }: {
   objets: string;
   initiale: FacturePreparee;
   modifiee: { par: string; le: string } | null;
   lignes: LigneCa[];
+  cerfas: { id: string; numero: string; equipement: string; envoyeLe: string | null; envoyeA: string; bi: string }[];
 }) {
   const router = useRouter();
   const [f, setF] = useState<FacturePreparee>(initiale);
@@ -37,7 +40,7 @@ export function FormulaireFacture({
   const { signaler, fenetre } = useChampManquant();
   const factureDeBi = !objets.startsWith("devis:");
   const [avecReleves, setAvecReleves] = useState(true);
-  const [avecCerfa, setAvecCerfa] = useState(true);
+  const [cerfasCoches, setCerfasCoches] = useState<Set<string>>(new Set(cerfas.filter((c) => !c.envoyeLe).map((c) => c.id)));
 
   const maj = <K extends keyof FacturePreparee>(cle: K, valeur: FacturePreparee[K]) => setF((x) => ({ ...x, [cle]: valeur }));
   const majTableau = (cle: "adresse" | "references", i: number, v: string) =>
@@ -95,7 +98,7 @@ export function FormulaireFacture({
   function telechargerPdf() {
     setMessage(null);
     startTransition(async () => {
-      const reponse = await fetch(`/facturation/preparer/pdf?objets=${encodeURIComponent(objets)}${factureDeBi && avecReleves ? "&releves=1" : ""}${factureDeBi && avecCerfa ? "&cerfa=1" : ""}`);
+      const reponse = await fetch(`/facturation/preparer/pdf?objets=${encodeURIComponent(objets)}${factureDeBi && avecReleves ? "&releves=1" : ""}${factureDeBi && cerfasCoches.size ? `&cerfas=${[...cerfasCoches].join(",")}` : ""}`);
       if (!reponse.ok) return setMessage({ ok: false, texte: "Le PDF joint n'a pas pu être produit." });
       const manquants = JSON.parse(decodeURIComponent(reponse.headers.get("X-Manquants") ?? "%5B%5D")) as string[];
       const url = URL.createObjectURL(await reponse.blob());
@@ -178,12 +181,7 @@ export function FormulaireFacture({
               Joindre les relevés
             </label>
           )}
-          {factureDeBi && (
-            <label className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
-              <input type="checkbox" checked={avecCerfa} onChange={(e) => setAvecCerfa(e.target.checked)} className="h-4 w-4 accent-brand-green" />
-              Joindre les CERFA
-            </label>
-          )}
+
           <button
             onClick={telechargerPdf}
             disabled={pending}
@@ -193,6 +191,43 @@ export function FormulaireFacture({
           </button>
         </div>
       </div>
+      {factureDeBi && cerfas.length > 0 && (
+        <div className="mb-3 rounded-2xl bg-white p-3 shadow-sm">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">CERFA à joindre au PDF</p>
+          <ul className="space-y-1.5">
+            {cerfas.map((c) => (
+              <li key={c.id}>
+                <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={cerfasCoches.has(c.id)}
+                    onChange={() =>
+                      setCerfasCoches((prev) => {
+                        const suivant = new Set(prev);
+                        if (suivant.has(c.id)) suivant.delete(c.id);
+                        else suivant.add(c.id);
+                        return suivant;
+                      })
+                    }
+                    className="h-4 w-4 accent-brand-green"
+                  />
+                  <span className="font-semibold">{c.numero}</span>
+                  {c.equipement && <span className="text-slate-500">– {c.equipement}</span>}
+                  {cerfas.some((x) => x.bi !== c.bi) && <span className="text-xs text-slate-400">({c.bi})</span>}
+                  {c.envoyeLe ? (
+                    <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                      Déjà envoyé le {formaterDate(c.envoyeLe)}
+                      {c.envoyeA ? ` à ${c.envoyeA}` : ""}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">Pas encore envoyé</span>
+                  )}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {message && (
         <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${message.ok ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>{message.texte}</p>
       )}

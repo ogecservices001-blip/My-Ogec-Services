@@ -58,22 +58,42 @@ const isoDepuisFr = (v: string | null | undefined) => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}/.test(v ?? "") ? (v ?? "").slice(0, 10) : "";
 };
 
-async function cerfasDuBi(supabase: Client, bon: Tables<"bons_intervention">): Promise<{ numero: string; pdf_path: string }[]> {
+export type CerfaDuBi = { id: string; numero: string; equipement: string; pdf_path: string; envoyeLe: string | null; envoyeA: string; bi: string };
+
+type BonPourCerfa = Pick<Tables<"bons_intervention">, "numero" | "site_id" | "date_intervention" | "date_debut" | "date_fin">;
+
+async function cerfasDuBi(supabase: Client, bon: BonPourCerfa): Promise<CerfaDuBi[]> {
   const debut = isoDepuisFr(bon.date_intervention) || isoDepuisFr(bon.date_debut);
   const fin = isoDepuisFr(bon.date_fin) || debut;
   if (!bon.site_id || !debut) return [];
   const { data } = await supabase
     .from("cerfas")
-    .select("numero, pdf_path")
+    .select("id, numero, equipement_nom, pdf_path, envoye_le, envoye_a")
     .eq("site_id", bon.site_id)
     .gte("date_controle", debut)
     .lte("date_controle", fin < debut ? debut : fin)
     .neq("pdf_path", "")
     .order("numero");
-  return data ?? [];
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    numero: c.numero,
+    equipement: c.equipement_nom,
+    pdf_path: c.pdf_path,
+    envoyeLe: c.envoye_le,
+    envoyeA: c.envoye_a,
+    bi: bon.numero,
+  }));
 }
 
-async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean, avecCerfa: boolean): Promise<PiecesJointes | null> {
+export async function chargerCerfasDesBis(supabase: Client, ids: string[]): Promise<CerfaDuBi[]> {
+  if (ids.length === 0) return [];
+  const { data } = await supabase.from("bons_intervention").select("numero, site_id, date_intervention, date_debut, date_fin").in("id", ids);
+  const listes = await Promise.all((data ?? []).map((b) => cerfasDuBi(supabase, b)));
+  const vus = new Set<string>();
+  return listes.flat().filter((c) => !vus.has(c.id) && vus.add(c.id));
+}
+
+async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean, cerfaIds: string[]): Promise<PiecesJointes | null> {
   const { data } = await supabase.from("bons_intervention").select("*").in("id", ids);
   const bons = (data ?? []).sort((a, b) => a.numero.localeCompare(b.numero));
   if (bons.length === 0) return null;
@@ -90,8 +110,8 @@ async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean, 
           for (const page of await document.copyPages(releves, releves.getPageIndices())) document.addPage(page);
         } else manquants.push(`Relevés du ${bon.numero || "BI"} : ${rapport.erreur}`);
       }
-      if (avecCerfa) {
-        for (const c of await cerfasDuBi(supabase, bon)) {
+      if (cerfaIds.length) {
+        for (const c of (await cerfasDuBi(supabase, bon)).filter((x) => cerfaIds.includes(x.id))) {
           const { data: fichier } = await supabase.storage.from("cerfa-archives").download(c.pdf_path);
           if (!fichier) {
             manquants.push(`CERFA ${c.numero} introuvable`);
@@ -110,7 +130,7 @@ async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean, 
   return { pdf: Buffer.from(await document.save()), manquants };
 }
 
-export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[], avecReleves = false, avecCerfa = false): Promise<PiecesJointes | null> {
+export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[], avecReleves = false, cerfaIds: string[] = []): Promise<PiecesJointes | null> {
   if (objets.length === 1 && objets[0].type === "devis") return piecesDevis(supabase, objets[0].id);
-  return piecesBis(supabase, objets.map((o) => o.id), avecReleves, avecCerfa);
+  return piecesBis(supabase, objets.map((o) => o.id), avecReleves, cerfaIds);
 }

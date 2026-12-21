@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Wrench } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Wrench } from "lucide-react";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
 
 /// Dépannage sur le planning : vert plein quand le BI est fait, rouge pâle et
@@ -25,6 +25,12 @@ export function DepannageCarte({
       </p>
       {depannage.equipement && <p className="text-xs text-slate-600 md:truncate">{depannage.equipement}</p>}
       {!fait && <p className="mt-0.5 text-xs text-slate-500">{depannage.numero}</p>}
+      {fait && depannage.numero && (
+        <p className="mt-1.5 flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-1 text-[11px] font-semibold text-slate-600">
+          <ClipboardCheck className="h-3 w-3 shrink-0" strokeWidth={2.25} />
+          BI fait — {depannage.numero}
+        </p>
+      )}
     </>
   );
   const classes = `block w-full rounded-xl border p-3 text-left ${

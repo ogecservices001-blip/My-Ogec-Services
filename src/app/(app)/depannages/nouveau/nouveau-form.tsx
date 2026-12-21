@@ -640,7 +640,10 @@ export function NouveauDepannageForm({
 function FicheEquipement({ equipement }: { equipement: EquipementDuSite | undefined }) {
   if (!equipement) return null;
   return (
-    <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+    <p
+      className="truncate whitespace-nowrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700"
+      title={`${equipement.nom} : ${equipement.fiche || "fiche équipement non renseignée"}`}
+    >
       <span className="font-semibold text-slate-900">{equipement.nom}</span>
       {equipement.fiche ? ` : ${equipement.fiche}` : " : fiche équipement non renseignée"}
     </p>

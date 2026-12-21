@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, RotateCcw, Save, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Plus, RotateCcw, Save, X } from "lucide-react";
 import { useChampManquant } from "@/components/champ-manquant";
 import type { LigneCa } from "@/lib/facturation/ca-facturable";
 import {
@@ -89,6 +89,22 @@ export function FormulaireFacture({
     });
   }
 
+  function telechargerPdf() {
+    setMessage(null);
+    startTransition(async () => {
+      const reponse = await fetch(`/facturation/preparer/pdf?objets=${encodeURIComponent(objets)}`);
+      if (!reponse.ok) return setMessage({ ok: false, texte: "Le PDF joint n'a pas pu être produit." });
+      const manquants = JSON.parse(decodeURIComponent(reponse.headers.get("X-Manquants") ?? "%5B%5D")) as string[];
+      const url = URL.createObjectURL(await reponse.blob());
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.download = f.nomFichier.replace(/\.xlsx$/i, "") + "-PJ.pdf";
+      lien.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      if (manquants.length) signaler("PDF produit, mais il manque des pièces", null, { detail: manquants.join(" · ") });
+    });
+  }
+
   function repartir() {
     if (!window.confirm("Repartir des données de l'appli ? Tes modifications sur cette facture seront perdues.")) return;
     startTransition(async () => {
@@ -152,6 +168,13 @@ export function FormulaireFacture({
             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
           >
             <Download className="h-4 w-4" /> Télécharger l&apos;Excel
+          </button>
+          <button
+            onClick={telechargerPdf}
+            disabled={pending}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+          >
+            <FileText className="h-4 w-4" /> Télécharger le PDF joint
           </button>
         </div>
       </div>

@@ -413,6 +413,7 @@ export async function genererPdfDevis(params: {
   site: { nom: string; site: string } | null;
   commandeClient?: AnnexeCommande[];
   bonsIntervention?: AnnexeBi[];
+  biPapier?: AnnexeCommande[];
 }): Promise<Buffer> {
   const logo = await chargerLogo();
   const devisBytes = await renderToBuffer(<DevisDocument devis={params.devis} site={params.site} logo={logo} />);
@@ -424,6 +425,7 @@ export async function genererPdfDevis(params: {
   const document = await PDFDocument.load(devisBytes);
   for (const c of commande) await ajouterCommande(document, c);
   for (const b of bons) await ajouterPages(document, b.bi);
+  for (const p of params.biPapier ?? []) await ajouterCommande(document, p);
   if (cgvBytes) await ajouterPages(document, cgvBytes);
   for (const b of bons) {
     if (!b.avecPhotos) continue;

@@ -53,7 +53,27 @@ async function piecesDevis(supabase: Client, id: string): Promise<PiecesJointes 
   return { pdf, manquants };
 }
 
-async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean): Promise<PiecesJointes | null> {
+const isoDepuisFr = (v: string | null | undefined) => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec((v ?? "").trim());
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}/.test(v ?? "") ? (v ?? "").slice(0, 10) : "";
+};
+
+async function cerfasDuBi(supabase: Client, bon: Tables<"bons_intervention">): Promise<{ numero: string; pdf_path: string }[]> {
+  const debut = isoDepuisFr(bon.date_intervention) || isoDepuisFr(bon.date_debut);
+  const fin = isoDepuisFr(bon.date_fin) || debut;
+  if (!bon.site_id || !debut) return [];
+  const { data } = await supabase
+    .from("cerfas")
+    .select("numero, pdf_path")
+    .eq("site_id", bon.site_id)
+    .gte("date_controle", debut)
+    .lte("date_controle", fin < debut ? debut : fin)
+    .neq("pdf_path", "")
+    .order("numero");
+  return data ?? [];
+}
+
+async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean, avecCerfa: boolean): Promise<PiecesJointes | null> {
   const { data } = await supabase.from("bons_intervention").select("*").in("id", ids);
   const bons = (data ?? []).sort((a, b) => a.numero.localeCompare(b.numero));
   if (bons.length === 0) return null;
@@ -70,6 +90,17 @@ async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean):
           for (const page of await document.copyPages(releves, releves.getPageIndices())) document.addPage(page);
         } else manquants.push(`Relevés du ${bon.numero || "BI"} : ${rapport.erreur}`);
       }
+      if (avecCerfa) {
+        for (const c of await cerfasDuBi(supabase, bon)) {
+          const { data: fichier } = await supabase.storage.from("cerfa-archives").download(c.pdf_path);
+          if (!fichier) {
+            manquants.push(`CERFA ${c.numero} introuvable`);
+            continue;
+          }
+          const cerfa = await PDFDocument.load(Buffer.from(await fichier.arrayBuffer()));
+          for (const page of await document.copyPages(cerfa, cerfa.getPageIndices())) document.addPage(page);
+        }
+      }
     } catch (e) {
       manquants.push(`PDF du ${bon.numero || "BI"} impossible à produire`);
       await signalerIncident({ source: "archive_bi", titre: `PDF du ${bon.numero} pour la pièce jointe de facture`, detail: messageErreur(e), objetType: "bi", objetId: bon.id, lien: `/bi/${bon.id}` });
@@ -79,7 +110,7 @@ async function piecesBis(supabase: Client, ids: string[], avecReleves: boolean):
   return { pdf: Buffer.from(await document.save()), manquants };
 }
 
-export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[], avecReleves = false): Promise<PiecesJointes | null> {
+export async function preparerPiecesJointes(supabase: Client, objets: ObjetFacture[], avecReleves = false, avecCerfa = false): Promise<PiecesJointes | null> {
   if (objets.length === 1 && objets[0].type === "devis") return piecesDevis(supabase, objets[0].id);
-  return piecesBis(supabase, objets.map((o) => o.id), avecReleves);
+  return piecesBis(supabase, objets.map((o) => o.id), avecReleves, avecCerfa);
 }

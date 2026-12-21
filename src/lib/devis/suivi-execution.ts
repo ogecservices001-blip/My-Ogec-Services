@@ -59,10 +59,26 @@ export const TEINTE_COMMANDE_FOURNISSEUR: Record<EtatCommandeFournisseur, string
   a_faire: "bg-orange-100 text-orange-700",
 };
 
+export function dateCreneauAffichee(dates: string[]): string {
+  const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Indian/Reunion" });
+  const triees = dates.filter(Boolean).sort();
+  return triees.find((d) => d >= aujourdhui) ?? triees[triees.length - 1] ?? "";
+}
+
+export function libellePlanification(etat: EtatPlanification, dateCreneau?: string | null): string {
+  const date = etat === "oui" ? dateCourte(dateCreneau) : "";
+  return date ? `${LABEL_PLANIFICATION.oui} – ${date}` : LABEL_PLANIFICATION[etat];
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function devisPlanifies(supabase: SupabaseClient<any>): Promise<Set<string>> {
-  const lignes = await recupererToutesLesLignes<{ devis_id: string | null }>((debut, fin) =>
-    supabase.from("creneaux_planning").select("devis_id").not("devis_id", "is", null).range(debut, fin),
+export async function devisPlanifies(supabase: SupabaseClient<any>): Promise<Map<string, string>> {
+  const lignes = await recupererToutesLesLignes<{ devis_id: string | null; date: string }>((debut, fin) =>
+    supabase.from("creneaux_planning").select("devis_id, date").not("devis_id", "is", null).eq("annule", false).range(debut, fin),
   );
-  return new Set(lignes.map((l) => l.devis_id).filter((id): id is string => Boolean(id)));
+  const parDevis = new Map<string, string[]>();
+  for (const l of lignes) {
+    if (!l.devis_id) continue;
+    parDevis.set(l.devis_id, [...(parDevis.get(l.devis_id) ?? []), l.date]);
+  }
+  return new Map([...parDevis].map(([id, dates]) => [id, dateCreneauAffichee(dates)]));
 }

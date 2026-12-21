@@ -53,9 +53,11 @@ export function StatutDevisForm({
   revisions,
   biOrigine,
   livraisonPrevue,
+  dateCreneau,
 }: {
   devis: Devis;
   livraisonPrevue: string;
+  dateCreneau: string;
   site: { nom: string; site: string } | null;
   emailClient: string;
   realise: boolean;
@@ -163,7 +165,7 @@ export function StatutDevisForm({
     })
   ];
 
-  const etatPlanif = etatPlanification(devis, nbCreneaux > 0);
+  const etatPlanif = etatPlanification(devis, Boolean(dateCreneau));
   const etatFournitures = etatCommandeFournisseur(devis);
 
   function majFournitures(valeurs: { fourniture_stock_comptoir?: boolean; commande_fournisseur_terminee?: boolean; date_mise_a_disposition_fourniture?: string }) {
@@ -321,7 +323,7 @@ export function StatutDevisForm({
         {etatPlanif && etatFournitures && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-blue-900">
             <span className="flex items-center gap-1.5">
-              Planification : <PastillePlanification etat={etatPlanif} grande />
+              Planification : <PastillePlanification etat={etatPlanif} dateCreneau={dateCreneau} grande />
             </span>
             <span className="flex items-center gap-1.5">
               Commande fournisseur : <PastilleCommandeFournisseur etat={etatFournitures} miseADisposition={devis.date_mise_a_disposition_fourniture} grande />

@@ -55,6 +55,7 @@ export default async function DevisChronoPage() {
         perdu: Boolean(d.perdu_le),
         envoye: Boolean(d.envoyee_le),
         planification: etatPlanification(d, planifies.has(d.id)),
+        dateCreneau: planifies.get(d.id) ?? "",
         commandeFournisseur: etatCommandeFournisseur(d),
         miseADisposition: d.date_mise_a_disposition_fourniture,
         motifPerte: d.motif_perte,

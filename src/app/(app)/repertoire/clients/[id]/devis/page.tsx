@@ -69,6 +69,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
     montant: number | null;
     dateCommande: string;
     planification: EtatPlanification | null;
+    dateCreneau: string;
     commandeFournisseur: EtatCommandeFournisseur | null;
     miseADisposition: string;
     moisFacturation: string;
@@ -90,6 +91,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
       montant: d.montant,
       dateCommande: formaterDate(d.date_commande_client),
       planification: etatPlanification(d, planifies.has(d.id)),
+      dateCreneau: planifies.get(d.id) ?? "",
       commandeFournisseur: etatCommandeFournisseur(d),
       miseADisposition: d.date_mise_a_disposition_fourniture,
       moisFacturation: d.mois_facturation,
@@ -106,6 +108,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
       montant: null,
       dateCommande: "",
       planification: null,
+      dateCreneau: "",
       commandeFournisseur: null,
       miseADisposition: "",
       moisFacturation: "",
@@ -142,7 +145,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
           l.libelle,
           ...(isAdmin ? [l.montant !== null ? eur(l.montant) : ""] : []),
           l.dateCommande,
-          <PastillePlanification key="planif" etat={l.planification} />,
+          <PastillePlanification key="planif" etat={l.planification} dateCreneau={l.dateCreneau} />,
           <PastilleCommandeFournisseur key="cdef" etat={l.commandeFournisseur} miseADisposition={l.miseADisposition} />,
           ...(isAdmin ? [l.moisFacturation] : []),
         ])}

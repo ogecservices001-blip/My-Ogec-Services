@@ -7,6 +7,7 @@ import { sommeDurees } from "@/lib/bi/format";
 import { calculerTotaux, type LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { STATUTS_BI_REALISE } from "../../statut";
 import { StatutDevisForm } from "./statut-form";
+import { dateCreneauAffichee } from "@/lib/devis/suivi-execution";
 import { Poles } from "@/lib/bi/constants";
 import { contactsAvecCourriel } from "@/lib/repertoire/contacts-courriel";
 
@@ -41,6 +42,8 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     .from("creneaux_planning")
     .select("id", { count: "exact", head: true })
     .eq("devis_id", id);
+  const { data: creneauxDevis } = await supabase.from("creneaux_planning").select("date").eq("devis_id", id).eq("annule", false);
+  const dateCreneau = dateCreneauAffichee((creneauxDevis ?? []).map((c) => c.date));
   const numeroBiOrigine = (devis.signalement_bi ?? "").split("|")[0].trim();
   const { data: biOrigine } = numeroBiOrigine
     ? await supabase.from("bons_intervention").select("numero, date_intervention, statut, pole, techniciens, equipement_nom, equipement_localisation, compte_rendu, etat_equipement, signataire").eq("numero", numeroBiOrigine).maybeSingle()
@@ -84,6 +87,7 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     <StatutDevisForm
       devis={devis as Tables<"devis">}
       livraisonPrevue={livraisonPrevue}
+      dateCreneau={dateCreneau}
       site={site as Pick<Site, "nom" | "site"> | null}
       emailClient={contactSignataire?.email || devis.email_responsable_contrat || site?.courriel_responsable || ""}
       realise={realise}

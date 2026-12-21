@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
-import { AccesMonContrat, type LigneAccesContact } from "@/components/espace-client/acces-mon-contrat";
-import { contactsDuSite } from "@/lib/espace-client/contacts";
+import type { LigneAccesContact } from "@/components/espace-client/acces-mon-contrat";
+import { contactsDuSite, emailValide, normaliserEmail } from "@/lib/espace-client/contacts";
 import Link from "next/link";
 import {
-  IdCard,
-  ShieldCheck,
+  MapPin,
   Users,
   Clock,
   FileText,
@@ -19,7 +18,10 @@ import {
   Zap,
   Mails,
   CalendarDays,
-  type LucideIcon,
+  MoreHorizontal,
+  StickyNote,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
@@ -35,47 +37,18 @@ import { enregistrerContactSite } from "../contact-actions";
 import { BoutonAnnulerDenonciation, BoutonDenonciation, type CourrierChoix } from "./denonciation";
 import { calculerEcheance } from "@/lib/repertoire/echeances-contrats";
 import { libellePartie } from "@/lib/repertoire/denonciation";
-
-/// Un bloc de la fiche — jamais sa propre carte arrondie : toutes les
-/// sections s'enchaînent à plat dans un seul panneau continu fourni
-/// par la page (même esprit que les tableaux Olivier : une seule
-/// surface, pas des tuiles empilées).
-function Section({
-  titre,
-  icone: Icone,
-  champs,
-}: {
-  titre: string;
-  icone: LucideIcon;
-  champs: [string, string][];
-}) {
-  return (
-    <>
-      <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2 first:border-t-0">
-        <Icone className="h-3.5 w-3.5 text-slate-400" strokeWidth={2.25} />
-        <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">{titre}</h2>
-      </div>
-      <dl>
-        {champs.map(([label, valeur]) => (
-          <div
-            key={label}
-            className="flex flex-col gap-0.5 border-t border-slate-50 px-4 py-2.5 sm:flex-row sm:items-baseline sm:gap-2"
-          >
-            <dt className="text-[13px] text-slate-500 sm:w-60 sm:shrink-0">{label}</dt>
-            <dd className={valeur ? "text-sm font-medium text-slate-900" : "text-sm text-slate-300"}>{valeur || "—"}</dd>
-          </div>
-        ))}
-      </dl>
-    </>
-  );
-}
+import { BarreHeures, Carte, ListeChamps, Tuile, type Champ } from "./fiche-cartes";
+import { ContactsSite, type ContactFiche } from "./contacts-site";
 
 export default async function SiteDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tous?: string }>;
 }) {
   const { id } = await params;
+  const tous = (await searchParams).tous === "1";
   const supabase = await createClient();
   const profile = await getCurrentProfile();
   const isAdmin = profile?.role === "admin";
@@ -146,51 +119,167 @@ export default async function SiteDetailPage({
     }
   }
 
+  const val = (cle: string) => String((site as unknown as Record<string, unknown>)[cle] ?? "").trim();
+  const emailsDe = (brut: string) => [...new Set(brut.split(/[;,\s]+/).map(normaliserEmail).filter(emailValide))];
+  const contact = (cle: string, role: string, nom: string, qualite: string, fixe: string, portable: string, courriel: string): ContactFiche => ({
+    cle,
+    role,
+    nom: val(nom),
+    qualite: qualite ? val(qualite) : "",
+    fixe: telInternational(val(fixe)),
+    portable: telInternational(val(portable)),
+    emails: emailsDe(val(courriel)),
+  });
+  const contacts: ContactFiche[] = [
+    contact("site1", "Site", "interlocuteur_site", "qualite_interlocuteur_site", "tel_fixe_interlocuteur_site", "portable_interlocuteur_site", "courriel_interlocuteur_site"),
+    ...[2, 3, 4].map((n) =>
+      contact(`site${n}`, "Site", `interlocuteur_site_${n}`, `qualite_interlocuteur_site_${n}`, `tel_fixe_interlocuteur_site_${n}`, `portable_interlocuteur_site_${n}`, `courriel_interlocuteur_site_${n}`),
+    ),
+    ...(isAdmin
+      ? [
+          contact("responsable", "Responsable contrat", "responsable_contrat", "", "tel_fixe_responsable", "portable_responsable", "courriel_responsable"),
+          contact("facturation", "Facturation", "interlocuteur_facturation", "", "tel_fixe_interlocuteur_facturation", "portable_interlocuteur_facturation", "courriel_interlocuteur_facturation"),
+        ]
+      : []),
+    contact("tiers1", "Tiers", "interlocuteur_tiers", "qualite_tiers", "tel_fixe_tiers", "portable_tiers", "courriel_tiers"),
+    ...[2, 3, 4, 5].map((n) => contact(`tiers${n}`, "Tiers", `interlocuteur_tiers_${n}`, `qualite_tiers_${n}`, `tel_fixe_tiers_${n}`, `portable_tiers_${n}`, `courriel_tiers_${n}`)),
+  ];
+
+  const { data: prochain } = await supabase
+    .from("creneaux_planning")
+    .select("id, date, heure_debut, devis_id, demande_nature, visite_numero, visite_total, creneau_techniciens(profiles(name))")
+    .eq("site_id", id)
+    .eq("annule", false)
+    .gte("date", aujourdhuiSite)
+    .order("date")
+    .order("heure_debut", { nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  const techsProchain = ((prochain?.creneau_techniciens ?? []) as unknown as { profiles: { name: string } | null }[])
+    .map((t) => t.profiles?.name ?? "")
+    .filter(Boolean);
+  const natureProchain = !prochain
+    ? ""
+    : prochain.devis_id
+      ? "Travaux sur devis"
+      : prochain.demande_nature
+        ? "Demande client"
+        : prochain.visite_numero && prochain.visite_total
+          ? `Visite d'entretien ${prochain.visite_numero}/${prochain.visite_total}`
+          : "Visite d'entretien";
+
+  const echeance = !site.hors_contrat ? calculerEcheance(site, aujourdhuiSite) : null;
+  const etatContrat = site.hors_contrat
+    ? { texte: "Hors contrat", classe: "bg-orange-100 text-orange-700" }
+    : site.denonciation_le
+      ? { texte: "Contrat dénoncé", classe: "bg-red-100 text-red-700" }
+      : { texte: "Sous contrat", classe: "bg-green-100 text-brand-green-dark" };
+  const adresseLigne = [val("adresse"), val("complement_adresse"), [val("code_postal"), val("commune")].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const eur = (v: string) => {
+    const n = parseFloat(v.replace(/\s/g, "").replace(",", "."));
+    return Number.isFinite(n) ? `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €` : v;
+  };
+  const heures = (v: number) => `${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h`;
+  const indices: [string, string, string][] = [
+    ["S", formaterDate(site.date_indice_s), site.valeur_indice_s],
+    ["CH", formaterDate(site.date_indice_ch), site.valeur_indice_ch],
+    ["S°", formaterDate(site.date_indice_s_prime), site.valeur_indice_s_prime],
+    ["CH°", formaterDate(site.date_indice_ch_prime), site.valeur_indice_ch_prime],
+  ];
+  const indicesVisibles = tous ? indices : indices.filter(([, d, v]) => d || v);
+  const champsRevision: Champ[] = [
+    ["Date de révision", formaterDate(site.date_revision)],
+    ["Formule révision entretien", site.formule_revision_entretien],
+    ["Formule révision dépannage", site.formule_revision_depannage],
+    ["Montant contrat + AV révisé", site.montant_contrat_av_revise ? eur(site.montant_contrat_av_revise) : ""],
+    ["Taux horaire révisé", site.taux_horaire_revise ? eur(site.taux_horaire_revise) : ""],
+    ["Forfait déplacement révisé", site.forfait_deplacement_revise ? eur(site.forfait_deplacement_revise) : ""],
+    ["Modif RI ou BG", site.modif_ri_ou_bg],
+  ];
+  const onglet = "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-semibold shadow-sm transition";
+
   return (
     <div>
-      <div className="mb-4 flex items-center justify-end">
-        {isAdmin && (
-          <div className="flex items-center gap-2">
-            <a
-              href={`/repertoire/clients/${id}/export`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-              title="Exporter ce site"
-            >
-              <Download className="h-4 w-4" strokeWidth={2.25} />
-            </a>
-            <Link
-              href="/repertoire/clients/importer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-              title="Importer un fichier"
-            >
-              <Upload className="h-4 w-4" strokeWidth={2.25} />
-            </Link>
-          </div>
-        )}
-      </div>
-
       <FilAjouter
         maillons={[
           { nom: site.nom, href: `/repertoire/clients/groupe/${encodeURIComponent(site.nom)}?horsContrat=${site.hors_contrat ? 1 : 0}` },
           { nom: site.site || "Site sans nom" },
         ]}
       />
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {site.nom}
-          </h1>
+
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{site.nom}</h1>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${etatContrat.classe}`}>{etatContrat.texte}</span>
+            {site.n_affaire && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">{site.n_affaire}</span>}
+          </div>
           <p className="text-lg font-semibold text-blue-600">{site.site}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-slate-600">
+            {adresseLigne && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresseLigne)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-blue-700 hover:underline"
+              >
+                <MapPin className="h-3.5 w-3.5" strokeWidth={2} />
+                {adresseLigne}
+              </a>
+            )}
+            {site.delai_intervention && <span className="font-semibold text-slate-700">Délai d&apos;intervention : {site.delai_intervention}</span>}
+          </p>
         </div>
-        {site.hors_contrat && (
-          <span className="mt-1 shrink-0 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
-            Hors contrat
-          </span>
+        {isAdmin && (
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/repertoire/clients/${id}/modifier`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              <Pencil className="h-4 w-4" strokeWidth={2} />
+              Modifier
+            </Link>
+            <details className="relative">
+              <summary className="flex cursor-pointer list-none items-center rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-slate-600 shadow-sm hover:bg-slate-50 [&::-webkit-details-marker]:hidden" title="Autres actions">
+                <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 flex w-72 flex-col items-stretch gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
+                {!site.denonciation_le && !site.hors_contrat && (
+                  <BoutonDenonciation siteId={id} echeanceProposee={echeanceProposee} courriers={courriersDenonciation} />
+                )}
+                <BoutonContactCapture
+                  choix={choixContact}
+                  parDefaut={choixContact.find((c) => c.valeur.startsWith("site") && c.actuel && contactVide(c.actuel))?.valeur ?? "site1"}
+                  enregistrer={enregistrerContactSite.bind(null, id)}
+                  classeBouton="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100"
+                />
+                <a
+                  href={`/repertoire/clients/${id}/export`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Download className="h-4 w-4" strokeWidth={2} />
+                  Exporter ce site
+                </a>
+                <Link
+                  href="/repertoire/clients/importer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Upload className="h-4 w-4" strokeWidth={2} />
+                  Importer un fichier
+                </Link>
+                <BoutonSupprimer
+                  action={supprimerSite.bind(null, id)}
+                  confirmation={`Supprimer définitivement le site "${site.site}" de ${site.nom} ? Cette action est irréversible.`}
+                  redirectTo="/repertoire/clients"
+                />
+              </div>
+            </details>
+          </div>
         )}
       </div>
 
       {isAdmin && site.denonciation_le && (
-        <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-bold">
               Contrat dénoncé le {formaterDate(site.denonciation_le)} par {libellePartie(site.denonciation_par).toLowerCase()}
@@ -222,257 +311,210 @@ export default async function SiteDetailPage({
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <Link
-          href={`/repertoire/clients/${id}/equipements`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
-        >
+      <nav className="mb-4 flex flex-wrap items-center gap-2">
+        <Link href={`/repertoire/clients/${id}/equipements`} className={`${onglet} border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`}>
           <Wrench className="h-4 w-4" strokeWidth={2} />
-          Équipements Clients
+          Équipements
         </Link>
-        {isAdmin && (
-          <Link
-            href={`/repertoire/clients/${id}/modifier`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
-          >
-            <Pencil className="h-4 w-4" strokeWidth={2} />
-            Modifier
-          </Link>
-        )}
-        {isAdmin && !site.denonciation_le && !site.hors_contrat && (
-          <BoutonDenonciation siteId={id} echeanceProposee={echeanceProposee} courriers={courriersDenonciation} />
-        )}
-        {isAdmin && (
-          <BoutonContactCapture
-            choix={choixContact}
-            parDefaut={choixContact.find((c) => c.valeur.startsWith("site") && c.actuel && contactVide(c.actuel))?.valeur ?? "site1"}
-            enregistrer={enregistrerContactSite.bind(null, id)}
-            classeBouton="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100"
-          />
-        )}
-        <Link
-          href={`/repertoire/clients/${id}/devis`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100"
-        >
+        <Link href={`/repertoire/clients/${id}/devis`} className={`${onglet} border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}>
           <FileSignature className="h-4 w-4" strokeWidth={2} />
           Devis
         </Link>
-        <Link
-          href={`/repertoire/clients/${id}/bon-intervention`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100"
-        >
+        <Link href={`/repertoire/clients/${id}/bon-intervention`} className={`${onglet} border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100`}>
           <ClipboardList className="h-4 w-4" strokeWidth={2} />
-          Bon d&apos;intervention
+          Bons d&apos;intervention
         </Link>
-        <Link
-          href={`/repertoire/clients/${id}/depannages`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 shadow-sm transition hover:bg-orange-100"
-        >
+        <Link href={`/repertoire/clients/${id}/depannages`} className={`${onglet} border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100`}>
           <Zap className="h-4 w-4" strokeWidth={2} />
           Dépannages
         </Link>
         {isAdmin && (
-          <Link
-            href={`/repertoire/clients/${id}/interventions`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100"
-          >
+          <Link href={`/repertoire/clients/${id}/interventions`} className={`${onglet} border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100`}>
             <CalendarDays className="h-4 w-4" strokeWidth={2} />
             Interventions
           </Link>
         )}
         {isAdmin && (
-          <Link
-            href={`/repertoire/clients/${id}/courriers`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm transition hover:bg-teal-100"
-          >
+          <Link href={`/repertoire/clients/${id}/courriers`} className={`${onglet} border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100`}>
             <Mails className="h-4 w-4" strokeWidth={2} />
             Courrier / Échanges
           </Link>
         )}
-        {isAdmin && (
-          <BoutonSupprimer
-            action={supprimerSite.bind(null, id)}
-            confirmation={`Supprimer définitivement le site "${site.site}" de ${site.nom} ? Cette action est irréversible.`}
-            redirectTo="/repertoire/clients"
-          />
+      </nav>
+
+      {site.remarques_libres && (
+        <div className="mb-4 flex gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <StickyNote className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+          <p className="whitespace-pre-line">{site.remarques_libres}</p>
+        </div>
+      )}
+
+      <div className="mb-4 grid gap-4 md:grid-cols-3">
+        {isAdmin && !site.hors_contrat && ligneAudit && (
+          <Tuile titre={`Heures ${aujourdhuiSite.slice(0, 4)}`} icone={Clock}>
+            <p className="text-sm text-slate-700">
+              <span className="text-lg font-bold text-slate-900">{heures(ligneAudit.realTech + ligneAudit.programmeesTech)}</span> posées sur{" "}
+              {heures(ligneAudit.contratTech)} vendues
+            </p>
+            <BarreHeures vendues={ligneAudit.contratTech} realisees={ligneAudit.realTech} programmees={ligneAudit.programmeesTech} />
+            <p className="mt-1.5 text-xs text-slate-500">
+              {heures(ligneAudit.realTech)} réalisées · {heures(ligneAudit.programmeesTech)} programmées ·{" "}
+              <span className="font-semibold text-slate-700">{heures(ligneAudit.progTech)} à planifier</span>
+            </p>
+          </Tuile>
         )}
+        {isAdmin && !site.hors_contrat && (
+          <Tuile titre="Contrat" icone={FileText}>
+            <p className="text-lg font-bold text-slate-900">{site.montant_contrat_av ? eur(site.montant_contrat_av) : "Montant non renseigné"}</p>
+            <p className="text-sm text-slate-600">
+              {[site.freq_entretien_an && `${site.freq_entretien_an} visites / an`, site.duree_contrat].filter(Boolean).join(" · ") || "—"}
+            </p>
+            {echeance && (
+              <p className="mt-1 text-xs text-slate-500">
+                {echeance.echeance
+                  ? `Échéance le ${formaterDate(echeance.echeance)}${echeance.etat === "a_traiter" ? " — à traiter" : ""}`
+                  : `Échéance à compléter : ${echeance.manque}`}
+              </p>
+            )}
+          </Tuile>
+        )}
+        {isAdmin && site.hors_contrat && (
+          <Tuile titre="Tarifs régie" icone={FileText}>
+            <p className="text-sm text-slate-700">Taux horaire : <span className="font-bold text-slate-900">{site.taux_horaire_regie ? eur(site.taux_horaire_regie) : "—"}</span></p>
+            <p className="text-sm text-slate-700">Forfait déplacement : <span className="font-bold text-slate-900">{site.forfait_deplacement ? eur(site.forfait_deplacement) : "—"}</span></p>
+          </Tuile>
+        )}
+        <Tuile titre="Prochaine intervention" icone={CalendarDays}>
+          {prochain ? (
+            <>
+              <Link href={`/planning?semaine=${prochain.date}&creneau=${prochain.id}`} className="text-lg font-bold text-blue-700 hover:underline">
+                {formaterDate(prochain.date)}
+                {prochain.heure_debut ? ` à ${prochain.heure_debut.slice(0, 5)}` : ""}
+              </Link>
+              <p className="text-sm text-slate-600">{natureProchain}</p>
+              {techsProchain.length > 0 && <p className="text-xs text-slate-500">{techsProchain.join(", ")}</p>}
+            </>
+          ) : (
+            <p className="text-sm text-slate-400">Aucune intervention planifiée</p>
+          )}
+        </Tuile>
       </div>
 
-      {isAdmin && <AccesMonContrat siteId={id} contacts={contactsAcces} />}
+      <div className="mb-3 flex justify-end">
+        <Link
+          href={tous ? `/repertoire/clients/${id}` : `/repertoire/clients/${id}?tous=1`}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800"
+        >
+          {tous ? <EyeOff className="h-4 w-4" strokeWidth={2} /> : <Eye className="h-4 w-4" strokeWidth={2} />}
+          {tous ? "Masquer les champs vides" : "Afficher tous les champs"}
+        </Link>
+      </div>
 
-      <div>
-        <Section
-          titre="Identité & Site"
-          icone={IdCard}
-          champs={[
-            ["N°Affaire", site.n_affaire],
-            ["Code Postal", site.code_postal],
-            ["Commune", site.commune],
-            ["Adresse", site.adresse],
-            ["Complément d'adresse", site.complement_adresse],
-          ]}
-        />
-        <Section
-          titre="Accès & Sécurité"
-          icone={ShieldCheck}
-          champs={[
-            ["EPI spécifique", site.epi_specifique],
-            ["Habilitation spécifique", site.habilitation_specifique],
-            ["Moyen d'accès", site.moyen_acces],
-            ["Jour d'accès", site.jour_acces],
-            ["Heures d'accès", site.heures_acces],
-            ["Délai d'intervention", site.delai_intervention],
-          ]}
-        />
-        <Section
-          titre="Contacts & Suivi"
-          icone={Users}
-          champs={[
-            ["Interlocuteur site 1", site.interlocuteur_site],
-            ["Qualité interlocuteur site 1", site.qualite_interlocuteur_site],
-            ["Tel Fixe interlocuteur site 1", telInternational(site.tel_fixe_interlocuteur_site)],
-            ["Portable interlocuteur site 1", telInternational(site.portable_interlocuteur_site)],
-            ["Courriel interlocuteur site 1", site.courriel_interlocuteur_site],
-            ["Interlocuteur site 2", site.interlocuteur_site_2],
-            ["Qualité interlocuteur site 2", site.qualite_interlocuteur_site_2],
-            ["Tel Fixe interlocuteur site 2", telInternational(site.tel_fixe_interlocuteur_site_2)],
-            ["Portable interlocuteur site 2", telInternational(site.portable_interlocuteur_site_2)],
-            ["Courriel interlocuteur site 2", site.courriel_interlocuteur_site_2],
-            ["Interlocuteur site 3", site.interlocuteur_site_3],
-            ["Qualité interlocuteur site 3", site.qualite_interlocuteur_site_3],
-            ["Tel Fixe interlocuteur site 3", telInternational(site.tel_fixe_interlocuteur_site_3)],
-            ["Portable interlocuteur site 3", telInternational(site.portable_interlocuteur_site_3)],
-            ["Courriel interlocuteur site 3", site.courriel_interlocuteur_site_3],
-            ["Interlocuteur site 4", site.interlocuteur_site_4],
-            ["Qualité interlocuteur site 4", site.qualite_interlocuteur_site_4],
-            ["Tel Fixe interlocuteur site 4", telInternational(site.tel_fixe_interlocuteur_site_4)],
-            ["Portable interlocuteur site 4", telInternational(site.portable_interlocuteur_site_4)],
-            ["Courriel interlocuteur site 4", site.courriel_interlocuteur_site_4],
-            ...(site.hors_contrat ? [] : ([["Fréq. entretien / an", site.freq_entretien_an]] as [string, string][])),
-            ["Interlocuteur Tiers 1", site.interlocuteur_tiers],
-            ["Rôle Tiers 1", site.qualite_tiers],
-            ["Tel Fixe Tiers 1", telInternational(site.tel_fixe_tiers)],
-            ["Portable Tiers 1", telInternational(site.portable_tiers)],
-            ["Courriel Tiers 1", site.courriel_tiers],
-            ...((site.interlocuteur_tiers_2 || site.qualite_tiers_2 || site.tel_fixe_tiers_2 || site.portable_tiers_2 || site.courriel_tiers_2)
-              ? ([
-                ["Interlocuteur Tiers 2", site.interlocuteur_tiers_2],
-                ["Rôle Tiers 2", site.qualite_tiers_2],
-                ["Tel Fixe Tiers 2", telInternational(site.tel_fixe_tiers_2)],
-                ["Portable Tiers 2", telInternational(site.portable_tiers_2)],
-                ["Courriel Tiers 2", site.courriel_tiers_2],
-                ] as [string, string][])
-              : []),
-            ...((site.interlocuteur_tiers_3 || site.qualite_tiers_3 || site.tel_fixe_tiers_3 || site.portable_tiers_3 || site.courriel_tiers_3)
-              ? ([
-                ["Interlocuteur Tiers 3", site.interlocuteur_tiers_3],
-                ["Rôle Tiers 3", site.qualite_tiers_3],
-                ["Tel Fixe Tiers 3", telInternational(site.tel_fixe_tiers_3)],
-                ["Portable Tiers 3", telInternational(site.portable_tiers_3)],
-                ["Courriel Tiers 3", site.courriel_tiers_3],
-                ] as [string, string][])
-              : []),
-            ...((site.interlocuteur_tiers_4 || site.qualite_tiers_4 || site.tel_fixe_tiers_4 || site.portable_tiers_4 || site.courriel_tiers_4)
-              ? ([
-                ["Interlocuteur Tiers 4", site.interlocuteur_tiers_4],
-                ["Rôle Tiers 4", site.qualite_tiers_4],
-                ["Tel Fixe Tiers 4", telInternational(site.tel_fixe_tiers_4)],
-                ["Portable Tiers 4", telInternational(site.portable_tiers_4)],
-                ["Courriel Tiers 4", site.courriel_tiers_4],
-                ] as [string, string][])
-              : []),
-            ...((site.interlocuteur_tiers_5 || site.qualite_tiers_5 || site.tel_fixe_tiers_5 || site.portable_tiers_5 || site.courriel_tiers_5)
-              ? ([
-                ["Interlocuteur Tiers 5", site.interlocuteur_tiers_5],
-                ["Rôle Tiers 5", site.qualite_tiers_5],
-                ["Tel Fixe Tiers 5", telInternational(site.tel_fixe_tiers_5)],
-                ["Portable Tiers 5", telInternational(site.portable_tiers_5)],
-                ["Courriel Tiers 5", site.courriel_tiers_5],
-                ] as [string, string][])
-              : []),
-            ["Remarques libres", site.remarques_libres],
-          ]}
-        />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Carte titre="Contacts" icone={Users}>
+          <ContactsSite siteId={id} contacts={contacts} acces={isAdmin ? contactsAcces : null} tous={tous} />
+        </Carte>
+
+        <Carte titre="Site & accès" icone={MapPin}>
+          <ListeChamps
+            tous={tous}
+            champs={[
+              ["N° d'affaire", site.n_affaire],
+              ["Adresse", site.adresse],
+              ["Complément d'adresse", site.complement_adresse],
+              ["Code postal", site.code_postal],
+              ["Commune", site.commune],
+              ...(site.hors_contrat ? [] : ([["Visites d'entretien / an", site.freq_entretien_an]] as Champ[])),
+              ["Délai d'intervention", site.delai_intervention],
+              ["EPI spécifique", site.epi_specifique],
+              ["Habilitation spécifique", site.habilitation_specifique],
+              ["Moyen d'accès", site.moyen_acces],
+              ["Jour d'accès", site.jour_acces],
+              ["Heures d'accès", site.heures_acces],
+            ]}
+          />
+        </Carte>
 
         {isAdmin && (
-          <>
-            <Section
-              titre="Heures & Tarifs"
-              icone={Clock}
+          <Carte titre="Facturation" icone={Receipt}>
+            {(site.complement_adresse_facturation || site.adresse_facturation || site.commune_facturation) && (
+              <address className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-sm not-italic leading-snug text-slate-800">
+                {site.complement_adresse_facturation && <span className="block font-semibold">{site.complement_adresse_facturation}</span>}
+                {site.adresse_facturation && <span className="block">{site.adresse_facturation}</span>}
+                <span className="block">{[site.code_postal_facturation, site.commune_facturation].filter(Boolean).join(" ")}</span>
+              </address>
+            )}
+            <ListeChamps
+              tous={tous}
               champs={[
-                ...(site.hors_contrat
-                  ? []
-                  : ([
-                      ["Nb Heures vendues", site.nb_heures_vendues],
-                      ["Nb Heures vendues assistant", site.nb_heures_vendues_assistant],
-                      ["Qté heures programmées", ligneAudit ? String(ligneAudit.programmeesTech) : site.qte_heures_programmees],
-                      ["Qté heures restantes à planifier", ligneAudit ? String(ligneAudit.progTech) : site.qte_heures_restantes],
-                    ] as [string, string][])),
-                ["Taux horaire régie", site.taux_horaire_regie],
-                ...(site.hors_contrat ? [] : ([["Taux horaire vendu", site.taux_horaire_vendu]] as [string, string][])),
-                ["Forfait déplacement", site.forfait_deplacement],
-              ]}
-            />
-            <Section
-              titre={site.hors_contrat ? "Responsable" : "Contrat"}
-              icone={FileText}
-              champs={[
-                ...(site.hors_contrat
-                  ? []
-                  : ([
-                      ["Date de l'offre", formaterDate(site.date_offre)],
-                      ["Date de prise d'effet", formaterDate(site.date_prise_effet_contrat)],
-                      ["Date de fin de contrat", formaterDate(site.date_fin_contrat)],
-                      ["Durée", site.duree_contrat],
-                      ["Montant Contrat + AV", site.montant_contrat_av],
-                      ["Référence offre OGS", site.reference_offre_ogs],
-                    ] as [string, string][])),
-                ["Responsable contrat", site.responsable_contrat],
-                ["Tel Fixe responsable", telInternational(site.tel_fixe_responsable)],
-                ["Portable responsable", telInternational(site.portable_responsable)],
-                ["Courriel responsable", site.courriel_responsable],
-              ]}
-            />
-            <Section
-              titre="Facturation"
-              icone={Receipt}
-              champs={[
-                ["Adresse facturation", site.adresse_facturation],
-                ["Code Postal facturation", site.code_postal_facturation],
-                ["Commune facturation", site.commune_facturation],
-                ["Complément d'adresse facturation", site.complement_adresse_facturation],
-                ["Interlocuteur facturation", site.interlocuteur_facturation],
-                ["Tel Fixe interlocuteur facturation", telInternational(site.tel_fixe_interlocuteur_facturation)],
-                ["Portable interlocuteur facturation", telInternational(site.portable_interlocuteur_facturation)],
-                ["Courriel interlocuteur facturation", site.courriel_interlocuteur_facturation],
-                ...(site.hors_contrat ? [] : ([["Fréq. facturation annuelle", site.freq_factu_annuelle]] as [string, string][])),
+                ...(tous
+                  ? ([
+                      ["Complément d'adresse facturation", site.complement_adresse_facturation],
+                      ["Adresse facturation", site.adresse_facturation],
+                      ["Code postal facturation", site.code_postal_facturation],
+                      ["Commune facturation", site.commune_facturation],
+                    ] as Champ[])
+                  : []),
+                ...(site.hors_contrat ? [] : ([["Factures / an", site.freq_factu_annuelle]] as Champ[])),
                 ["SIRET", site.siret],
                 ["N° TVA intracommunautaire", site.tva_intracom],
                 ["Conditions de paiement", site.conditions_paiement],
               ]}
             />
-            {!site.hors_contrat && <Section
-              titre="Révision & Indices"
-              icone={TrendingUp}
+          </Carte>
+        )}
+
+        {isAdmin && (
+          <Carte titre={site.hors_contrat ? "Heures & tarifs" : "Contrat, heures & tarifs"} icone={Clock}>
+            <ListeChamps
+              tous={tous}
               champs={[
-                ["Date de révision", formaterDate(site.date_revision)],
-                ["Formule révision entretien", site.formule_revision_entretien],
-                ["Formule révision dépannage", site.formule_revision_depannage],
-                ["Date Indice S", formaterDate(site.date_indice_s)],
-                ["Valeur indice S", site.valeur_indice_s],
-                ["Date Indice CH", formaterDate(site.date_indice_ch)],
-                ["Valeur indice CH", site.valeur_indice_ch],
-                ["Date Indice S°", formaterDate(site.date_indice_s_prime)],
-                ["Valeur indice S°", site.valeur_indice_s_prime],
-                ["Date Indice CH°", formaterDate(site.date_indice_ch_prime)],
-                ["Valeur indice CH°", site.valeur_indice_ch_prime],
-                ["Montant Contrat+AV révisé", site.montant_contrat_av_revise],
-                ["Taux horaire révisé", site.taux_horaire_revise],
-                ["Forfait déplacement révisé", site.forfait_deplacement_revise],
-                ["Modif RI ou BG", site.modif_ri_ou_bg],
+                ...(site.hors_contrat
+                  ? []
+                  : ([
+                      ["Date de l'offre", formaterDate(site.date_offre)],
+                      ["Référence offre OGS", site.reference_offre_ogs],
+                      ["Prise d'effet", formaterDate(site.date_prise_effet_contrat)],
+                      ["Fin de contrat", formaterDate(site.date_fin_contrat)],
+                      ["Durée", site.duree_contrat],
+                      ["Montant contrat + AV", site.montant_contrat_av ? eur(site.montant_contrat_av) : ""],
+                      ["Heures vendues", site.nb_heures_vendues],
+                      ["Heures vendues assistant", site.nb_heures_vendues_assistant],
+                      ["Heures programmées", ligneAudit ? String(ligneAudit.programmeesTech) : site.qte_heures_programmees],
+                      ["Heures restantes à planifier", ligneAudit ? String(ligneAudit.progTech) : site.qte_heures_restantes],
+                      ["Taux horaire vendu", site.taux_horaire_vendu ? eur(site.taux_horaire_vendu) : ""],
+                    ] as Champ[])),
+                ["Taux horaire régie", site.taux_horaire_regie ? eur(site.taux_horaire_regie) : ""],
+                ["Forfait déplacement", site.forfait_deplacement ? eur(site.forfait_deplacement) : ""],
               ]}
-            />}
-          </>
+            />
+          </Carte>
+        )}
+
+        {isAdmin && !site.hors_contrat && (
+          <Carte titre="Révision & indices" icone={TrendingUp}>
+            {indicesVisibles.length > 0 && (
+              <table className="mb-3 w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500">
+                    <th className="py-1 font-medium">Indice</th>
+                    <th className="py-1 font-medium">Date</th>
+                    <th className="py-1 font-medium">Valeur</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {indicesVisibles.map(([nom, date, valeur]) => (
+                    <tr key={nom}>
+                      <td className="py-1.5 font-semibold text-slate-700">{nom}</td>
+                      <td className={date ? "py-1.5 text-slate-900" : "py-1.5 text-slate-300"}>{date || "—"}</td>
+                      <td className={valeur ? "py-1.5 text-slate-900" : "py-1.5 text-slate-300"}>{valeur || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {(tous || indicesVisibles.length === 0 || champsRevision.some(([, v]) => v)) && <ListeChamps tous={tous} champs={champsRevision} />}
+          </Carte>
         )}
       </div>
     </div>

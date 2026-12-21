@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FileDown } from "lucide-react";
+import { FileDown, FileSpreadsheet } from "lucide-react";
 import { FiltresPrevisionnel } from "@/components/filtres-previsionnel";
 import type { SiteFiltre } from "../filtres-client";
 import type { LignePrevisionnel } from "@/lib/planning/previsionnel";
@@ -12,7 +12,9 @@ export function ListePrevisionnel({ lignes, sites, annee, annees }: { lignes: Li
   const [filtre, setFiltre] = useState(FILTRE_VIDE);
   const visibles = filtrerLignes(lignes, filtre);
   const avecSite = sites.length > 1;
-  const pdf = `/mon-contrat/pdf/previsionnel?${new URLSearchParams({ an: String(annee), ...parametresFiltre(filtre) })}`;
+  const requete = new URLSearchParams({ an: String(annee), ...parametresFiltre(filtre) }).toString();
+  const pdf = `/mon-contrat/pdf/previsionnel?${requete}`;
+  const excel = `/mon-contrat/previsionnel/excel?${requete}`;
 
   return (
     <>
@@ -33,6 +35,12 @@ export function ListePrevisionnel({ lignes, sites, annee, annees }: { lignes: Li
           className="ml-auto inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
         >
           <FileDown className="h-4 w-4" /> Télécharger le PDF
+        </a>
+        <a
+          href={excel}
+          className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+        >
+          <FileSpreadsheet className="h-4 w-4" /> Télécharger en Excel
         </a>
       </div>
       {lignes.length > 0 && <FiltresPrevisionnel sites={sites} lignes={lignes} filtre={filtre} setFiltre={setFiltre} />}

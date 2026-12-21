@@ -13,6 +13,8 @@ export type LignePrevisionnel = {
   visites: string;
   semaines: string;
   dates: string;
+  datesIso: string[];
+  periode: string;
   confirme: boolean;
   equipements: string;
   tri: string;
@@ -113,6 +115,8 @@ export async function chargerPrevisionnel(supabase: Client, sites: { id: string;
       visites: visitesTxt,
       semaines: confirme ? libelleSemaines(g.dates) : g.semaine ? s2(g.semaine) : "",
       dates: confirme ? libelleDates(g.dates) : `${periode} — date à confirmer`,
+      datesIso: g.dates,
+      periode,
       confirme,
       equipements: resumeGroupes(g.types.size ? [...g.types].sort((a, b) => a.localeCompare(b, "fr")) : [...g.groupes].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }))),
       tri: confirme ? g.dates[0] : `${annee}-${String(g.moisDebut).padStart(2, "0")}-${g.semaine ? String(g.semaine).padStart(2, "0") : "99"}`,

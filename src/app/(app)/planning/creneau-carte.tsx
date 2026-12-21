@@ -67,8 +67,18 @@ export function CreneauCarte({
       {estDemande && (
         <>
           <p className="text-[11px] font-semibold text-violet-700">{creneau.demande_nature}</p>
-          <p className="text-xs text-slate-700">{creneau.demande_objet}</p>
-          {creneau.demande_contact && <p className="text-xs text-slate-500">Contact : {creneau.demande_contact}</p>}
+          {lien ? (
+            <>
+              <p className="text-xs text-slate-700">{creneau.demande_objet}</p>
+              {creneau.demande_contact && <p className="text-xs text-slate-500">Contact : {creneau.demande_contact}</p>}
+            </>
+          ) : (
+            creneau.demande_objet && (
+              <p className="truncate text-xs text-slate-700" title={creneau.demande_objet}>
+                {creneau.demande_objet}
+              </p>
+            )
+          )}
         </>
       )}
       {creneau.visite_numero && creneau.visite_total && (
@@ -97,7 +107,11 @@ export function CreneauCarte({
             ` : ${creneau.validation.datePropose.split("-").reverse().slice(0, 2).join("/")}`}
         </p>
       )}
-      {creneau.observations && <p className="mt-1 text-xs text-slate-400">{creneau.observations}</p>}
+      {creneau.observations && (
+        <p className={`mt-1 text-xs text-slate-400 ${lien ? "" : "truncate"}`} title={creneau.observations}>
+          {creneau.observations}
+        </p>
+      )}
       {creneau.bi && (
         <p
           className={`mt-1.5 flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-semibold ${

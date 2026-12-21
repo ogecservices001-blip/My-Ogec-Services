@@ -136,8 +136,13 @@ export async function calculerHeuresPlanifiees(
     const premier = liste[0];
     const dates = liste.map((c) => c.date).sort();
     const ids = new Set(liste.map((c) => c.id));
-    const bi = (bons ?? []).find((b) => b.creneau_id && ids.has(b.creneau_id));
-    if (bi) bisRattaches.add(bi.id);
+    const bisGroupe = (bons ?? []).filter((b) => b.creneau_id && ids.has(b.creneau_id));
+    for (const b of bisGroupe) bisRattaches.add(b.id);
+    const bi = bisGroupe[0];
+    const heuresBis = bisGroupe.reduce<number | null>((t, b) => {
+      const h = dureeEnHeures(b.temps_passe ?? "");
+      return h === null ? t : (t ?? 0) + h;
+    }, null);
     const techniciens = [
       ...new Set(
         liste.flatMap((c) =>
@@ -168,8 +173,8 @@ export async function calculerHeuresPlanifiees(
       detail,
       techniciens,
       heuresPrevues: prevues,
-      heuresRealisees: bi ? dureeEnHeures(bi.temps_passe ?? "") : null,
-      etat: bi ? `Fait — ${bi.numero} (${STATUTS_LIBELLES[bi.statut] ?? bi.statut})` : dates[dates.length - 1] < new Date().toISOString().slice(0, 10) ? "Prévu (date passée, pas de BI)" : "Prévu",
+      heuresRealisees: bi ? heuresBis : null,
+      etat: bi ? `Fait — ${bisGroupe.map((b) => `${b.numero} (${STATUTS_LIBELLES[b.statut] ?? b.statut})`).join(", ")}` : dates[dates.length - 1] < new Date().toISOString().slice(0, 10) ? "Prévu (date passée, pas de BI)" : "Prévu",
       biId: bi?.id ?? null,
     });
   }

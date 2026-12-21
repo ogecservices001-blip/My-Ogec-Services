@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dureeEnHeures } from "@/lib/bi/format";
 import { Poles } from "@/lib/bi/constants";
 import { ajouterJours, jourSemaineUTC, lundiDeLaSemaine } from "@/lib/planning/dates";
-import { cleIntervention, creneauxDesInterventions, type CreneauIntervention } from "@/lib/planning/intervention";
+import { cleBi, creneauxDesInterventions, type CreneauIntervention } from "@/lib/planning/intervention";
 import { normaliserCle } from "./referentiels";
 
 /// Pointage mensuel, port de la macro C_ExtractionHeures (et D_PrimeTransport) :
@@ -154,7 +154,7 @@ export async function calculerPointage(
   const devisParId = new Map(((devis ?? []) as { id: string; numero: string; nature: string }[]).map((d) => [d.id, d]));
 
   // Temps réel par technicien et par intervention (BI lié à un créneau du groupe).
-  const groupeParCreneau = new Map(groupes.map((c) => [c.id, cleIntervention(c)]));
+  const groupeParCreneau = new Map(groupes.map((c) => [c.id, cleBi(c)]));
   const reelParGroupe = new Map<string, { parTech: number; bi: { id: string; numero: string }; techs: Set<string> }>();
   for (const b of (bisLies ?? []) as { id: string; numero: string; creneau_id: string; temps_passe: string; techniciens: string[] }[]) {
     const cle = groupeParCreneau.get(b.creneau_id);
@@ -166,7 +166,7 @@ export async function calculerPointage(
   // Heures prévues par (groupe, technicien), pour répartir le temps réel.
   const prevuParGroupeTech = new Map<string, number>();
   for (const c of liste) {
-    const cle = c.site_id ? cleIntervention(c) : "";
+    const cle = c.site_id ? cleBi(c) : "";
     if (!cle || !reelParGroupe.has(cle)) continue;
     for (const t of c.creneau_techniciens ?? []) {
       const k = `${cle}|${t.technicien_id}`;
@@ -208,7 +208,7 @@ export async function calculerPointage(
         continue;
       }
       const s = c.site_id ? siteParId.get(c.site_id) : undefined;
-      const cle = c.site_id ? cleIntervention(c) : "";
+      const cle = c.site_id ? cleBi(c) : "";
       const reel = cle ? reelParGroupe.get(cle) : undefined;
       let heures = c.devis_id ? 0 : Number(c.heures_prevues);
       let source: Brute["source"] = "planning";

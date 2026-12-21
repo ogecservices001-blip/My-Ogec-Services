@@ -5,7 +5,7 @@ import { chargerCreneauxSemaine, chargerMesCreneaux, chargerTechniciens } from "
 import { MaSemaine } from "./ma-semaine";
 import { GrilleSemaine } from "../grille-semaine";
 import { ajouterJours, lundiDeLaSemaine } from "@/lib/planning/dates";
-import { biDesInterventions, cleIntervention, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import type { EtatIntervention } from "./ma-semaine";
 import { chargerDepannagesPlanning } from "@/lib/planning/depannages";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
@@ -31,7 +31,7 @@ export default async function MonPlanningPage({
   const bis = await biDesInterventions(supabase, groupes);
   const etats: Record<string, EtatIntervention> = {};
   for (const c of avecSite) {
-    const cle = cleIntervention(c);
+    const cle = cleBi(c);
     const periode = periodeIntervention(groupes, cle) ?? { debut: c.date, fin: c.date };
     etats[c.id] = { dernierJour: c.date === periode.fin, fin: periode.fin, bi: bis.get(cle) ?? null };
   }

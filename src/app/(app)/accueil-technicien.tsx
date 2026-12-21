@@ -6,7 +6,7 @@ import type { Profile } from "@/lib/profile";
 import { chargerMesCreneaux } from "./planning/actions";
 import { CreneauCarte } from "./planning/creneau-carte";
 import { BoutonBi, type EtatIntervention } from "./planning/mon-planning/ma-semaine";
-import { biDesInterventions, cleIntervention, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
 import { lienCreneauTechnicien } from "@/lib/planning/lien-creneau";
 import { formaterJourCourt, formaterJourLong } from "@/lib/planning/dates";
@@ -70,7 +70,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
   const bis = await biDesInterventions(supabase, groupes);
   const etats: Record<string, EtatIntervention> = {};
   for (const c of avecSite) {
-    const cle = cleIntervention(c);
+    const cle = cleBi(c);
     const periode = periodeIntervention(groupes, cle) ?? { debut: c.date, fin: c.date };
     etats[c.id] = { dernierJour: c.date === periode.fin, fin: periode.fin, bi: bis.get(cle) ?? null };
   }

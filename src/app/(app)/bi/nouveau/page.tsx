@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 import { chargerDepannagesEnCours, chargerDevisARealiser, chargerBrouillonBI } from "./actions";
 import { BiWizardHorsLigne } from "./wizard-hors-ligne";
-import { biDesInterventions, cleIntervention, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 
 /// Le bureau (admin) ne crée jamais de BI lui-même — il ne fait que
 /// vérifier/valider ceux créés par les techniciens (page /bi).
@@ -63,9 +63,9 @@ export default async function NouveauBiPage({
         };
       }
       const groupe = await creneauxDesInterventions(supabase, [creneau]);
-      const existant = (await biDesInterventions(supabase, groupe)).get(cleIntervention(creneau));
+      const existant = (await biDesInterventions(supabase, groupe)).get(cleBi(creneau));
       if (existant) redirect(existant.statut === "brouillon" ? `/bi/nouveau?brouillonId=${existant.id}&creneauId=${creneauId}` : "/planning/mon-planning");
-      const p = periodeIntervention(groupe, cleIntervention(creneau));
+      const p = periodeIntervention(groupe, cleBi(creneau));
       const fr = (d: string) => d.split("-").reverse().join("/");
       if (p) periodeCreneau = { debut: fr(p.debut), fin: fr(p.fin) };
     }

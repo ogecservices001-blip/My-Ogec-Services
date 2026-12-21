@@ -9,7 +9,7 @@ import { cookies } from "next/headers";
 import { GrilleSemaine } from "./grille-semaine";
 import { COOKIE_FILTRE, filtreValide } from "@/lib/planning/filtre-equipe";
 import { ajouterJours, lundiDeLaSemaine } from "@/lib/planning/dates";
-import { biDesInterventions, cleIntervention, creneauxDesInterventions } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions } from "@/lib/planning/intervention";
 import { chargerDepannagesPlanning } from "@/lib/planning/depannages";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
 
@@ -42,7 +42,7 @@ export default async function PlanificationPage({
   const validations = await chargerEtatsValidation(supabase, creneaux.map((c) => c.id));
   const creneauxAvecBi = creneaux.map((c) => ({
     ...c,
-    bi: c.site_id ? (bis.get(cleIntervention(c)) ?? null) : null,
+    bi: c.site_id ? (bis.get(cleBi(c)) ?? null) : null,
     validation: validations.get(c.id) ?? null,
   }));
   const [{ count: nbATraiter }, { count: nbAReproposer }, { data: enAttente }] = await Promise.all([

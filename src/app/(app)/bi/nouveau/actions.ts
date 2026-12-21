@@ -6,7 +6,7 @@ import { labelPole } from "@/lib/bi/constants";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { envoyerAvisIntervention } from "@/lib/gmao/depannage-avis-email";
 import { classementParDefaut } from "@/lib/bi/constants";
-import { biDesInterventions, cleIntervention, creneauxDesInterventions } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions } from "@/lib/planning/intervention";
 import { NATURE_MULTIPLE } from "@/lib/devis/paves";
 import { interventionsDuBon } from "@/lib/bi/format";
 import { revalidatePath } from "next/cache";
@@ -467,7 +467,7 @@ export async function enregistrerBI(
       .single();
     if (creneau) {
       const groupe = await creneauxDesInterventions(supabase, [creneau]);
-      const existant = (await biDesInterventions(supabase, groupe)).get(cleIntervention(creneau));
+      const existant = (await biDesInterventions(supabase, groupe)).get(cleBi(creneau));
       if (existant) {
         return {
           ok: false,

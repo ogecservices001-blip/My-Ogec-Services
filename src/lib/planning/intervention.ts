@@ -21,6 +21,10 @@ export function cleIntervention(c: Omit<CreneauIntervention, "date">): string {
   return `c|${c.id}`;
 }
 
+export function cleBi(c: Omit<CreneauIntervention, "date">): string {
+  return c.devis_id ? `d|${c.devis_id}` : `c|${c.id}`;
+}
+
 const COLONNES = "id, site_id, devis_id, visite_numero, visite_total, visite_annee, date";
 
 /// Tous les créneaux (non annulés) des interventions des créneaux donnés.
@@ -60,7 +64,7 @@ export async function biDesInterventions(supabase: SupabaseClient<any>, creneaux
   for (const b of (data ?? []) as (BiIntervention & { creneau_id: string })[]) {
     const c = creneauParId.get(b.creneau_id);
     if (!c) continue;
-    const cle = cleIntervention(c);
+    const cle = cleBi(c);
     const deja = resultat.get(cle);
     if (!deja || (deja.statut === "brouillon" && b.statut !== "brouillon")) resultat.set(cle, { id: b.id, numero: b.numero, statut: b.statut });
   }

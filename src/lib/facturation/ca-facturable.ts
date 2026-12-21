@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { montantAFacturer } from "@/lib/devis/facturation-partielle";
 import { Statuts, sansMontant } from "@/lib/bi/constants";
 import { montantDeplacements, montantMainDoeuvre, totalHT, type Presta, type TauxSite } from "@/lib/bi/format";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
@@ -40,6 +41,7 @@ export type LigneCa = {
   site: string;
   libelle: string;
   montant: number;
+  partiel?: boolean;
   factureNumero: string;
   factureLe: string;
 };
@@ -55,7 +57,7 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
   const [{ data: devis }, { data: bons }, { data: sites }, defaut] = await Promise.all([
     supabase
       .from("devis")
-      .select("id, numero, site_id, libelle, montant, mois_facturation, annule, facture_numero, facture_le")
+      .select("id, numero, site_id, libelle, montant, montant_facture, facturation_partielle, mois_facturation, annule, facture_numero, facture_le")
       .neq("mois_facturation", "")
       .eq("annule", false),
     supabase
@@ -83,7 +85,8 @@ export async function chargerCaFacturable(supabase: SupabaseClient<any>): Promis
       client: s?.nom ?? "",
       site: s?.site ?? "",
       libelle: d.libelle ?? "",
-      montant: Number(d.montant ?? 0),
+      montant: montantAFacturer(d),
+      partiel: Boolean(d.facturation_partielle),
       factureNumero: d.facture_numero ?? "",
       factureLe: d.facture_le ?? "",
     });

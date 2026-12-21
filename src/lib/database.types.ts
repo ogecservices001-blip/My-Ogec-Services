@@ -1346,6 +1346,10 @@ export type Database = {
           debours_materiel_prevu: number | null
           delai_approvisionnement: string
           bi_papier: NonNullable<Json>
+          facturation_partielle: boolean
+          lignes_non_facturees: NonNullable<Json>
+          motif_facturation_partielle: string
+          montant_facture: number | null
           devis_fournisseurs: NonNullable<Json>
           ecart_commande_confirme: boolean
           email_responsable_contrat: string
@@ -1401,6 +1405,10 @@ export type Database = {
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
           bi_papier?: NonNullable<Json>
+          facturation_partielle?: boolean
+          lignes_non_facturees?: NonNullable<Json>
+          motif_facturation_partielle?: string
+          montant_facture?: number | null
           devis_fournisseurs?: NonNullable<Json>
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string
@@ -1455,6 +1463,10 @@ export type Database = {
           debours_materiel_prevu?: number | null
           delai_approvisionnement?: string
           bi_papier?: NonNullable<Json>
+          facturation_partielle?: boolean
+          lignes_non_facturees?: NonNullable<Json>
+          motif_facturation_partielle?: string
+          montant_facture?: number | null
           devis_fournisseurs?: NonNullable<Json>
           ecart_commande_confirme?: boolean
           email_responsable_contrat?: string

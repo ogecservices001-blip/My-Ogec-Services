@@ -4,6 +4,7 @@ import { labelPole } from "@/lib/bi/constants";
 import { dureeEnHeures, parsePu, type Presta } from "@/lib/bi/format";
 import { chargerTarifRegieDefaut, tauxDuBi } from "@/lib/facturation/tarif-regie";
 import { pavesDuDevis } from "@/lib/devis/paves";
+import { clesNonFacturees } from "@/lib/devis/facturation-partielle";
 import {
   calculerPrixRevient,
   libelleRemise,
@@ -218,9 +219,16 @@ export async function preparerDepuisDevis(supabase: SupabaseClient<any>, id: str
   if (!d) return null;
   const s = await chargerSite(supabase, d.site_id);
 
-  const paves = pavesDuDevis(d).map((p) => ({ ...p, lignes: p.lignes.filter((l) => l.designation.trim()) }));
+  const exclues = new Set(d.facturation_partielle ? clesNonFacturees(d.lignes_non_facturees) : []);
+  const tousPaves = pavesDuDevis(d);
+  const prix = calculerPrixRevient(
+    tousPaves.flatMap((p) => p.lignes.filter((l) => l.designation.trim())),
+    d.cout_revient as unknown as CoutRevient,
+  );
+  const paves = tousPaves
+    .map((p, pi) => ({ ...p, lignes: p.lignes.filter((l, li) => l.designation.trim() && !exclues.has(`${pi}-${li}`)) }))
+    .filter((p) => p.lignes.length > 0);
   const toutes = paves.flatMap((p) => p.lignes);
-  const prix = calculerPrixRevient(toutes, d.cout_revient as unknown as CoutRevient);
   const pu = (l: LigneDevis) => prixUniteLigne(l, prix.coefficientVente, prix.tauxHoraire);
 
   const lignes: LigneFacture[] = [];

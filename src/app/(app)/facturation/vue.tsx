@@ -211,7 +211,13 @@ export function VueFacturation({
           l.client,
           l.site,
           l.libelle,
-          eur(l.montant),
+          l.partiel ? (
+            <span key="montant" className="whitespace-nowrap">
+              {eur(l.montant)} <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Partiel</span>
+            </span>
+          ) : (
+            eur(l.montant)
+          ),
           ...(mode === "factures" ? [l.factureNumero, formaterDate(l.factureLe)] : []),
           mode === "a-facturer" ? (
             <div key="action" className="flex flex-nowrap items-center justify-end gap-1.5">

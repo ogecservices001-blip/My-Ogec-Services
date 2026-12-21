@@ -33,6 +33,7 @@ import { fichiersCommandeClient } from "@/lib/devis/commande-client";
 import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
 import { BlocDevisFournisseurs } from "../../devis-fournisseurs";
 import { BlocBiPapier } from "../../bi-papier";
+import { BlocFacturationPartielle } from "./facturation-partielle";
 import { remiseActive, remiseDuDevis } from "@/lib/devis/pricing";
 
 type Devis = Tables<"devis">;
@@ -755,6 +756,7 @@ export function StatutDevisForm({
           <p className="mt-2 text-xs text-slate-500">Passé Facturable depuis le BI {devis.facturable_par_bi}.</p>
         )}
         {erreurFacturation && <p className="mt-2 text-xs text-red-600">{erreurFacturation}</p>}
+        {isAdmin && <BlocFacturationPartielle devis={devis} />}
       </div>
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">

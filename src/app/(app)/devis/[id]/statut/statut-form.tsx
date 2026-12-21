@@ -32,6 +32,7 @@ import { appliquerLectureCommande, confirmerEcartCommande, type LectureCommande 
 import { fichiersCommandeClient } from "@/lib/devis/commande-client";
 import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
 import { BlocDevisFournisseurs } from "../../devis-fournisseurs";
+import { BlocBiPapier } from "../../bi-papier";
 import { remiseActive, remiseDuDevis } from "@/lib/devis/pricing";
 
 type Devis = Tables<"devis">;
@@ -775,6 +776,7 @@ export function StatutDevisForm({
         ) : (
           <p className="text-sm text-slate-400">Aucun bon d&apos;intervention lié à ce devis.</p>
         )}
+        {isAdmin && <BlocBiPapier devisId={devis.id} fichiersInitiaux={fichiersDevisFournisseurs(devis.bi_papier)} />}
       </div>
       </div>
     </div>

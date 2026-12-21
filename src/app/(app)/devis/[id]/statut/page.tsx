@@ -61,7 +61,8 @@ export default async function StatutDevisPage({ params }: { params: Promise<{ id
     .map((b) => b.date_intervention || b.date_fin || b.date_debut)
     .filter(Boolean)
     .sort();
-  const dateExecution = datesExecution[datesExecution.length - 1] ?? "";
+  const dateHistorique = /(\d{2}\/\d{2}\/\d{4})$/.exec(devis.bi_reference_historique ?? "")?.[1] ?? "";
+  const dateExecution = datesExecution[datesExecution.length - 1] ?? dateHistorique;
   const heuresExecutees = sommeDurees(bonsRealises.map((b) => b.temps_passe));
   const deplacementsExecutes = bonsRealises.reduce((n, b) => n + (b.nombre_deplacements ?? 0), 0);
 

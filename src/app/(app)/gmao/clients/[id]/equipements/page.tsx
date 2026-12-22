@@ -17,6 +17,10 @@ import { FilAjouter } from "@/components/fil-extra-context";
 import { supprimerEquipementsPourSites } from "@/app/(app)/gmao/actions";
 import { EquipementsListe } from "./equipements-liste";
 
+function ilYaSeptJours(): string {
+  return new Date(Date.now() - 7 * 86_400_000).toISOString();
+}
+
 export default async function EquipementsSitePage({
   params,
   searchParams,
@@ -42,6 +46,29 @@ export default async function EquipementsSitePage({
   const passage = trouve?.siteId === id ? trouve : null;
 
   const isAdmin = profile?.role === "admin";
+
+  const { data: creneauVisite } = passage
+    ? await supabase.from("creneaux_planning").select("visite_numero, visite_annee").eq("id", creneau!).single()
+    : { data: null };
+  let requeteFaits = supabase
+    .from("releves")
+    .select("equipement_id, nom_tech, created_at")
+    .eq("site_id", id)
+    .order("created_at", { ascending: true });
+  requeteFaits =
+    creneauVisite?.visite_numero && creneauVisite?.visite_annee
+      ? requeteFaits.eq("visite_numero", creneauVisite.visite_numero).eq("visite_annee", creneauVisite.visite_annee)
+      : requeteFaits.gte("created_at", ilYaSeptJours());
+  const { data: relevesFaits } = await requeteFaits;
+  const aujourdhui = new Date().toLocaleDateString("fr-FR", { timeZone: "Indian/Reunion" });
+  const faits: Record<string, string> = {};
+  for (const r of relevesFaits ?? []) {
+    const d = new Date(r.created_at as string);
+    const jour = d.toLocaleDateString("fr-FR", { timeZone: "Indian/Reunion" });
+    const heure = d.toLocaleTimeString("fr-FR", { timeZone: "Indian/Reunion", hour: "2-digit", minute: "2-digit" });
+    const quand = jour === aujourdhui ? `à ${heure}` : `le ${jour.slice(0, 5)} à ${heure}`;
+    faits[r.equipement_id as string] = [r.nom_tech ? `par ${r.nom_tech}` : "", quand].filter(Boolean).join(" ");
+  }
   const { data: bonsSite } = await supabase
     .from("bons_intervention")
     .select("id, numero, pole, equipement_nom, date_intervention, date_debut")
@@ -163,6 +190,7 @@ export default async function EquipementsSitePage({
         isAdmin={isAdmin}
         piecesEnCours={piecesEnCours}
         prevus={passage?.equipements}
+        faits={faits}
       />
     </div>
   );

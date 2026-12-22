@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import Link from "next/link";
-import { ChevronDown, Cog, QrCode, Eye, Play, Clock } from "lucide-react";
+import { ChevronDown, Cog, QrCode, Eye, Play, Clock, CheckCircle2 } from "lucide-react";
 import type { Equipement, TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 import { concatTypeEquipement, analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 import { sommeHeuresAnnee, calculerHeuresVisite, heuresCumulAnnee, type HeuresAnnee } from "@/lib/gmao/calcul-heures-visite";
@@ -39,6 +40,7 @@ export function EquipementsListe({
   isAdmin,
   piecesEnCours = {},
   prevus,
+  faits = {},
 }: {
   siteId: string;
   equipements: Equipement[];
@@ -51,9 +53,16 @@ export function EquipementsListe({
   /// Arrivée depuis un créneau : équipements prévus à ce passage, montrés
   /// en premier, ceux du jour d'abord (undefined hors planning).
   prevus?: { id: string; ceJour: boolean }[];
+  faits?: Record<string, string>;
 }) {
   const [qrOuvert, setQrOuvert] = useState<Equipement | null>(null);
   const [vueChoisie, setVue] = useState<VuePassage | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    const minuteur = window.setInterval(() => router.refresh(), 5 * 60 * 1000);
+    return () => window.clearInterval(minuteur);
+  }, [router]);
 
   if (equipements.length === 0) {
     return (
@@ -86,7 +95,8 @@ export function EquipementsListe({
     liste.push(eq);
     parGroupe.set(g, liste);
   }
-  for (const liste of parGroupe.values()) liste.sort((a, b) => a.nom.localeCompare(b.nom));
+  for (const liste of parGroupe.values())
+    liste.sort((a, b) => Number(Boolean(faits[a.id])) - Number(Boolean(faits[b.id])) || a.nom.localeCompare(b.nom));
   const groupesTries = [...parGroupe.keys()].sort((a, b) => {
     if (a === "Sans groupe") return 1;
     if (b === "Sans groupe") return -1;
@@ -133,6 +143,7 @@ export function EquipementsListe({
           siteId={siteId}
           onQr={setQrOuvert}
           piecesEnCours={piecesEnCours}
+          faits={faits}
           ouvertParDefaut={groupesTries.length === 1}
         />
       ))}
@@ -175,6 +186,7 @@ function Groupe({
   siteId,
   onQr,
   piecesEnCours,
+  faits,
   ouvertParDefaut,
 }: {
   siteSousContrat: boolean;
@@ -188,23 +200,41 @@ function Groupe({
   siteId: string;
   onQr: (eq: Equipement) => void;
   piecesEnCours: Record<string, number>;
+  faits: Record<string, string>;
   ouvertParDefaut: boolean;
 }) {
   const [ouvert, setOuvert] = useState(ouvertParDefaut);
+  const nbFaits = equipements.filter((e) => faits[e.id]).length;
+  const toutFait = nbFaits === equipements.length;
   const heuresGroupe = sommeHeuresAnnee(equipements, references, freqCouranteParEquipement, siteSousContrat);
 
   return (
     <div className="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
       <button
         onClick={() => setOuvert((v) => !v)}
-        className="flex w-full items-center gap-3 px-1 py-2 text-left"
+        className={`flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left ${toutFait ? "bg-green-50" : ""}`}
       >
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${couleur.bg}`}>
-          <Cog className={`h-5 w-5 ${couleur.text}`} strokeWidth={2} />
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toutFait ? "bg-green-100" : couleur.bg}`}>
+          {toutFait ? (
+            <CheckCircle2 className="h-5 w-5 text-green-700" strokeWidth={2.25} />
+          ) : (
+            <Cog className={`h-5 w-5 ${couleur.text}`} strokeWidth={2} />
+          )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold text-slate-900">{nom}</span>
           <span className="block text-xs text-slate-500">{equipements.length} équipement(s)</span>
+          <span className="mt-1 flex items-center gap-2">
+            <span className="h-2 max-w-40 flex-1 overflow-hidden rounded-full bg-slate-200">
+              <span
+                className={`block h-full rounded-full ${toutFait ? "bg-green-600" : "bg-green-500"}`}
+                style={{ width: `${equipements.length ? (nbFaits / equipements.length) * 100 : 0}%` }}
+              />
+            </span>
+            <span className={`text-xs font-bold ${toutFait ? "text-green-700" : "text-slate-700"}`}>
+              {nbFaits} / {equipements.length} faits
+            </span>
+          </span>
           {isAdmin && (heuresGroupe.prevues.heuresTech > 0 || heuresGroupe.prevues.heuresAssistant > 0) && (
             <CarteHeures titre="Heures prévues" heures={heuresGroupe} compact />
           )}
@@ -226,6 +256,7 @@ function Groupe({
               siteId={siteId}
               onQr={onQr}
               nbPieces={piecesEnCours[eq.id] ?? 0}
+              fait={faits[eq.id]}
             />
           ))}
         </div>
@@ -243,6 +274,7 @@ function CarteEquipement({
   siteId,
   onQr,
   nbPieces,
+  fait,
 }: {
   eq: Equipement;
   type: TypeEquipement | undefined;
@@ -252,6 +284,7 @@ function CarteEquipement({
   siteId: string;
   onQr: (eq: Equipement) => void;
   nbPieces: number;
+  fait?: string;
 }) {
   const sousTitre = [type?.code ?? "Famille inconnue", eq.numero_equipement, eq.localisation]
     .filter((s) => s)
@@ -265,7 +298,11 @@ function CarteEquipement({
   return (
     <div
       className={`rounded-xl border p-3 ${
-        eq.hors_contrat ? "border-orange-300 bg-orange-50/40" : "border-slate-200/80 bg-slate-50/50"
+        fait
+          ? "border-green-300 bg-green-50"
+          : eq.hors_contrat
+            ? "border-orange-300 bg-orange-50/40"
+            : "border-slate-200/80 bg-slate-50/50"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -283,6 +320,12 @@ function CarteEquipement({
               </span>
             )}
           </div>
+          {fait && (
+            <p className="mt-1 flex items-center gap-1 text-sm font-bold text-green-700">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={2.25} />
+              Fait {fait}
+            </p>
+          )}
           {sousTitre && <p className="mt-0.5 text-sm font-bold text-slate-700">{sousTitre}</p>}
           {typeConcat && <p className="text-xs text-slate-400">{typeConcat}</p>}
           <RepereCerfa typeEquipementId={eq.type_equipement_id} champs={eq.champs_en_tete} compact />
@@ -355,7 +398,15 @@ function CarteEquipement({
           <Eye className="h-3.5 w-3.5" strokeWidth={2} />
           Visualiser
         </Link>
-        {type && (
+        {fait ? (
+          <Link
+            href={`/gmao/clients/${siteId}/equipements/${eq.id}/releves`}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-green-300 bg-white px-2 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+            Voir la fiche
+          </Link>
+        ) : type && (
           <Link
             href={`/gmao/clients/${siteId}/equipements/${eq.id}/releve/nouveau`}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-brand-green/30 bg-green-50 px-2 py-1.5 text-xs font-semibold text-brand-green-dark hover:bg-green-100"

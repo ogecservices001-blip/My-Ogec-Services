@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, ClipboardList, ImageIcon, Loader2, X } from "lucide-react";
+import { Camera, ClipboardList, ClipboardPaste, ImageIcon, Loader2, X } from "lucide-react";
 import { usePhotosOcr } from "@/components/gmao/photos-ocr";
 
 /// Bouton "scanner" à poser à côté d'un champ texte (référence, n° de
@@ -20,6 +20,25 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
   const [lignes, setLignes] = useState<string[] | null>(null);
   const photosOcr = usePhotosOcr();
   const [choixPhotoBi, setChoixPhotoBi] = useState(false);
+  const [zoneCollage, setZoneCollage] = useState(false);
+
+  async function collerCapture() {
+    setErreur(null);
+    try {
+      const elements = await navigator.clipboard.read();
+      for (const element of elements) {
+        const type = element.types.find((t) => t.startsWith("image/"));
+        if (type) {
+          const blob = await element.getType(type);
+          traiter(new File([blob], "capture.png", { type }));
+          return;
+        }
+      }
+      setZoneCollage(true);
+    } catch {
+      setZoneCollage(true);
+    }
+  }
 
   /// Réduit la photo avant envoi — plus rapide à transférer, et Cloud
   /// Vision n'a pas besoin de la pleine résolution pour lire du texte.
@@ -137,6 +156,17 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
                 Photo du BI
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setChoix(false);
+                collerCapture();
+              }}
+              className="flex w-full items-center gap-2 border-b border-slate-100 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <ClipboardPaste className="h-4 w-4 text-slate-500" strokeWidth={2} />
+              Coller une capture d&apos;écran
+            </button>
             {[
               { libelle: "Prendre une photo", Icone: Camera, ref: inputRef },
               { libelle: "Choisir dans la galerie", Icone: ImageIcon, ref: galerieRef },
@@ -162,6 +192,37 @@ export function OcrScanButton({ onRecognized }: { onRecognized: (texte: string) 
         <p className="absolute right-0 top-full z-10 mt-1 w-48 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700 shadow-md">
           {erreur}
         </p>
+      )}
+
+      {zoneCollage && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 sm:items-center" onClick={() => setZoneCollage(false)}>
+          <div className="w-full max-w-sm rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-bold text-slate-900">Coller une capture d&apos;écran</p>
+              <button type="button" onClick={() => setZoneCollage(false)} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100">
+                <X className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </div>
+            <div
+              tabIndex={0}
+              autoFocus
+              onPaste={(e) => {
+                const fichier = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+                if (!fichier) {
+                  setErreur("Pas d'image dans le presse-papiers : fais d'abord ta capture d'écran.");
+                  setZoneCollage(false);
+                  return;
+                }
+                e.preventDefault();
+                setZoneCollage(false);
+                traiter(fichier);
+              }}
+              className="flex h-32 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 text-center text-sm text-slate-500 outline-none focus:border-brand-green"
+            >
+              Fais ta capture d&apos;écran (Windows + Maj + S), clique ici puis Ctrl+V.
+            </div>
+          </div>
+        </div>
       )}
 
       {choixPhotoBi && photosOcr && (

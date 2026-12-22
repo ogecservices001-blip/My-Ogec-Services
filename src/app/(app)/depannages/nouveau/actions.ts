@@ -1,5 +1,6 @@
 "use server";
 
+import { ficheEquipement } from "@/lib/gmao/fiche-equipement";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -30,24 +31,6 @@ export type EquipementDuSite = {
   groupe: string;
   fiche: string;
 };
-
-function ficheEquipement(champs: unknown): string {
-  const c = (champs ?? {}) as Record<string, unknown>;
-  const v = (cle: string) => {
-    const t = String(c[cle] ?? "").trim();
-    return t && !/^sans objet$/i.test(t) ? t : "";
-  };
-  return [
-    v("typeEquipement1"),
-    v("typeEquipement2"),
-    v("typeEquipement3"),
-    v("marque"),
-    v("referenceUInt") && `Réf. UI ${v("referenceUInt")}`,
-    v("referenceUExt") && `Réf. UE ${v("referenceUExt")}`,
-  ]
-    .filter(Boolean)
-    .join(" - ");
-}
 
 export async function chargerEquipementsDuSite(siteId: string): Promise<EquipementDuSite[]> {
   await requireProfile();

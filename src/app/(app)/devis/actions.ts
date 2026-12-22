@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
+import { ficheEquipement } from "@/lib/gmao/fiche-equipement";
 import type { Tables } from "@/lib/types";
 import { NATURES_DEVIS_SELECTIONNABLES, delaiAppro } from "@/lib/devis/constants";
 import {
@@ -105,12 +106,12 @@ export async function chargerReferentielPU(): Promise<{ articles: ArticlePU[]; t
 
 export async function listerEquipementsDuSite(
   siteId: string,
-): Promise<{ id: string; libelle: string; localisation: string; groupe: string }[]> {
+): Promise<{ id: string; libelle: string; localisation: string; groupe: string; fiche: string }[]> {
   await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from("equipements")
-    .select("id, nom, numero_equipement, localisation, groupe")
+    .select("id, nom, numero_equipement, localisation, groupe, champs_en_tete")
     .eq("site_id", siteId)
     .order("nom");
   return (data ?? []).map((e) => {
@@ -119,6 +120,7 @@ export async function listerEquipementsDuSite(
       libelle: e.nom,
       localisation: e.localisation,
       groupe: e.groupe,
+      fiche: ficheEquipement(e.champs_en_tete),
     };
   });
 }

@@ -45,7 +45,7 @@ import { DELAI_APPRO_DEFAUT, delaiAppro } from "@/lib/devis/constants";
 
 type Option = { valeur: string; label: string };
 type SiteOption = { id: string; nom: string; site: string; horsContrat: boolean };
-type Equipement = { id: string; libelle: string; localisation: string; groupe: string };
+type Equipement = { id: string; libelle: string; localisation: string; groupe: string; fiche?: string };
 
 const CHAMP = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 const CHAMP_SM = "w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -1026,6 +1026,17 @@ function BlocPave({
           />
         </div>
       </div>
+
+      {(() => {
+        const eq = equipements.find((e) => e.id === equipementId);
+        if (!eq) return null;
+        const texte = eq.fiche || "fiche équipement non renseignée";
+        return (
+          <p className="truncate whitespace-nowrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700" title={`${eq.libelle} : ${texte}`}>
+            <span className="font-semibold text-slate-900">{eq.libelle}</span> : {texte}
+          </p>
+        );
+      })()}
 
       <div>
         <label className={ETIQUETTE}>Libellé du devis *</label>

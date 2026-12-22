@@ -281,7 +281,7 @@ function CarteEquipement({
               </span>
             )}
           </div>
-          {sousTitre && <p className="mt-0.5 text-xs text-slate-500">{sousTitre}</p>}
+          {sousTitre && <p className="mt-0.5 text-sm font-bold text-slate-700">{sousTitre}</p>}
           {typeConcat && <p className="text-xs text-slate-400">{typeConcat}</p>}
           <RepereCerfa typeEquipementId={eq.type_equipement_id} champs={eq.champs_en_tete} compact />
 

@@ -133,7 +133,7 @@ export function EquipementsListe({
           siteId={siteId}
           onQr={setQrOuvert}
           piecesEnCours={piecesEnCours}
-          ouvertParDefaut={groupesTries.length === 1 || vue !== "tous"}
+          ouvertParDefaut={groupesTries.length === 1}
         />
       ))}
 
@@ -209,7 +209,9 @@ function Groupe({
             <CarteHeures titre="Heures prévues" heures={heuresGroupe} compact />
           )}
         </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${ouvert ? "rotate-180" : ""}`} />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white shadow-sm">
+          <ChevronDown className={`h-6 w-6 text-slate-800 transition ${ouvert ? "rotate-180" : ""}`} strokeWidth={2.5} />
+        </span>
       </button>
       {ouvert && (
         <div className="space-y-2 px-4 pb-4">

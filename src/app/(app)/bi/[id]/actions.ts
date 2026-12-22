@@ -636,7 +636,10 @@ export async function envoyerBiParEmail(
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi." };
   }
 
-  await supabase.from("bons_intervention").update({ statut: Statuts.envoye }).eq("id", id);
+  await supabase
+    .from("bons_intervention")
+    .update({ statut: Statuts.envoye, envoye_client_le: new Date().toISOString(), envoye_client_a: choix.emails.join(", ") })
+    .eq("id", id);
   revalidatePath(`/bi/${id}`);
   return { ok: true };
 }

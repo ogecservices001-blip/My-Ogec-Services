@@ -116,7 +116,17 @@ export function BiDetail({
 
       <div className="mb-4 flex items-center justify-between gap-2">
         <p className="text-lg font-bold text-slate-900">{bon.numero || "BI (brouillon)"}</p>
-        <StatutBadge statut={bon.statut} />
+        {bon.envoye_client_le ? (
+          <span
+            title={bon.envoye_client_a ? `Envoyé à ${bon.envoye_client_a}` : undefined}
+            className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700"
+          >
+            Envoyé au client le{" "}
+            {new Intl.DateTimeFormat("fr-FR", { timeZone: "Indian/Reunion", day: "2-digit", month: "2-digit", year: "2-digit" }).format(new Date(bon.envoye_client_le))}
+          </span>
+        ) : (
+          <StatutBadge statut={bon.statut} />
+        )}
       </div>
 
       {STATUTS_AVEC_PDF.has(bon.statut) && (

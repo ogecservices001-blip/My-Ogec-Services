@@ -324,6 +324,8 @@ export type Database = {
           pole_principal: string
           prestas: NonNullable<Json>
           rapport_client_notifie_le: string | null
+          envoye_client_le: string | null
+          envoye_client_a: string
           sig_client: string
           sig_tech: string
           signataire: string
@@ -404,6 +406,8 @@ export type Database = {
           pole_principal?: string
           prestas?: NonNullable<Json>
           rapport_client_notifie_le?: string | null
+          envoye_client_le?: string | null
+          envoye_client_a?: string
           sig_client?: string
           sig_tech?: string
           signataire?: string
@@ -483,6 +487,8 @@ export type Database = {
           pole_principal?: string
           prestas?: NonNullable<Json>
           rapport_client_notifie_le?: string | null
+          envoye_client_le?: string | null
+          envoye_client_a?: string
           sig_client?: string
           sig_tech?: string
           signataire?: string

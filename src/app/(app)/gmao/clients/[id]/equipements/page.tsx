@@ -57,7 +57,9 @@ export default async function EquipementsSitePage({
     .order("created_at", { ascending: true });
   requeteFaits =
     creneauVisite?.visite_numero && creneauVisite?.visite_annee
-      ? requeteFaits.eq("visite_numero", creneauVisite.visite_numero).eq("visite_annee", creneauVisite.visite_annee)
+      ? requeteFaits.or(
+          `and(visite_numero.eq.${creneauVisite.visite_numero},visite_annee.eq.${creneauVisite.visite_annee}),and(visite_numero.is.null,created_at.gte.${ilYaSeptJours()})`,
+        )
       : requeteFaits.gte("created_at", ilYaSeptJours());
   const { data: relevesFaits } = await requeteFaits;
   const aujourdhui = new Date().toLocaleDateString("fr-FR", { timeZone: "Indian/Reunion" });

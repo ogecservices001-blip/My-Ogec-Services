@@ -28,8 +28,6 @@ function fmt(h: { heuresTech: number; heuresAssistant: number }): string {
   return `${h.heuresTech}h Tech / ${h.heuresAssistant}h Assistant`;
 }
 
-type VuePassage = "jour" | "passage" | "tous";
-
 export function EquipementsListe({
   siteId,
   equipements,
@@ -39,7 +37,6 @@ export function EquipementsListe({
   siteSousContrat,
   isAdmin,
   piecesEnCours = {},
-  prevus,
   faits = {},
 }: {
   siteId: string;
@@ -50,13 +47,9 @@ export function EquipementsListe({
   siteSousContrat: boolean;
   isAdmin: boolean;
   piecesEnCours?: Record<string, number>;
-  /// Arrivée depuis un créneau : équipements prévus à ce passage, montrés
-  /// en premier, ceux du jour d'abord (undefined hors planning).
-  prevus?: { id: string; ceJour: boolean }[];
   faits?: Record<string, string>;
 }) {
   const [qrOuvert, setQrOuvert] = useState<Equipement | null>(null);
-  const [vueChoisie, setVue] = useState<VuePassage | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -72,24 +65,8 @@ export function EquipementsListe({
     );
   }
 
-  const duPassage = new Set((prevus ?? []).map((p) => p.id));
-  const duJour = new Set((prevus ?? []).filter((p) => p.ceJour).map((p) => p.id));
-  const parVue: Record<VuePassage, Equipement[]> = {
-    jour: equipements.filter((e) => duJour.has(e.id)),
-    passage: equipements.filter((e) => duPassage.has(e.id)),
-    tous: equipements,
-  };
-  const nbPrevus = parVue.passage.length;
-  const boutons: { v: VuePassage; l: string }[] = [
-    ...(parVue.jour.length > 0 ? [{ v: "jour" as const, l: `Prévus ce jour (${parVue.jour.length})` }] : []),
-    ...(nbPrevus > parVue.jour.length ? [{ v: "passage" as const, l: `Prévus à ce passage (${nbPrevus})` }] : []),
-    { v: "tous", l: `Tous les équipements (${equipements.length})` },
-  ];
-  const vue: VuePassage = nbPrevus === 0 ? "tous" : (boutons.find((b) => b.v === vueChoisie) ?? boutons[0]).v;
-  const affiches = parVue[vue];
-
   const parGroupe = new Map<string, Equipement[]>();
-  for (const eq of affiches) {
+  for (const eq of equipements) {
     const g = eq.groupe.trim() || "Sans groupe";
     const liste = parGroupe.get(g) ?? [];
     liste.push(eq);
@@ -107,31 +84,13 @@ export function EquipementsListe({
 
   return (
     <div className="space-y-3">
-      {prevus && nbPrevus === 0 && (
-        <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          Aucun équipement n&apos;est prévu précisément à ce passage : voici tout le parc du site.
-        </p>
-      )}
-      {nbPrevus > 0 && (
-        <div className={`grid gap-1 rounded-xl bg-slate-100 p-1 ${boutons.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-          {boutons.map((o) => (
-            <button
-              key={o.v}
-              onClick={() => setVue(o.v)}
-              className={`rounded-lg px-2 py-2.5 text-sm font-semibold ${vue === o.v ? "bg-brand-green text-white shadow-sm" : "text-slate-600"}`}
-            >
-              {o.l}
-            </button>
-          ))}
-        </div>
-      )}
       {isAdmin && (heuresSite.prevues.heuresTech > 0 || heuresSite.prevues.heuresAssistant > 0) && (
         <CarteHeures titre="Heures prévues (ce site)" heures={heuresSite} />
       )}
 
       {groupesTries.map((groupe, i) => (
         <Groupe
-          key={`${groupe}|${vue}`}
+          key={groupe}
           nom={groupe}
           couleur={COULEURS[i % COULEURS.length]}
           equipements={parGroupe.get(groupe)!}

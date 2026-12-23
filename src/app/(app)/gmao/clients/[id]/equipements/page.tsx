@@ -47,20 +47,12 @@ export default async function EquipementsSitePage({
 
   const isAdmin = profile?.role === "admin";
 
-  const { data: creneauVisite } = passage
-    ? await supabase.from("creneaux_planning").select("visite_numero, visite_annee").eq("id", creneau!).single()
-    : { data: null };
-  let requeteFaits = supabase
+  const requeteFaits = supabase
     .from("releves")
     .select("equipement_id, nom_tech, created_at")
     .eq("site_id", id)
+    .gte("created_at", ilYaSeptJours())
     .order("created_at", { ascending: true });
-  requeteFaits =
-    creneauVisite?.visite_numero && creneauVisite?.visite_annee
-      ? requeteFaits.or(
-          `and(visite_numero.eq.${creneauVisite.visite_numero},visite_annee.eq.${creneauVisite.visite_annee}),and(visite_numero.is.null,created_at.gte.${ilYaSeptJours()})`,
-        )
-      : requeteFaits.gte("created_at", ilYaSeptJours());
   const { data: relevesFaits } = await requeteFaits;
   const aujourdhui = new Date().toLocaleDateString("fr-FR", { timeZone: "Indian/Reunion" });
   const faits: Record<string, string> = {};
@@ -191,7 +183,6 @@ export default async function EquipementsSitePage({
         siteSousContrat={!site.hors_contrat}
         isAdmin={isAdmin}
         piecesEnCours={piecesEnCours}
-        prevus={passage?.equipements}
         faits={faits}
       />
     </div>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { avecHeure } from "@/lib/depannage/heure";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -72,7 +73,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       .order("updated_at", { ascending: true }),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, client_nom, client_site, equipement_nom, date_creation, date_intervention_prevue, intervenant_id, bon_intervention_id")
+      .select("id, numero, client_nom, client_site, equipement_nom, date_creation, date_intervention_prevue, heure_intervention_prevue, intervenant_id, bon_intervention_id")
       .eq("statut", "nouvelle")
       .order("date_creation", { ascending: true }),
     supabase
@@ -161,7 +162,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       id: d.id,
       href: `/depannages/${d.id}`,
       titre: `N°${d.numero} — ${clientSite(d.client_nom, d.client_site)}`,
-      detail: `${d.date_intervention_prevue ? `Prévu le ${formaterJourCourt(d.date_intervention_prevue)}` : "Sans date"} · ${nomProfil.get(d.intervenant_id as string) ?? "?"}`,
+      detail: `${d.date_intervention_prevue ? `Prévu le ${avecHeure(formaterJourCourt(d.date_intervention_prevue), d.heure_intervention_prevue)}` : "Sans date"} · ${nomProfil.get(d.intervenant_id as string) ?? "?"}`,
     }));
 
   // ---------- Devis ----------

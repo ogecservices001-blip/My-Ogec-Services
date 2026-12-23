@@ -40,6 +40,7 @@ export type DepannageInitial = {
   email: string;
   intervenantId: string;
   dateInterventionPrevue: string;
+  heureInterventionPrevue: string;
   emailDejaEnvoye: boolean;
 };
 
@@ -588,7 +589,7 @@ export function NouveauDepannageForm({
 
         <div className="mt-5 border-t border-slate-100 pt-4">
           <h2 className="mb-3 text-sm font-bold text-slate-900">Affectation</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">Intervenant assigné</label>
             <select
@@ -610,6 +611,15 @@ export function NouveauDepannageForm({
               type="date"
               name="date_intervention_prevue"
               defaultValue={initial?.dateInterventionPrevue}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Heure d&apos;intervention prévue</label>
+            <input
+              type="time"
+              name="heure_intervention_prevue"
+              defaultValue={initial?.heureInterventionPrevue}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
             />
           </div>

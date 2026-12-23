@@ -41,6 +41,7 @@ export default async function ModifierDepannagePage({ params }: { params: Promis
           email: demande.email,
           intervenantId: demande.intervenant_id ?? "",
           dateInterventionPrevue: demande.date_intervention_prevue ?? "",
+          heureInterventionPrevue: demande.heure_intervention_prevue ?? "",
           emailDejaEnvoye: Boolean(demande.email_prise_en_compte_envoye_le),
         }}
       />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFiltreClientSite } from "@/components/filtre-client-site";
+import { avecHeure } from "@/lib/depannage/heure";
 import { lieuComplet, motifComplet } from "@/lib/depannage/motifs";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -240,7 +241,7 @@ export function DepannagesListe({
               devis.length > 0 ? devis.map((dv) => `${dv.numero} (${LABEL_STATUT_DEVIS[dv.statut]})`).join(", ") : "",
               formaterDateHeure(d.date_creation),
               intervenant?.name ?? "",
-              d.date_intervention_prevue ? formaterDate(d.date_intervention_prevue) : "",
+              d.date_intervention_prevue ? avecHeure(formaterDate(d.date_intervention_prevue), d.heure_intervention_prevue) : "",
               <div key="actions" className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
                 {!isAdmin && moiId && d.intervenant_id !== moiId && (
                   <button

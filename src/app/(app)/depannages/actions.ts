@@ -1,6 +1,7 @@
 "use server";
 
 import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
+import { avecHeure } from "@/lib/depannage/heure";
 import { lieuComplet, localisationsDe, motifComplet } from "@/lib/depannage/motifs";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
@@ -79,7 +80,7 @@ export async function envoyerConfirmation(
       equipements: demande.equipement_nom,
       numeroDemandeClient: demande.numero_demande_client,
       intervenant: intervenantTexte,
-      dateInterventionPrevue: demande.date_intervention_prevue ? formaterDateJour(demande.date_intervention_prevue) : "",
+      dateInterventionPrevue: demande.date_intervention_prevue ? avecHeure(formaterDateJour(demande.date_intervention_prevue), demande.heure_intervention_prevue) : "",
       codePostal: site?.code_postal ?? "",
       commune: site?.commune ?? "",
       adresse: site?.adresse ?? "",

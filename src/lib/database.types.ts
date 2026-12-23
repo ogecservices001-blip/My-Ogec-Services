@@ -1100,6 +1100,7 @@ export type Database = {
           client_site: string
           date_creation: string
           date_intervention_prevue: string | null
+          heure_intervention_prevue: string | null
           date_traitement: string | null
           email: string
           email_prise_en_compte_envoye_le: string | null
@@ -1130,6 +1131,7 @@ export type Database = {
           client_site?: string
           date_creation?: string
           date_intervention_prevue?: string | null
+          heure_intervention_prevue?: string | null
           date_traitement?: string | null
           email?: string
           email_prise_en_compte_envoye_le?: string | null
@@ -1159,6 +1161,7 @@ export type Database = {
           client_site?: string
           date_creation?: string
           date_intervention_prevue?: string | null
+          heure_intervention_prevue?: string | null
           date_traitement?: string | null
           email?: string
           email_prise_en_compte_envoye_le?: string | null

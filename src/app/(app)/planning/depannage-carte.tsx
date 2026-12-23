@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { heureFr } from "@/lib/depannage/heure";
 import { CheckCircle2, ClipboardCheck, Wrench } from "lucide-react";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
 
@@ -24,7 +25,12 @@ export function DepannageCarte({
         {[depannage.client_nom, depannage.site].filter(Boolean).join(" — ")}
       </p>
       {depannage.equipement && <p className="text-xs text-slate-600 md:truncate">{depannage.equipement}</p>}
-      {!fait && <p className="mt-0.5 text-xs text-slate-500">{depannage.numero}</p>}
+      {!fait && (
+        <p className="mt-0.5 text-xs text-slate-500">
+          {depannage.heurePrevue && <span className="font-bold text-red-600">{heureFr(depannage.heurePrevue)} · </span>}
+          {depannage.numero}
+        </p>
+      )}
       {fait && depannage.numero && (
         <p className="mt-1.5 flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-1 text-[11px] font-semibold text-slate-600">
           <ClipboardCheck className="h-3 w-3 shrink-0" strokeWidth={2.25} />

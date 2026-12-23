@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { avecHeure } from "@/lib/depannage/heure";
 import { motifComplet } from "@/lib/depannage/motifs";
 import { CalendarDays, ClipboardCheck, ClipboardList, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
     chargerMesCreneaux(jour, jour),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, client_nom, client_site, site_id, equipement_id, equipements_supplementaires, motifs_supplementaires, equipement_nom, message, date_intervention_prevue, bon_intervention_id")
+      .select("id, numero, client_nom, client_site, site_id, equipement_id, equipements_supplementaires, motifs_supplementaires, equipement_nom, message, date_intervention_prevue, heure_intervention_prevue, bon_intervention_id")
       .eq("intervenant_id", profile.id)
       .eq("statut", "nouvelle"),
     supabase
@@ -106,7 +107,7 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
               return (
                 <div key={d.id} className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${q.style}`}>{q.texte}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${q.style}`}>{avecHeure(q.texte, d.date_intervention_prevue ? d.heure_intervention_prevue : null)}</span>
                     <span className="text-xs font-semibold text-slate-500">N°{d.numero}</span>
                   </div>
                   <p className="mt-1.5 text-sm font-semibold text-slate-900">

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { avecHeure } from "@/lib/depannage/heure";
 import { lieuComplet, localisationsDe, motifComplet } from "@/lib/depannage/motifs";
 import { equipementsDuBi } from "@/lib/gmao/recurrence-depannages";
 import { adressesDemande } from "@/lib/depannage/adresses";
@@ -122,7 +123,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
     ["Créé le", formaterDateHeure(demande.date_creation)],
     ["Traité le", demande.date_traitement ? formaterDateHeure(demande.date_traitement) : ""],
     ["Délai de traitement", formaterDelaiEntre(demande.date_creation, demande.date_traitement)],
-    ["Date d'intervention prévue", demande.date_intervention_prevue ? formaterDate(demande.date_intervention_prevue) : ""],
+    ["Date d'intervention prévue", demande.date_intervention_prevue ? avecHeure(formaterDate(demande.date_intervention_prevue), demande.heure_intervention_prevue) : ""],
     ["Réf. demande client", demande.numero_demande_client],
     ["Technicien assigné", intervenant?.name ?? ""],
     ["Accusé de réception envoyé", demande.accuse_envoye_le ? formaterDateHeure(demande.accuse_envoye_le) : ""],

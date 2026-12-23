@@ -16,6 +16,7 @@ export type DepannagePlanning = {
   site: string;
   equipement: string;
   heures: number | null;
+  heurePrevue?: string | null;
   numero: string;
   biId: string | null;
   demandeId: string | null;
@@ -40,7 +41,7 @@ export async function chargerDepannagesPlanning(
       .neq("statut", "brouillon"),
     supabase
       .from("demandes_depannage")
-      .select("id, numero, client_nom, client_site, equipement_nom, date_intervention_prevue, intervenant_id, bon_intervention_id")
+      .select("id, numero, client_nom, client_site, equipement_nom, date_intervention_prevue, heure_intervention_prevue, intervenant_id, bon_intervention_id")
       .not("intervenant_id", "is", null)
       .neq("statut", "traitee")
       .gte("date_intervention_prevue", debutISO)
@@ -89,6 +90,7 @@ export async function chargerDepannagesPlanning(
       site: d.client_site,
       equipement: d.equipement_nom,
       heures: null,
+      heurePrevue: d.heure_intervention_prevue as string | null,
       numero: d.numero,
       biId: null,
       demandeId: d.id,

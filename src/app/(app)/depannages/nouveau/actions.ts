@@ -1,6 +1,7 @@
 "use server";
 
 import { ficheEquipement } from "@/lib/gmao/fiche-equipement";
+import { avecHeure } from "@/lib/depannage/heure";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -93,6 +94,7 @@ export async function creerDepannage(
   const message = String(formData.get("message") ?? "").trim();
   const intervenantId = String(formData.get("intervenant_id") ?? "").trim();
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
+  const heureInterventionPrevue = dateInterventionPrevue ? String(formData.get("heure_intervention_prevue") ?? "").trim() : "";
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
   const numeroDemandeClient = String(formData.get("numero_demande_client") ?? "").trim();
   const adresses = await adressesDuFormulaire(formData);
@@ -147,6 +149,7 @@ export async function creerDepannage(
       statut: "nouvelle",
       intervenant_id: intervenantId || null,
       date_intervention_prevue: dateInterventionPrevue || null,
+      heure_intervention_prevue: heureInterventionPrevue || null,
       lieu_panne: lieuPanne,
       numero_demande_client: numeroDemandeClient,
     })
@@ -162,6 +165,7 @@ export async function creerDepannage(
       site: site.site,
       equipement: equipementNom,
       date: dateInterventionPrevue,
+      heure: heureInterventionPrevue,
       message: motifTexte,
     });
   }
@@ -183,7 +187,7 @@ export async function creerDepannage(
         equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,
-        dateInterventionPrevue: dateInterventionPrevue ? formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)) : "",
+        dateInterventionPrevue: dateInterventionPrevue ? avecHeure(formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)), heureInterventionPrevue) : "",
         codePostal: site.code_postal,
         commune: site.commune,
         adresse: site.adresse,
@@ -229,6 +233,7 @@ export async function modifierDepannage(
   const message = String(formData.get("message") ?? "").trim();
   const intervenantId = String(formData.get("intervenant_id") ?? "").trim();
   const dateInterventionPrevue = String(formData.get("date_intervention_prevue") ?? "").trim();
+  const heureInterventionPrevue = dateInterventionPrevue ? String(formData.get("heure_intervention_prevue") ?? "").trim() : "";
   const lieuPanne = String(formData.get("lieu_panne") ?? "").trim();
   const numeroDemandeClient = String(formData.get("numero_demande_client") ?? "").trim();
   const adresses = await adressesDuFormulaire(formData);
@@ -243,7 +248,7 @@ export async function modifierDepannage(
 
   const { data: existante, error: errExistante } = await supabase
     .from("demandes_depannage")
-    .select("numero, intervenant_id, date_intervention_prevue")
+    .select("numero, intervenant_id, date_intervention_prevue, heure_intervention_prevue")
     .eq("id", id)
     .single();
   if (errExistante || !existante) return { ok: false, erreur: "Dépannage introuvable." };
@@ -286,6 +291,7 @@ export async function modifierDepannage(
       message,
       intervenant_id: intervenantId || null,
       date_intervention_prevue: dateInterventionPrevue || null,
+      heure_intervention_prevue: heureInterventionPrevue || null,
       lieu_panne: lieuPanne,
       numero_demande_client: numeroDemandeClient,
     })
@@ -301,6 +307,7 @@ export async function modifierDepannage(
       site: site.site,
       equipement: equipementNom,
       date: dateInterventionPrevue,
+      heure: heureInterventionPrevue,
       message: motifTexte,
     });
   }
@@ -317,11 +324,15 @@ ${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus 
         tag: `depannage-${existante.numero}`,
       }),
     );
-  } else if (ancien && (existante.date_intervention_prevue ?? "") !== dateInterventionPrevue) {
+  } else if (
+    ancien &&
+    ((existante.date_intervention_prevue ?? "") !== dateInterventionPrevue ||
+      (existante.heure_intervention_prevue ?? "") !== heureInterventionPrevue)
+  ) {
     after(() =>
       notifierProfil(ancien, {
         titre: dateInterventionPrevue
-          ? `Dépannage N°${existante.numero} reporté au ${dateInterventionPrevue.split("-").reverse().join("/")}`
+          ? `Dépannage N°${existante.numero} prévu le ${avecHeure(dateInterventionPrevue.split("-").reverse().join("/"), heureInterventionPrevue)}`
           : `Dépannage N°${existante.numero} : date à redéfinir`,
         texte: lieu,
         url: "/",
@@ -347,7 +358,7 @@ ${intervenantTexte ? `Confié à ${intervenantTexte.split(" — ")[0]}` : "Plus 
         equipements: equipementNom,
         numeroDemandeClient,
         intervenant: intervenantTexte,
-        dateInterventionPrevue: dateInterventionPrevue ? formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)) : "",
+        dateInterventionPrevue: dateInterventionPrevue ? avecHeure(formaterDateJour(new Date(`${dateInterventionPrevue}T00:00:00`)), heureInterventionPrevue) : "",
         codePostal: site.code_postal,
         commune: site.commune,
         adresse: site.adresse,

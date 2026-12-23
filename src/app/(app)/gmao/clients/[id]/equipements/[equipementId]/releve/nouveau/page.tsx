@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ReserveTechnicien } from "@/components/gmao/reserve-technicien";
+import { peutIntervenir } from "@/lib/gmao/realisation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { freqCouranteCalculee } from "@/lib/gmao/releve-service";
@@ -22,6 +24,7 @@ export default async function NouveauRelevePage({
     supabase.from("profiles").select("name").in("role", ["technicien", "en_attente"]).order("name"),
   ]);
   if (!site || !eqData) notFound();
+  if (!peutIntervenir(profile, (eqData as Equipement).type_equipement_id)) return <ReserveTechnicien siteId={id} nom={(eqData as Equipement).nom} />;
   const equipement = eqData as Equipement;
 
   const { data: typeData } = await supabase

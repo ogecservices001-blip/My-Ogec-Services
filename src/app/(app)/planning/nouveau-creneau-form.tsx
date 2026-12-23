@@ -25,11 +25,12 @@ import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import type { CreneauAffiche } from "./creneau-carte";
 import { DemandeValidation } from "./demande-validation";
 import { formaterJourLong } from "@/lib/planning/dates";
+import { estTechnicien } from "@/lib/gmao/realisation";
 import { NATURES_DEMANDE } from "@/lib/planning/demande-client";
 import { formaterHeures, joursDeLaPeriode, journeeType, proposerVisiteSuivante } from "@/lib/planning/periode";
 
-type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean };
-type TechnicienOption = { id: string; name: string };
+type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean; technicien_requis?: boolean };
+type TechnicienOption = { id: string; name: string; qualite?: string | null };
 type Onglet = "sous_contrat" | "prestation" | "hors_client" | "demande";
 type Visite = { numero: number; total: number; annee: number };
 
@@ -771,6 +772,14 @@ export function NouveauCreneauForm({
                     vide="Aucun technicien trouvé"
                     options={techniciens.map((t) => ({ valeur: t.id, label: t.name }))}
                   />
+                  {onglet === "sous_contrat" &&
+                    sites.find((s) => s.id === siteId)?.technicien_requis &&
+                    technicienIds.length > 0 &&
+                    !technicienIds.some((id) => estTechnicien(techniciens.find((t) => t.id === id)?.qualite)) && (
+                      <p className="mt-2 rounded-lg bg-orange-100 px-3 py-2 text-sm font-semibold text-orange-800">
+                        ⚠ Technicien requis : ce site a des équipements réservés au technicien, et aucun technicien n&apos;est dans l&apos;équipe.
+                      </p>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

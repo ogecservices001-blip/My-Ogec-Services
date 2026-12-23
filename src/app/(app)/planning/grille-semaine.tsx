@@ -15,7 +15,7 @@ import { deplacerDepannage, type PosteHorsClientOption } from "./actions";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import { memoriserFiltre, type Filtre } from "@/lib/planning/filtre-equipe";
 
-type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean };
+type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean; technicien_requis?: boolean };
 type TechnicienOption = { id: string; name: string; qualite?: string };
 
 const FILTRES: { cle: Filtre; libelle: string; actif: string; inactif: string }[] = [

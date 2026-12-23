@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { ReserveTechnicien } from "@/components/gmao/reserve-technicien";
+import { peutIntervenir } from "@/lib/gmao/realisation";
+import { getCurrentProfile } from "@/lib/profile";
 import { CalendarDays, User, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { FilAjouter } from "@/components/fil-extra-context";
@@ -28,6 +31,7 @@ export default async function HistoriqueRelevesPage({
     supabase.from("releves").select("*").eq("equipement_id", equipementId).order("date", { ascending: false }),
   ]);
   if (!site || !eqData) notFound();
+  if (!peutIntervenir(await getCurrentProfile(), (eqData as Equipement).type_equipement_id)) return <ReserveTechnicien siteId={id} nom={(eqData as Equipement).nom} />;
   const equipement = eqData as Equipement;
   if (error) throw new Error(error.message);
 

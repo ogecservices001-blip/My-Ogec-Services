@@ -23,6 +23,7 @@ export type CreneauAffiche = {
   techniciens?: { id: string; name: string }[];
   bi?: { id: string; numero: string; statut: string } | null;
   validation?: EtatValidation | null;
+  technicienRequis?: boolean;
 };
 
 const STYLE_VALIDATION: Record<string, string> = {
@@ -99,6 +100,9 @@ export function CreneauCarte({
           <Users className="h-3 w-3" strokeWidth={2} />
           {creneau.techniciens.map((t) => t.name).join(", ")}
         </p>
+      )}
+      {creneau.technicienRequis && (
+        <p className="mt-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-[11px] font-bold text-orange-800">⚠ Technicien requis</p>
       )}
       {creneau.validation && (
         <p className={`mt-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${STYLE_VALIDATION[creneau.validation.statut]}`}>

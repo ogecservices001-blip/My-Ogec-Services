@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, FileText } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Lock } from "lucide-react";
 import { CreneauCarte } from "../creneau-carte";
 import { DepannageCarte } from "../depannage-carte";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
@@ -17,6 +17,7 @@ export type EtatIntervention = {
   dernierJour: boolean;
   fin: string;
   bi: { id: string; numero: string; statut: string } | null;
+  reserveTechnicien?: boolean;
 };
 
 /// Semaine du technicien connecté, du lundi au vendredi, en lecture seule :
@@ -153,6 +154,14 @@ export function BoutonBi({ creneau, etat }: { creneau: CreneauMonPlanning; etat?
         <ClipboardCheck className="h-4 w-4" strokeWidth={2.25} />
         Reprendre le BI
       </Link>
+    );
+  }
+  if (etat?.reserveTechnicien && !creneau.devis_id && !creneau.demande_nature) {
+    return (
+      <p className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2.5 text-sm font-semibold text-slate-500">
+        <Lock className="h-4 w-4" strokeWidth={2.25} />
+        BI à faire par le technicien
+      </p>
     );
   }
   if (etat && !etat.dernierJour) {

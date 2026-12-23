@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import Link from "next/link";
-import { ChevronDown, Cog, QrCode, Eye, Play, Clock, CheckCircle2 } from "lucide-react";
+import { ChevronDown, Cog, QrCode, Eye, Play, Clock, CheckCircle2, Lock } from "lucide-react";
+import { familleTechnicien } from "@/lib/gmao/realisation";
 import type { Equipement, TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 import { concatTypeEquipement, analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 import { sommeHeuresAnnee, calculerHeuresVisite, heuresCumulAnnee, type HeuresAnnee } from "@/lib/gmao/calcul-heures-visite";
@@ -38,6 +39,7 @@ export function EquipementsListe({
   isAdmin,
   piecesEnCours = {},
   faits = {},
+  accesComplet = true,
 }: {
   siteId: string;
   equipements: Equipement[];
@@ -48,6 +50,7 @@ export function EquipementsListe({
   isAdmin: boolean;
   piecesEnCours?: Record<string, number>;
   faits?: Record<string, string>;
+  accesComplet?: boolean;
 }) {
   const [qrOuvert, setQrOuvert] = useState<Equipement | null>(null);
   const router = useRouter();
@@ -103,6 +106,7 @@ export function EquipementsListe({
           onQr={setQrOuvert}
           piecesEnCours={piecesEnCours}
           faits={faits}
+          accesComplet={accesComplet}
           ouvertParDefaut={groupesTries.length === 1}
         />
       ))}
@@ -146,6 +150,7 @@ function Groupe({
   onQr,
   piecesEnCours,
   faits,
+  accesComplet,
   ouvertParDefaut,
 }: {
   siteSousContrat: boolean;
@@ -160,6 +165,7 @@ function Groupe({
   onQr: (eq: Equipement) => void;
   piecesEnCours: Record<string, number>;
   faits: Record<string, string>;
+  accesComplet: boolean;
   ouvertParDefaut: boolean;
 }) {
   const [ouvert, setOuvert] = useState(ouvertParDefaut);
@@ -216,6 +222,7 @@ function Groupe({
               onQr={onQr}
               nbPieces={piecesEnCours[eq.id] ?? 0}
               fait={faits[eq.id]}
+              reserve={!accesComplet && familleTechnicien(eq.type_equipement_id)}
             />
           ))}
         </div>
@@ -234,6 +241,7 @@ function CarteEquipement({
   onQr,
   nbPieces,
   fait,
+  reserve,
 }: {
   eq: Equipement;
   type: TypeEquipement | undefined;
@@ -244,6 +252,7 @@ function CarteEquipement({
   onQr: (eq: Equipement) => void;
   nbPieces: number;
   fait?: string;
+  reserve: boolean;
 }) {
   const sousTitre = [type?.code ?? "Famille inconnue", eq.numero_equipement, eq.localisation]
     .filter((s) => s)
@@ -349,6 +358,12 @@ function CarteEquipement({
         </div>
       )}
 
+      {reserve ? (
+        <p className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1.5 text-xs font-semibold text-orange-800">
+          <Lock className="h-3.5 w-3.5" strokeWidth={2} />
+          Réservé au technicien
+        </p>
+      ) : (
       <div className="mt-2 flex gap-2">
         <Link
           href={`/gmao/clients/${siteId}/equipements/${eq.id}`}
@@ -375,6 +390,7 @@ function CarteEquipement({
           </Link>
         )}
       </div>
+      )}
 
       {isAdmin && (
         <div className="mt-2">

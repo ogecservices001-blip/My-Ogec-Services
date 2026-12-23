@@ -12,6 +12,8 @@ import { interventionsDuBon } from "@/lib/bi/format";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { accesComplet, MESSAGE_BI_TECHNICIEN } from "@/lib/gmao/realisation";
+import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
 import { numeroBI, currentYear, now } from "@/lib/bi/format";
 import { Poles } from "@/lib/bi/constants";
 import { lireAutresSeries, type Serie } from "@/lib/planning/series-visite";
@@ -447,6 +449,16 @@ export async function enregistrerBI(
 ): Promise<ActionResult & { id?: string }> {
   const profile = await requireProfile();
   const supabase = await createClient();
+
+  if (
+    input.pole === Poles.entretienSousContrat &&
+    !input.devis_id &&
+    input.site_id &&
+    !accesComplet(profile) &&
+    (await sitesTechnicienRequis(supabase, [input.site_id])).has(input.site_id)
+  ) {
+    return { ok: false, erreur: MESSAGE_BI_TECHNICIEN };
+  }
 
   const cleEnvoi = statut === "averif" ? (input.cle_envoi ?? "").trim() : "";
   if (cleEnvoi) {

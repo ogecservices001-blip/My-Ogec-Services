@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { accesComplet } from "@/lib/gmao/realisation";
 import { chargerSuiviPieces, nombreEnCours } from "@/lib/gmao/suivi-pieces";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, ClipboardList, FileText, Plus, Upload, Download } from "lucide-react";
@@ -184,6 +185,7 @@ export default async function EquipementsSitePage({
         isAdmin={isAdmin}
         piecesEnCours={piecesEnCours}
         faits={faits}
+        accesComplet={accesComplet(profile)}
       />
     </div>
   );

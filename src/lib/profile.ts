@@ -5,6 +5,7 @@ export type Profile = {
   id: string;
   role: Role;
   name: string;
+  qualite: string | null;
 };
 
 /// Profil (rôle + nom) de l'utilisateur connecté, pour cette requête —
@@ -21,7 +22,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
 
   const { data } = await supabase
     .from("profiles")
-    .select("id, role, name")
+    .select("id, role, name, qualite")
     .eq("id", user.id)
     .single();
 

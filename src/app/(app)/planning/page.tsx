@@ -4,6 +4,8 @@ import { ArrowLeft, CalendarCheck, Download, Upload } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chargerCreneauxSemaine, chargerTechniciens, chargerPostesHorsClient } from "./actions";
+import { estTechnicien } from "@/lib/gmao/realisation";
+import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
 import { chargerDevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import { cookies } from "next/headers";
 import { GrilleSemaine } from "./grille-semaine";
@@ -37,6 +39,8 @@ export default async function PlanificationPage({
     ? [parametresRh.horaire_lundi, parametresRh.horaire_mardi, parametresRh.horaire_mercredi, parametresRh.horaire_jeudi, parametresRh.horaire_vendredi].map(Number)
     : null;
 
+  const requis = await sitesTechnicienRequis(supabase);
+  const qualiteParId = new Map(techniciens.map((t) => [t.id, t.qualite]));
   const avecSite = creneaux.filter((c) => c.site_id);
   const bis = await biDesInterventions(supabase, await creneauxDesInterventions(supabase, avecSite));
   const validations = await chargerEtatsValidation(supabase, creneaux.map((c) => c.id));
@@ -44,6 +48,14 @@ export default async function PlanificationPage({
     ...c,
     bi: c.site_id ? (bis.get(cleBi(c)) ?? null) : null,
     validation: validations.get(c.id) ?? null,
+    technicienRequis: Boolean(
+      c.site_id &&
+        c.visite_numero &&
+        !c.devis_id &&
+        !c.demande_nature &&
+        requis.has(c.site_id) &&
+        !(c.techniciens ?? []).some((t) => estTechnicien(qualiteParId.get(t.id))),
+    ),
   }));
   const [{ count: nbATraiter }, { count: nbAReproposer }, { data: enAttente }] = await Promise.all([
     supabase.from("demandes_validation_client").select("id", { count: "exact", head: true }).eq("statut", "autre_date").is("traite_le", null),
@@ -108,7 +120,7 @@ export default async function PlanificationPage({
       <GrilleSemaine
         key={`${lundi}-${creneau ?? ""}-${devis ?? ""}-${siteVisite ?? ""}-${visite ?? ""}`}
         lundiSemaine={lundi}
-        sites={sites ?? []}
+        sites={(sites ?? []).map((s) => ({ ...s, technicien_requis: requis.has(s.id) }))}
         techniciens={techniciens}
         postesHorsClient={postesHorsClient}
         devisARealiser={devisARealiser}

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ReserveTechnicien } from "@/components/gmao/reserve-technicien";
+import { peutIntervenir } from "@/lib/gmao/realisation";
 import { chargerDepannagesEquipements, ilYaDouzeMois } from "@/lib/gmao/recurrence-depannages";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import { chargerSuiviPieces } from "@/lib/gmao/suivi-pieces";
@@ -36,6 +38,7 @@ export default async function VisualiserEquipementPage({
     supabase.from("references_horaires").select("*"),
   ]);
   if (!site || !eqData) notFound();
+  if (!peutIntervenir(profile, (eqData as Equipement).type_equipement_id)) return <ReserveTechnicien siteId={id} nom={(eqData as Equipement).nom} />;
   const eq = eqData as Equipement;
 
   const { data: typeData } = await supabase

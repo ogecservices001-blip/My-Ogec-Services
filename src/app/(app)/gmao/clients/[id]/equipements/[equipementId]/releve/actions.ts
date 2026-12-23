@@ -1,6 +1,7 @@
 "use server";
 
 import { conserverChampsBloques } from "@/lib/gmao/champs-bloques";
+import { MESSAGE_RESERVE_TECHNICIEN, peutIntervenir } from "@/lib/gmao/realisation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
@@ -59,6 +60,7 @@ export async function creerReleve(
     .eq("id", equipementId)
     .single();
   if (errEq || !equipement) return { ok: false, erreur: "Équipement introuvable." };
+  if (!peutIntervenir(profile, equipement.type_equipement_id)) return { ok: false, erreur: MESSAGE_RESERVE_TECHNICIEN };
   if (profile.role !== "admin") {
     champsEnTete = conserverChampsBloques(champsEnTete, equipement.champs_en_tete as ChampsEnTeteEquipement);
   }
@@ -144,10 +146,10 @@ export type FicheReleve = {
 /// Tout ce qu'il faut pour ouvrir la fiche d'entretien d'un équipement depuis
 /// le BI Entretien, sans quitter l'assistant.
 export async function chargerFicheReleve(equipementId: string): Promise<FicheReleve | null> {
-  await requireProfile();
+  const profile = await requireProfile();
   const supabase = await createClient();
   const { data: equipement } = await supabase.from("equipements").select("*").eq("id", equipementId).single();
-  if (!equipement) return null;
+  if (!equipement || !peutIntervenir(profile, equipement.type_equipement_id)) return null;
   const [{ data: type }, freqCourante, devisParEquipement, { data: depannages }, { data: releves }] = await Promise.all([
     supabase.from("types_equipement").select("*").eq("id", equipement.type_equipement_id).single(),
     freqCouranteCalculee(supabase, equipementId),

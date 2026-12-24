@@ -67,7 +67,7 @@ export default async function DevisGroupeClientPage({
       ? supabase
           .from("devis")
           .select(
-            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture, site_id",
+            "id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture, facture_numero, site_id",
           )
           .in("site_id", siteIds)
       : Promise.resolve({ data: [] }),

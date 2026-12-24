@@ -7,6 +7,7 @@ import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { StatutBadge } from "@/components/bi/statut-badge";
 import { CLASSEMENT_LABELS, labelPole, labelStatut } from "@/lib/bi/constants";
 import { eur } from "@/lib/bi/format";
+import { dansLeRegistre } from "@/lib/facturation/registre";
 
 type BonResume = {
   id: string;
@@ -22,6 +23,8 @@ type BonResume = {
   mois_facturation: string;
   montantHt: number | null;
   devis: { id: string; numero: string; mois: string; montant: number } | null;
+  factureNumero: string;
+  factureLe: string;
 };
 
 const COULEUR_CLASSEMENT: Record<string, string> = {
@@ -103,7 +106,20 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           ) : (
             "—"
           ),
-          <StatutBadge key="statut" statut={b.statut} />,
+          <span key="statut" className="inline-flex flex-wrap items-center gap-1">
+            <StatutBadge statut={b.statut} />
+            {b.factureNumero && (
+              <a
+                href={dansLeRegistre(b.factureLe) ? `/facturation/encaissements/pdf?numero=${encodeURIComponent(b.factureNumero)}` : "/facturation/factures"}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Facture ${b.factureNumero}`}
+                className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800 hover:bg-green-200"
+              >
+                Facturé
+              </a>
+            )}
+          </span>,
         ])}
         valeurs={bons.map((b) => [
           b.numero || "BI (brouillon)",
@@ -114,7 +130,7 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           labelClassement(b.classement),
           b.mois_facturation || b.devis?.mois || "",
           undefined,
-          labelStatut(b.statut),
+          b.factureNumero ? `${labelStatut(b.statut)} · Facturé` : labelStatut(b.statut),
         ])}
         vide="Aucun bon validé"
       />

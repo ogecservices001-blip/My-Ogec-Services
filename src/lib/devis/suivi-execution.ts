@@ -10,13 +10,14 @@ type DevisSuivi = {
   debours_materiel_prevu: number | null;
   fourniture_stock_comptoir: boolean;
   commande_fournisseur_terminee: boolean;
+  facture_numero?: string | null;
 };
 
-function estCommande(d: { date_commande_client: string; annule: boolean }): boolean {
-  return Boolean(d.date_commande_client) && !d.annule;
+function estCommande(d: { date_commande_client: string; annule: boolean; facture_numero?: string | null }): boolean {
+  return Boolean(d.date_commande_client) && !d.annule && !d.facture_numero;
 }
 
-export function etatPlanification(d: { date_commande_client: string; annule: boolean }, planifie: boolean): EtatPlanification | null {
+export function etatPlanification(d: { date_commande_client: string; annule: boolean; facture_numero?: string | null }, planifie: boolean): EtatPlanification | null {
   if (!estCommande(d)) return null;
   return planifie ? "oui" : "non";
 }

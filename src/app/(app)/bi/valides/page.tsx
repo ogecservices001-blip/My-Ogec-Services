@@ -13,7 +13,7 @@ export default async function BiValidesPage() {
   const { data: bons } = await supabase
     .from("bons_intervention")
     .select(
-      "id, numero, statut, pole, client_nom, site, equipement_nom, equipement_localisation, updated_at, classement, mois_facturation, site_id, devis_id, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, taux_horaire_facture, forfait_deplacement_facture, visite_total",
+      "id, numero, statut, pole, client_nom, site, equipement_nom, equipement_localisation, updated_at, classement, mois_facturation, site_id, devis_id, temps_passe, nombre_deplacements, prestas, interventions_supplementaires, taux_horaire_facture, forfait_deplacement_facture, visite_total, facture_numero, facture_le",
     )
     .in("statut", STATUTS_VALIDES)
     .order("updated_at", { ascending: false });
@@ -28,7 +28,7 @@ export default async function BiValidesPage() {
   const devisIds = [...new Set((bons ?? []).map((b) => b.devis_id).filter((id): id is string => Boolean(id)))];
   const { data: devis } =
     devisIds.length > 0
-      ? await supabase.from("devis").select("id, numero, mois_facturation, montant, facturation_partielle, montant_facture").in("id", devisIds)
+      ? await supabase.from("devis").select("id, numero, mois_facturation, montant, facturation_partielle, montant_facture, facture_numero, facture_le").in("id", devisIds)
       : { data: [] };
   const devisParId = new Map((devis ?? []).map((d) => [d.id, d]));
 
@@ -46,6 +46,8 @@ export default async function BiValidesPage() {
       const d = b.devis_id ? devisParId.get(b.devis_id) : undefined;
       return d ? { id: d.id, numero: d.numero, mois: d.mois_facturation ?? "", montant: montantAFacturer(d) } : null;
     })(),
+    factureNumero: b.facture_numero || (b.devis_id ? devisParId.get(b.devis_id)?.facture_numero : "") || "",
+    factureLe: (b.facture_numero ? b.facture_le : b.devis_id ? devisParId.get(b.devis_id)?.facture_le : null) ?? "",
   }));
 
   return <BonsValidesTableau bons={lignes} />;

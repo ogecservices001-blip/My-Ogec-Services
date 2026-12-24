@@ -47,7 +47,7 @@ export default async function DevisClientPage({ params }: { params: Promise<{ id
     supabase.from("sites_view").select("id, nom, site, hors_contrat").eq("id", id).single(),
     supabase
       .from("devis")
-      .select("id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture")
+      .select("id, numero, libelle, montant, date_devis, nature, date_commande_client, mois_facturation, bi_reference_historique, annule, debours_materiel_prevu, fourniture_stock_comptoir, commande_fournisseur_terminee, date_mise_a_disposition_fourniture, facture_numero")
       .eq("site_id", id),
     supabase.from("bons_intervention").select("devis_id, statut").eq("site_id", id).not("devis_id", "is", null),
     chargerDevisAEtablir([id]),

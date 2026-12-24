@@ -83,11 +83,11 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           b.site,
           [b.equipement_nom, b.equipement_localisation].filter(Boolean).join(" — "),
           `Pôle ${b.pole} · ${labelPole(b.pole)}`,
-          <span
-            key="classement"
-            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${COULEUR_CLASSEMENT[b.classement] ?? "bg-amber-100 text-amber-700"}`}
-          >
-            {labelClassement(b.classement)}
+          <span key="classement" className="inline-flex items-center gap-1">
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${COULEUR_CLASSEMENT[b.classement] ?? "bg-amber-100 text-amber-700"}`}>
+              {labelClassement(b.classement)}
+            </span>
+            <PastilleFacture numero={b.factureNumero} />
           </span>,
           b.mois_facturation ||
             (b.devis?.mois ? (
@@ -106,10 +106,7 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           ) : (
             "—"
           ),
-          <span key="statut" className="inline-flex flex-wrap items-center gap-1">
-            <StatutBadge statut={b.statut} />
-            <PastilleFacture numero={b.factureNumero} le={b.factureLe} />
-          </span>,
+          <StatutBadge key="statut" statut={b.statut} />,
         ])}
         valeurs={bons.map((b) => [
           b.numero || "BI (brouillon)",
@@ -117,10 +114,10 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           b.site,
           undefined,
           `Pôle ${b.pole} · ${labelPole(b.pole)}`,
-          labelClassement(b.classement),
+          b.factureNumero ? `${labelClassement(b.classement)} · Facturé` : labelClassement(b.classement),
           b.mois_facturation || b.devis?.mois || "",
           undefined,
-          b.factureNumero ? `${labelStatut(b.statut)} · Facturé` : labelStatut(b.statut),
+          labelStatut(b.statut),
         ])}
         vide="Aucun bon validé"
       />

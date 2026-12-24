@@ -24,6 +24,7 @@ const styles = StyleSheet.create({
   recommande: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 4 },
   objet: { fontFamily: "Helvetica-Bold", marginBottom: 14 },
   paragraphe: { marginBottom: 9, textAlign: "justify" },
+  signature: { marginLeft: 300, marginTop: 14 },
   table: { marginBottom: 10, borderWidth: 0.8, borderColor: "#999999" },
   ligneTable: { flexDirection: "row", borderBottomWidth: 0.5, borderColor: "#BBBBBB" },
   enteteTable: { backgroundColor: "#E8EEF7", fontFamily: "Helvetica-Bold" },
@@ -64,6 +65,14 @@ export const OBJETS_LETTRE: Record<number, string> = {
   2: "2e relance – factures impayées",
   3: "Mise en demeure de payer",
 };
+
+const estSignature = (p: string) => /^cordialement/i.test(p);
+const lignesSignature = (p: string) =>
+  p
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.includes("@") && !/\d{2} \d{2} \d{2} \d{2} \d{2}/.test(l))
+    .join("\n");
 
 function LettreRelance({
   logo,
@@ -145,6 +154,12 @@ function LettreRelance({
         {paragraphes.map((p, i) => {
           if (i === indexListe) return <View key={i}>{tableau}</View>;
           if (indexListe >= 0 && estListeFactures(p)) return null;
+          if (estSignature(p))
+            return (
+              <Text key={i} style={styles.signature}>
+                {lignesSignature(p)}
+              </Text>
+            );
           return (
             <Text key={i} style={styles.paragraphe}>
               {p}

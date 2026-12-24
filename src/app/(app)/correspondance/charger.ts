@@ -22,12 +22,13 @@ export async function chargerCorrespondance(
 ): Promise<LigneCorrespondance[]> {
   let requete = supabase
     .from("courriers")
-    .select("id, numero, site_id, date_courrier, objet, correspondant, created_at, sites(nom, site)")
+    .select("id, numero, site_id, date_courrier, objet, correspondant, created_at, sites!courriers_site_id_fkey(nom, site)")
     .eq("sens", sens)
     .order("date_courrier", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (ids) requete = requete.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  const { data } = await requete;
+  const { data, error } = await requete;
+  if (error) throw new Error(`Courriers illisibles : ${error.message}`);
   return (data ?? []).map((c) => {
     const s = (Array.isArray(c.sites) ? c.sites[0] : c.sites) as { nom: string; site: string } | null;
     return {

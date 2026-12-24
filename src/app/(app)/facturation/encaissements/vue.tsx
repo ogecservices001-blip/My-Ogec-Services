@@ -95,7 +95,6 @@ export function VueEncaissements({
   const [pending, startTransition] = useTransition();
   const { signaler, fenetre } = useChampManquant();
   const [onglet, setOnglet] = useState<Onglet>("a_encaisser");
-  const [pole, setPole] = useState("");
   const [tranche, setTranche] = useState<Anciennete | "">("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -128,7 +127,6 @@ export function VueEncaissements({
     onglet === "a_relancer" ? l.relance.aRelancer : onglet === "a_encaisser" || onglet === "clients" ? !l.solde : onglet === "soldees" ? l.solde : true,
   );
   const triees = parOnglet
-    .filter((l) => !pole || l.pole === pole)
     .filter((l) => onglet === "journal" || !tranche || l.tranche === tranche)
     .slice()
     .sort((a, b) => (onglet === "a_encaisser" || onglet === "a_relancer" ? b.retard - a.retard || a.echeance.localeCompare(b.echeance) : b.numero.localeCompare(a.numero)));
@@ -146,7 +144,6 @@ export function VueEncaissements({
     });
   }
 
-  const polesPresents = [...new Set(lignesToutes.map((l) => l.pole).filter(Boolean))].sort();
 
   const colonnes: ColonneTableur[] = [
     { titre: "N° facture", largeur: "14%" },
@@ -362,14 +359,6 @@ export function VueEncaissements({
             </button>
           ))}
         </div>
-        <select value={pole} onChange={(e) => setPole(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-          <option value="">Tous les pôles</option>
-          {polesPresents.map((p) => (
-            <option key={p} value={p}>
-              {p} — {labelPole(p)}
-            </option>
-          ))}
-        </select>
         {onglet === "journal" ? (
           <select value={moisJournal} onChange={(e) => setMoisJournal(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
             {moisDisponibles.map((m) => (
@@ -379,16 +368,15 @@ export function VueEncaissements({
             ))}
             <option value="">Tous les mois</option>
           </select>
-        ) : (
-          <select value={tranche} onChange={(e) => setTranche(e.target.value as Anciennete | "")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            <option value="">Toutes anciennetés</option>
-            {(Object.keys(LIBELLES_ANCIENNETE) as Anciennete[]).map((t) => (
-              <option key={t} value={t}>
-                {LIBELLES_ANCIENNETE[t]}
-              </option>
-            ))}
-          </select>
-        )}
+        ) : tranche ? (
+          <button
+            onClick={() => setTranche("")}
+            title="Enlever le filtre"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green/10 px-3 py-2 text-sm font-semibold text-brand-green-dark hover:bg-brand-green/20"
+          >
+            {LIBELLES_ANCIENNETE[tranche]} <X className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
       {bloc}
 

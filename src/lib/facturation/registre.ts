@@ -39,6 +39,9 @@ export type FactureRegistre = {
   observations: string;
   cree_par: string;
   created_at: string;
+  pdf_path: string;
+  envoyee_le: string | null;
+  envoyee_a: string;
 };
 
 export type Encaissement = {
@@ -54,7 +57,7 @@ export type Encaissement = {
 };
 
 export const COLONNES_FACTURE =
-  "id, numero, annee, chrono, type, facture_origine_id, facture_origine_numero, date_facture, echeance, site_id, n_affaire, client_nom, site_nom, pole, libelle, objets, montant_ht, taux_tva, montant_ttc, retenue_garantie, net_a_payer, observations, cree_par, created_at";
+  "id, numero, annee, chrono, type, facture_origine_id, facture_origine_numero, date_facture, echeance, site_id, n_affaire, client_nom, site_nom, pole, libelle, objets, montant_ht, taux_tva, montant_ttc, retenue_garantie, net_a_payer, observations, cree_par, created_at, pdf_path, envoyee_le, envoyee_a";
 
 export const COLONNES_ENCAISSEMENT = "id, facture_id, date_encaissement, montant, mode, banque, reference, saisi_par, created_at";
 

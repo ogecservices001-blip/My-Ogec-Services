@@ -34,7 +34,9 @@ export function VueFacturation({
   const [date, setDate] = useState(aujourdhui);
   const [erreur, setErreur] = useState<string | null>(null);
   const [avecRetenue, setAvecRetenue] = useState(false);
-  const [numeroAttribue, setNumeroAttribue] = useState<{ numero: string; objets: string } | null>(null);
+  const [numeroAttribue, setNumeroAttribue] = useState<{ numero: string; objets: string; factureId?: string; avertissement?: string } | null>(null);
+  const [joindreAnnexes, setJoindreAnnexes] = useState(true);
+  const [joindreReleves, setJoindreReleves] = useState(false);
   const automatique = dansLeRegistre(date);
 
   const triees = useMemo(
@@ -72,6 +74,8 @@ export function VueFacturation({
     setDate(aujourdhui);
     setErreur(null);
     setAvecRetenue(false);
+    setJoindreAnnexes(true);
+    setJoindreReleves(false);
   }
 
   function valider() {
@@ -80,9 +84,14 @@ export function VueFacturation({
     if (!automatique && !numero.trim()) return signaler("Saisis le n° de facture", "facture-numero");
     const l = enSaisie;
     startTransition(async () => {
-      const r = await marquerFacture(l.map((x) => ({ type: x.type, id: x.id })), automatique ? "" : numero, date, automatique && avecRetenue);
+      const r = await marquerFacture(l.map((x) => ({ type: x.type, id: x.id })), automatique ? "" : numero, date, automatique && avecRetenue, {
+        annexes: joindreAnnexes,
+        releves: joindreReleves && l.some((x) => x.contrat),
+      });
       if (!r.ok) return setErreur(r.erreur);
-      setNumeroAttribue(automatique && r.numero ? { numero: r.numero, objets: l.map(cle).join(",") } : null);
+      setNumeroAttribue(
+        automatique && r.numero ? { numero: r.numero, objets: l.map(cle).join(","), factureId: r.factureId, avertissement: r.avertissement } : null,
+      );
       setEnSaisie(null);
       setCoches([]);
       router.refresh();
@@ -190,6 +199,11 @@ export function VueFacturation({
             Facture enregistrée sous le n° <span className="font-bold">{numeroAttribue.numero}</span>.
           </span>
           <span className="flex items-center gap-3">
+            {numeroAttribue.factureId && (
+              <a href={`/facturation/encaissements/pdf?id=${numeroAttribue.factureId}`} target="_blank" rel="noreferrer" className="font-semibold underline">
+                Facture PDF
+              </a>
+            )}
             <Link href={`/facturation/preparer?objets=${encodeURIComponent(numeroAttribue.objets)}`} className="font-semibold underline">
               Préparer la facture (Excel avec le n°)
             </Link>
@@ -200,6 +214,7 @@ export function VueFacturation({
               ✕
             </button>
           </span>
+          {numeroAttribue.avertissement && <p className="w-full text-amber-800">{numeroAttribue.avertissement}</p>}
         </div>
       )}
       {erreur && !enSaisie && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
@@ -260,6 +275,16 @@ export function VueFacturation({
             </div>
           ) : (
             <div key="action" className="flex flex-nowrap items-center justify-end gap-1.5">
+              {dansLeRegistre(l.factureLe) && (
+                <a
+                  href={`/facturation/encaissements/pdf?numero=${encodeURIComponent(l.factureNumero)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="whitespace-nowrap rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                >
+                  PDF
+                </a>
+              )}
               <Link
                 href={`/facturation/preparer?objets=${encodeURIComponent(cle(l))}`}
                 className="whitespace-nowrap rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
@@ -319,6 +344,16 @@ export function VueFacturation({
                   <input type="checkbox" checked={avecRetenue} onChange={(e) => setAvecRetenue(e.target.checked)} className="h-4 w-4 accent-brand-green" />
                   Retenue de garantie 5 %
                 </label>
+                <label className="mb-2 flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={joindreAnnexes} onChange={(e) => setJoindreAnnexes(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+                  Joindre les pièces au PDF (BI, commande client)
+                </label>
+                {enSaisie.some((x) => x.contrat) && (
+                  <label className="mb-3 flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" checked={joindreReleves} onChange={(e) => setJoindreReleves(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+                    Joindre les relevés des techniciens
+                  </label>
+                )}
               </>
             ) : (
               <>

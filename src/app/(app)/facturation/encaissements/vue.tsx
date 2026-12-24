@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Download, FileText, Plus, Send, Trash2, X } from "lucide-react";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { useChampManquant } from "@/components/champ-manquant";
@@ -41,6 +41,8 @@ import {
   ajouterEncaissement,
   creerFactureManuelle,
   enregistrerRelance,
+  envoyerFactureClient,
+  genererPdfFactureAction,
   modifierFacture,
   supprimerEncaissement,
   supprimerFactureRegistre,
@@ -469,6 +471,24 @@ export function VueEncaissements({
           encaissements={encaissements.filter((e) => e.facture_id === detail.id)}
           avoirs={lignesToutes.filter((l) => l.facture_origine_id === detail.id)}
           relances={relances.filter((r) => r.facture_id === detail.id)}
+          site={sites.find((x) => x.id === detail.site_id) ?? null}
+          nomUtilisateur={nomUtilisateur}
+          signaler={signaler}
+          onGenererPdf={(annexes, releves) => {
+            setErreur(null);
+            startTransition(async () => {
+              const r = await genererPdfFactureAction(detail.id, annexes, releves);
+              if (!r.ok) return setErreur(r.erreur);
+              setMessage(`PDF de ${detail.numero} produit.${r.avertissement ? ` ${r.avertissement}` : ""}`);
+              router.refresh();
+            });
+          }}
+          onEnvoyer={(s, apres) =>
+            executer(() => envoyerFactureClient({ facture_id: detail.id, ...s }), () => {
+              setMessage(`${detail.numero} envoyée au client.`);
+              apres();
+            })
+          }
           onSupprimerRelance={(id) => {
             if (!window.confirm("Supprimer cette relance de l'historique ?")) return;
             executer(() => supprimerRelance(id));
@@ -505,7 +525,7 @@ export function VueEncaissements({
             startTransition(async () => {
               const r = await creerFactureManuelle(s);
               if (!r.ok) return setErreur(r.erreur);
-              setMessage(`${s.type === "avoir" ? "Avoir" : "Facture"} enregistré sous le n° ${r.numero}.`);
+              setMessage(`${s.type === "avoir" ? "Avoir" : "Facture"} enregistré sous le n° ${r.numero}.${r.avertissement ? ` ${r.avertissement}` : ""}`);
               setAjout(false);
               router.refresh();
             });
@@ -739,6 +759,11 @@ function FenetreDetail({
   avoirs,
   relances,
   onSupprimerRelance,
+  site,
+  nomUtilisateur,
+  signaler,
+  onGenererPdf,
+  onEnvoyer,
   pending,
   erreur,
   onFermer,
@@ -751,6 +776,11 @@ function FenetreDetail({
   avoirs: Ligne[];
   relances: RelanceFacture[];
   onSupprimerRelance: (id: string) => void;
+  site: SiteOption | null;
+  nomUtilisateur: string;
+  signaler: Signaler;
+  onGenererPdf: (annexes: boolean, releves: boolean) => void;
+  onEnvoyer: (s: { destinataires: string[]; sujet: string; corps: string }, apres: () => void) => void;
   pending: boolean;
   erreur: string | null;
   onFermer: () => void;
@@ -768,6 +798,37 @@ function FenetreDetail({
     </div>
   );
   const lienObjet = (o: { type: string; id: string }) => (o.type === "devis" ? `/devis/${o.id}/statut` : `/bi/${o.id}`);
+  const [annexes, setAnnexes] = useState(true);
+  const [releves, setReleves] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+  const avoir = ligne.type === "avoir";
+  const sujetType = `${avoir ? "Avoir" : "Facture"} ${ligne.numero} – OGEC Services`;
+  const corpsType = [
+    "Madame, Monsieur,",
+    "",
+    `Veuillez trouver ci-joint ${avoir ? "notre avoir" : "notre facture"} n° ${ligne.numero} du ${formaterDate(ligne.date_facture)}, d'un montant de ${eur(Math.abs(Number(ligne.net_a_payer)))}${avoir ? "" : ` à régler avant le ${formaterDate(ligne.echeance)}`}, pour ${[ligne.client_nom, ligne.site_nom].filter(Boolean).join(" — ")}.`,
+    "",
+    avoir ? "Nous restons à votre disposition pour tout renseignement." : "Nous vous remercions par avance de votre règlement et restons à votre disposition pour tout renseignement.",
+    "",
+    "Cordialement,",
+    nomUtilisateur,
+    "OGEC Services",
+    "02 62 59 27 39",
+  ].join("\n");
+  const [sujet, setSujet] = useState(sujetType);
+  const [corps, setCorps] = useState(corpsType);
+  const destinataires = useDestinataires(ligne.site_id, site?.courriel ? [site.courriel] : []);
+
+  function envoyer() {
+    if (destinataires.destinataires().length === 0) {
+      return signaler((destinataires.contacts ?? []).length === 0 ? "Aucun destinataire" : "Coche au moins un destinataire", "envoi-facture-destinataire", {
+        detail: "Ce site n'a pas d'adresse cochée : tape l'adresse dans « Autre adresse ».",
+      });
+    }
+    if (!sujet.trim()) return signaler("Écris l'objet du mail", null);
+    if (!corps.trim()) return signaler("Écris le texte du mail", null);
+    onEnvoyer({ destinataires: destinataires.destinataires(), sujet, corps }, () => setEnvoi(false));
+  }
 
   return (
     <Fenetre titre={`${ligne.type === "avoir" ? "Avoir" : "Facture"} ${ligne.numero}`} sousTitre={`${ligne.client_nom} — ${ligne.site_nom}`} onFermer={onFermer} large>
@@ -801,6 +862,76 @@ function FenetreDetail({
           {ligne.facture_origine_id ? " : déduit de son reste dû." : " : à rembourser ou à déduire."}
         </p>
       )}
+
+      <div className="mt-4 rounded-lg border border-slate-200 px-3 py-2.5">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">PDF {avoir ? "de l'avoir" : "de la facture"}</p>
+        {ligne.pdf_path ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`/facturation/encaissements/pdf?id=${ligne.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+            >
+              <FileText className="h-4 w-4" /> {avoir ? "Avoir" : "Facture"} PDF
+            </a>
+            <button
+              onClick={() => setEnvoi(!envoi)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-green-dark"
+            >
+              <Send className="h-4 w-4" /> Envoyer au client
+            </button>
+            {ligne.envoyee_le && (
+              <span className="text-sm text-slate-600">
+                Envoyée le {formaterDate(ligne.envoyee_le)}
+                {ligne.envoyee_a ? ` à ${ligne.envoyee_a}` : ""}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={annexes} onChange={(e) => setAnnexes(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+              Joindre les pièces (BI, commande client)
+            </label>
+            {ligne.pole === "20" && (
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" checked={releves} onChange={(e) => setReleves(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+                Joindre les relevés des techniciens
+              </label>
+            )}
+            <button
+              onClick={() => onGenererPdf(annexes, releves)}
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+            >
+              <FileText className="h-4 w-4" /> {pending ? "Production..." : "Générer le PDF"}
+            </button>
+          </div>
+        )}
+        {envoi && ligne.pdf_path && (
+          <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+            <ChoixDestinataires etat={destinataires} idChamp="envoi-facture-destinataire" />
+            <div>
+              <label className={ETIQUETTE}>Objet</label>
+              <input value={sujet} onChange={(e) => setSujet(e.target.value)} className={CHAMP} />
+            </div>
+            <div>
+              <label className={ETIQUETTE}>Texte du mail</label>
+              <textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={10} className={`${CHAMP} font-sans`} />
+            </div>
+            <p className="text-xs text-slate-500">Le PDF est joint. Copie cachée à ogec.services@orange.fr.</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setEnvoi(false)} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                Annuler
+              </button>
+              <button onClick={envoyer} disabled={pending} className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60">
+                {pending ? "Envoi..." : "Envoyer"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -1109,6 +1240,8 @@ function FenetreRelance({
   const destinataires = useDestinataires(depart.site_id, site?.courriel ? [site.courriel] : []);
   const [pdfEnCours, setPdfEnCours] = useState(false);
   const [erreurPdf, setErreurPdf] = useState<string | null>(null);
+  const [joindreFactures, setJoindreFactures] = useState(true);
+  const sansPdf = choisies.filter((c) => !c.pdf_path);
 
   async function telechargerPdf() {
     if (choisies.length === 0) return signaler("Coche au moins une facture", null);
@@ -1154,6 +1287,7 @@ function FenetreRelance({
       sujet,
       corps,
       note,
+      joindreFactures,
     });
   }
 
@@ -1241,6 +1375,17 @@ function FenetreRelance({
               )}
             </div>
             <textarea value={corps} onChange={(e) => setCorpsSaisi(e.target.value)} rows={14} className={`${CHAMP} font-sans`} />
+          </div>
+          <div>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={joindreFactures} onChange={(e) => setJoindreFactures(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+              {canal === "mail" ? "Joindre les factures (PDF) au mail" : "Ajouter les factures (PDF) à la suite de la lettre"}
+            </label>
+            {joindreFactures && sansPdf.length > 0 && (
+              <p className="mt-1 text-xs text-amber-700">
+                Pas de PDF pour {sansPdf.map((c) => c.numero).join(", ")} : {sansPdf.length > 1 ? "elles ne seront pas jointes" : "elle ne sera pas jointe"}. Génère le PDF depuis la fiche de la facture.
+              </p>
+            )}
           </div>
           {canal === "mail" && <p className="text-xs text-slate-500">Copie cachée à ogec.services@orange.fr. Réponse du client vers cette même adresse.</p>}
           {canal !== "mail" && (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { formaterDate } from "@/lib/format";
 import { formaterDateRegistre, joursEntre } from "@/lib/facturation/registre";
@@ -44,10 +45,17 @@ export function FacturesVue({ lignes, plusieursSites }: { lignes: FactureSite[];
       <Tableur
         colonnes={colonnes}
         lignes={lignes.map((l) => [
-          <Link key="n" href={`/facturation/encaissements?facture=${l.id}`} className="font-bold text-slate-900 hover:underline">
-            {l.numero}
-            {l.type === "avoir" ? " (avoir)" : ""}
-          </Link>,
+          <span key="n" className="inline-flex items-center gap-1.5">
+            <Link href={`/facturation/encaissements?facture=${l.id}`} className="font-bold text-slate-900 hover:underline">
+              {l.numero}
+              {l.type === "avoir" ? " (avoir)" : ""}
+            </Link>
+            {l.pdf_path && (
+              <a href={`/facturation/encaissements/pdf?id=${l.id}`} target="_blank" rel="noopener noreferrer" title="Facture PDF" className="text-red-600 hover:text-red-800">
+                <FileText className="h-4 w-4" />
+              </a>
+            )}
+          </span>,
           formaterDate(l.date_facture),
           ...(plusieursSites ? [l.site_nom] : []),
           l.libelle,

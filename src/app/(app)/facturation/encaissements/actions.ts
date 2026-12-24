@@ -15,6 +15,8 @@ import {
 import { insererFacture } from "@/lib/facturation/registre-serveur";
 import { CANAUX_RELANCE, messageMiseEnDemeure } from "@/lib/facturation/relances";
 import { genererLettreRelance, type LettreGeneree } from "@/lib/facturation/pdf-mise-en-demeure";
+import { BUCKET_FACTURES, enregistrerPdfFacture, telechargerPdfFacture } from "@/lib/facturation/pdf-facture";
+import { PDFDocument } from "pdf-lib";
 import { envoyerMailRelance } from "@/lib/facturation/email-relance";
 import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
@@ -32,7 +34,7 @@ function rafraichir() {
 export async function supprimerFactureRegistre(id: string): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
-  const { data: f } = await supabase.from("factures").select("id, numero, annee, chrono, objets").eq("id", id).maybeSingle();
+  const { data: f } = await supabase.from("factures").select("id, numero, annee, chrono, objets, pdf_path").eq("id", id).maybeSingle();
   if (!f) return { ok: false, erreur: "Facture introuvable." };
   const [{ count: nbEnc }, { count: nbAvoirs }, { data: derniere }] = await Promise.all([
     supabase.from("encaissements").select("id", { count: "exact", head: true }).eq("facture_id", id),
@@ -49,6 +51,7 @@ export async function supprimerFactureRegistre(id: string): Promise<ActionResult
   }
   const { error } = await supabase.from("factures").delete().eq("id", id);
   if (error) return { ok: false, erreur: error.message };
+  if (f.pdf_path) await supabase.storage.from(BUCKET_FACTURES).remove([f.pdf_path]);
   await supabase.rpc("rendre_chrono", { p_cle: CLE_CHRONO_FACTURE, p_annee: f.annee, p_valeur: f.chrono });
   for (const table of ["devis", "bons_intervention"] as const) {
     await supabase.from(table).update({ facture_numero: "", facture_le: null }).eq("facture_numero", f.numero);
@@ -72,7 +75,7 @@ export type SaisieFactureManuelle = {
   observations: string;
 };
 
-export async function creerFactureManuelle(s: SaisieFactureManuelle): Promise<ActionResult & { numero?: string }> {
+export async function creerFactureManuelle(s: SaisieFactureManuelle): Promise<ActionResult & { numero?: string; avertissement?: string }> {
   const profile = await requireAdmin();
   if (!DATE.test(s.date_facture)) return { ok: false, erreur: "Saisis la date de la facture." };
   if (!dansLeRegistre(s.date_facture)) return { ok: false, erreur: `Le registre commence le ${formaterDateRegistre()} : la date doit être en 2027 ou après.` };
@@ -119,8 +122,62 @@ export async function creerFactureManuelle(s: SaisieFactureManuelle): Promise<Ac
     cree_par: profile.name,
   });
   if (!r.ok) return r;
+  let avertissement: string | undefined;
+  try {
+    const pdf = await enregistrerPdfFacture(supabase, r.facture.id, { annexes: false, releves: false });
+    if (!pdf.ok) throw new Error(pdf.erreur);
+  } catch (e) {
+    avertissement = `${r.facture.numero} enregistrée, mais le PDF n'a pas pu être produit : ${messageErreur(e)}.`;
+    await signalerIncident({ source: "facture", titre: `PDF de la facture ${r.facture.numero} non produit`, detail: messageErreur(e), objetType: "facture", objetId: r.facture.id, lien: `/facturation/encaissements?facture=${r.facture.id}` });
+  }
   rafraichir();
-  return { ok: true, numero: r.facture.numero };
+  return { ok: true, numero: r.facture.numero, avertissement };
+}
+
+export async function genererPdfFactureAction(id: string, annexes: boolean, releves: boolean): Promise<ActionResult & { avertissement?: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  try {
+    const pdf = await enregistrerPdfFacture(supabase, id, { annexes, releves });
+    if (!pdf.ok) return { ok: false, erreur: pdf.erreur };
+    rafraichir();
+    return { ok: true, avertissement: pdf.manquants.length ? `PDF fait, mais : ${pdf.manquants.join(" ; ")}.` : undefined };
+  } catch (e) {
+    await signalerIncident({ source: "facture", titre: "PDF de facture non produit", detail: messageErreur(e), objetType: "facture", objetId: id, lien: `/facturation/encaissements?facture=${id}` });
+    return { ok: false, erreur: `Le PDF n'a pas pu être produit : ${messageErreur(e)}` };
+  }
+}
+
+export type SaisieEnvoiFacture = { facture_id: string; destinataires: string[]; sujet: string; corps: string };
+
+export async function envoyerFactureClient(s: SaisieEnvoiFacture): Promise<ActionResult> {
+  await requireAdmin();
+  const v = validerDestinataires(s.destinataires);
+  if (!v.ok) return v;
+  if (!s.sujet.trim()) return { ok: false, erreur: "Écris l'objet du mail." };
+  if (!s.corps.trim()) return { ok: false, erreur: "Écris le texte du mail." };
+  const supabase = await createClient();
+  const { data: f } = await supabase.from("factures").select("id, numero, pdf_path").eq("id", s.facture_id).maybeSingle();
+  if (!f) return { ok: false, erreur: "Facture introuvable." };
+  if (!f.pdf_path) return { ok: false, erreur: "Cette facture n'a pas encore de PDF : génère-le d'abord." };
+  const pdf = await telechargerPdfFacture(supabase, f.pdf_path);
+  if (!pdf) return { ok: false, erreur: "Le PDF de la facture est introuvable." };
+  try {
+    await envoyerMailRelance({
+      destinataires: v.emails,
+      sujet: s.sujet.trim(),
+      corps: s.corps.trim(),
+      piecesJointes: [{ filename: `${f.numero}.pdf`, content: pdf, contentType: "application/pdf" }],
+    });
+  } catch (e) {
+    const detail = messageErreur(e);
+    await signalerIncident({ source: "mail", titre: `Facture ${f.numero} non envoyée`, detail, objetType: "facture", objetId: f.id, lien: `/facturation/encaissements?facture=${f.id}` });
+    return { ok: false, erreur: `Le mail n'est pas parti : ${detail}` };
+  }
+  const { error } = await supabase.from("factures").update({ envoyee_le: aujourdhuiReunion(), envoyee_a: v.emails.join(", ") }).eq("id", f.id);
+  if (error) return { ok: false, erreur: `Facture envoyée, mais l'envoi n'a pas été noté : ${error.message}` };
+  rafraichir();
+  return { ok: true };
 }
 
 export type SaisieEncaissement = {
@@ -182,6 +239,7 @@ export type SaisieRelance = {
   sujet: string;
   corps: string;
   note: string;
+  joindreFactures?: boolean;
 };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -234,7 +292,7 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
   if (![1, 2, 3].includes(s.niveau)) return { ok: false, erreur: "Choisis le niveau de relance." };
   if (!CANAUX_RELANCE[s.canal]) return { ok: false, erreur: "Choisis le moyen de relance." };
   const supabase = await createClient();
-  const { data: factures } = await supabase.from("factures").select("id, numero, type, site_id").in("id", s.facture_ids);
+  const { data: factures } = await supabase.from("factures").select("id, numero, type, site_id, pdf_path").in("id", s.facture_ids);
   if (!factures || factures.length !== s.facture_ids.length || factures.some((f) => f.type !== "facture")) {
     return { ok: false, erreur: "Une des factures est introuvable : actualise la page." };
   }
@@ -294,6 +352,15 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
     }
   }
 
+  const facturesJointes: { numero: string; pdf: Buffer }[] = [];
+  if (s.joindreFactures && (s.canal === "mail" || lettre)) {
+    for (const f of factures) {
+      const pdf = await telechargerPdfFacture(supabase, String(f.pdf_path ?? ""));
+      if (pdf) facturesJointes.push({ numero: f.numero, pdf });
+    }
+  }
+  const piecesFactures = facturesJointes.map((x) => ({ filename: `${x.numero}.pdf`, content: x.pdf, contentType: "application/pdf" }));
+
   if (s.canal === "mail") {
     try {
       if (s.niveau === 3 && lettre) {
@@ -301,10 +368,10 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
           destinataires: emails,
           sujet: s.sujet.trim(),
           corps: messageMiseEnDemeure(lettre.client, lettre.total, profile.name),
-          piecesJointes: [{ filename: lettre.nomFichier, content: lettre.pdf, contentType: "application/pdf" }],
+          piecesJointes: [{ filename: lettre.nomFichier, content: lettre.pdf, contentType: "application/pdf" }, ...piecesFactures],
         });
       } else {
-        await envoyerMailRelance({ destinataires: emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
+        await envoyerMailRelance({ destinataires: emails, sujet: s.sujet.trim(), corps: s.corps.trim(), piecesJointes: piecesFactures.length ? piecesFactures : undefined });
       }
     } catch (e) {
       const detail = messageErreur(e);
@@ -318,6 +385,26 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
         lien: "/facturation/encaissements",
       });
       return { ok: false, erreur: `Le mail n'est pas parti : ${detail}` };
+    }
+  }
+
+  if (lettre && facturesJointes.length) {
+    try {
+      const document = await PDFDocument.load(lettre.pdf);
+      for (const x of facturesJointes) {
+        const source = await PDFDocument.load(x.pdf);
+        for (const page of await document.copyPages(source, source.getPageIndices())) document.addPage(page);
+      }
+      lettre = { ...lettre, pdf: Buffer.from(await document.save()) };
+    } catch (e) {
+      await signalerIncident({
+        source: "facture",
+        titre: `Factures non ajoutées à la lettre (${numerosFactures})`,
+        detail: messageErreur(e),
+        objetType: "facture",
+        objetId: factures[0].id,
+        lien: "/facturation/encaissements",
+      });
     }
   }
 

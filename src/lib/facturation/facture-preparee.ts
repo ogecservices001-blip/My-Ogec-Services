@@ -296,6 +296,29 @@ export async function preparerDepuisDevis(supabase: SupabaseClient<any>, id: str
   };
 }
 
+export async function preparerDepuisRegistre(
+  supabase: SupabaseClient<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  f: { site_id: string | null; pole: string; client_nom: string; site_nom: string; libelle: string; montant_ht: number; type: string; facture_origine_numero: string; date_facture: string },
+): Promise<FacturePreparee> {
+  const s = await chargerSite(supabase, f.site_id);
+  const avoir = f.type === "avoir";
+  return {
+    numeroClient: s ? numeroClient(f.pole, s.n_affaire) : "",
+    contrat: "",
+    numeroBi: "",
+    devis: "",
+    date: f.date_facture,
+    ordreService: "",
+    tel: s ? telDuSite(s) : "",
+    adresse: s ? adresseFacturation(s) : completer([f.client_nom], 5),
+    titre: [s?.site ?? f.site_nom, labelPole(f.pole)].filter(Boolean).join(" - "),
+    references: completer([avoir && f.facture_origine_numero ? `Avoir sur la facture n° ${f.facture_origine_numero}` : ""], 3),
+    lignes: [{ quantite: avoir ? "-1" : "1", designation: f.libelle || (avoir ? "Avoir" : "Prestation"), pu: nombreFr(Math.abs(Number(f.montant_ht))) }],
+    reglement: s?.conditions_paiement.trim() || "Règlement à 30 jours",
+    nomFichier: "",
+  };
+}
+
 export type ObjetFacture = { type: TypeFacture; id: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

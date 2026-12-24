@@ -78,6 +78,13 @@ const s = StyleSheet.create({
 });
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, " ")} €`;
+
+const prixUnitaire = (pu: string) => {
+  const brut = pu.trim();
+  if (!brut) return "";
+  const v = Number(brut.replace(/[\s\u202f\u00a0€]/g, "").replace(",", "."));
+  return Number.isFinite(v) ? eur(v) : `${brut} €`;
+};
 const fr = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split("-").reverse().join("/") : iso);
 
 let logoCache: Buffer | null | undefined;
@@ -176,7 +183,7 @@ function DocumentFacture({ f, d, logo }: { f: FactureRegistre; d: FacturePrepare
                 <View key={i} style={s.ligne} wrap={false}>
                   <Text style={s.cQte}>{l.quantite}</Text>
                   <Text style={[s.cDesc, titre ? { fontFamily: "Helvetica-Bold", paddingTop: 5 } : {}]}>{l.designation}</Text>
-                  <Text style={s.cPu}>{l.pu.trim() ? `${l.pu} €` : ""}</Text>
+                  <Text style={s.cPu}>{prixUnitaire(l.pu)}</Text>
                   <Text style={s.cTotal}>{montant !== null ? eur(montant) : ""}</Text>
                 </View>
               );

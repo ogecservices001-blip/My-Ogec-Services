@@ -29,7 +29,7 @@ const CLAUSE = [
   "1 - La propriété des fournitures ou travaux objets du marché n'est transférée au client qu'après complet paiement du prix convenu en principal, intérêt et frais compris.",
   "2 - Les acomptes perçus resteront acquis au besoin à titre de dommages et intérêts compensatoires.",
   "3 - Les risques relatifs aux fournitures ou travaux sont supportés par le client à compter de la date de réception ou de livraison, laquelle est portée sur le \"procès-verbal de réception\" ou de \"bon de livraison\". A défaut, la mise en demeure, adressée au client, de réceptionner les travaux ou les fournitures transfèrera le risque sur celui-ci.",
-  "4 - Retard de règlement : Si les conditions de règlement fixées contractuellement entre les parties mentionnées sur notre facture ne sont pas respectées, les conditions suivantes s'appliqueront de plein droit : Un taux de pénalités en cas de retard de paiement de 1,5% par mois de retard sera appliqué.",
+  "4 - Retard de règlement : Si les conditions de règlement fixées contractuellement entre les parties mentionnées sur notre facture ne sont pas respectées, les conditions suivantes s'appliqueront de plein droit : des pénalités de retard égales à trois fois le taux d'intérêt légal, ainsi qu'une indemnité forfaitaire de 40 € par facture pour frais de recouvrement (article 5.1 de nos conditions générales de vente).",
   "NOTA : Ces dispositions ne s'appliquent pas aux marchés publics.",
 ];
 

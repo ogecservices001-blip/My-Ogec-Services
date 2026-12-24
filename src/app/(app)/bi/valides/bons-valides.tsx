@@ -83,12 +83,13 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           b.site,
           [b.equipement_nom, b.equipement_localisation].filter(Boolean).join(" — "),
           `Pôle ${b.pole} · ${labelPole(b.pole)}`,
-          <span key="classement" className="inline-flex items-center gap-1">
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${COULEUR_CLASSEMENT[b.classement] ?? "bg-amber-100 text-amber-700"}`}>
+          b.factureNumero ? (
+            <PastilleFacture key="classement" numero={b.factureNumero} />
+          ) : (
+            <span key="classement" className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${COULEUR_CLASSEMENT[b.classement] ?? "bg-amber-100 text-amber-700"}`}>
               {labelClassement(b.classement)}
             </span>
-            <PastilleFacture numero={b.factureNumero} />
-          </span>,
+          ),
           b.mois_facturation ||
             (b.devis?.mois ? (
               <Link key="mois" href={`/devis/${b.devis.id}/statut`} title={`Mois de facturation du devis ${b.devis.numero}`} className="text-slate-400 hover:underline">
@@ -114,7 +115,7 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           b.site,
           undefined,
           `Pôle ${b.pole} · ${labelPole(b.pole)}`,
-          b.factureNumero ? `${labelClassement(b.classement)} · Facturé` : labelClassement(b.classement),
+          b.factureNumero ? "Facturé" : labelClassement(b.classement),
           b.mois_facturation || b.devis?.mois || "",
           undefined,
           labelStatut(b.statut),

@@ -7,12 +7,13 @@ export async function chargerCourriers(supabase: SupabaseClient<any>, sites: { i
   const nomSite = new Map(sites.map((s) => [s.id, s.site]));
   const { data } = await supabase
     .from("courriers")
-    .select("id, site_id, sens, date_courrier, objet, correspondant, fichier_nom, created_at")
+    .select("id, numero, site_id, sens, date_courrier, objet, correspondant, fichier_nom, created_at")
     .in("site_id", sites.map((s) => s.id))
     .order("date_courrier", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   return (data ?? []).map((c) => ({
     id: c.id,
+    numero: c.numero ?? "",
     siteId: c.site_id,
     site: nomSite.get(c.site_id) ?? "",
     sens: c.sens as CourrierLigne["sens"],

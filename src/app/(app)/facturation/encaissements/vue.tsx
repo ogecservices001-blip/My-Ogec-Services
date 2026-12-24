@@ -99,6 +99,7 @@ export function VueEncaissements({
   const [tranche, setTranche] = useState<Anciennete | "">("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [lettreAImprimer, setLettreAImprimer] = useState<{ id: string; numero: string } | null>(null);
   const [aEncaisser, setAEncaisser] = useState<Ligne | null>(null);
   const [detailId, setDetailId] = useState<string | null>(factureOuverte);
   const [ajout, setAjout] = useState(false);
@@ -316,8 +317,18 @@ export function VueEncaissements({
 
       {message && (
         <div className="mb-3 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-          <span>{message}</span>
-          <button onClick={() => setMessage(null)}>
+          <span>
+            {message}
+            {lettreAImprimer && (
+              <>
+                {" "}
+                <a href={`/repertoire/courriers/${lettreAImprimer.id}/pdf`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  Imprimer la lettre {lettreAImprimer.numero}
+                </a>
+              </>
+            )}
+          </span>
+          <button onClick={() => { setMessage(null); setLettreAImprimer(null); }}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -417,10 +428,20 @@ export function VueEncaissements({
           signaler={signaler}
           onFermer={() => { setARelancerDe(null); setErreur(null); }}
           onValider={(s) =>
-            executer(() => enregistrerRelance(s), () => {
-              setMessage(s.canal === "mail" ? "Relance envoyée et notée sur les factures." : "Relance notée sur les factures.");
-              setARelancerDe(null);
-            })
+            executer(
+              async () => {
+                const r = await enregistrerRelance(s);
+                if (r.ok && r.courrierId && s.canal === "courrier") setLettreAImprimer({ id: r.courrierId, numero: r.courrierNumero ?? "" });
+                else setLettreAImprimer(null);
+                return r;
+              },
+              () => {
+                setMessage(
+                  `${s.canal === "mail" ? "Relance envoyée et notée sur les factures" : "Relance notée sur les factures"}${s.canal === "mail" || s.niveau === 3 ? ", copie rangée dans Courrier / Échanges du site" : ""}.`,
+                );
+                setARelancerDe(null);
+              },
+            )
           }
         />
       )}
@@ -725,6 +746,14 @@ function FenetreDetail({
                     {r.destinataires ? ` · ${r.destinataires}` : ""}
                     {r.note ? ` · ${r.note}` : ""}
                     <span className="text-slate-400"> · {r.par}</span>
+                    {r.courrier_id && (
+                      <>
+                        {" · "}
+                        <a href={`/repertoire/courriers/${r.courrier_id}/pdf`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-green-dark hover:underline">
+                          {r.courriers?.numero || "Courrier"} (PDF)
+                        </a>
+                      </>
+                    )}
                   </span>
                   <button onClick={() => onSupprimerRelance(r.id)} disabled={pending} title="Supprimer" className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600">
                     <Trash2 className="h-4 w-4" />
@@ -1056,14 +1085,14 @@ function FenetreRelance({
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
           <p className="text-sm text-red-800">
             Mise en demeure : courrier PDF à en-tête, à envoyer en <span className="font-semibold">recommandé avec AR</span>.
-            {canal === "mail" ? " Il est aussi joint au mail, avec un court message." : ""}
+            {canal === "mail" ? " Il est aussi joint au mail, avec un court message." : " À l'enregistrement, la lettre reçoit son n° de courrier (C-…) : imprime cette version-là."}
           </p>
           <button
             onClick={telechargerPdf}
             disabled={pdfEnCours}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
           >
-            <Download className="h-4 w-4" /> {pdfEnCours ? "Production..." : "Télécharger le PDF"}
+            <Download className="h-4 w-4" /> {pdfEnCours ? "Production..." : "Aperçu du PDF"}
           </button>
         </div>
       )}

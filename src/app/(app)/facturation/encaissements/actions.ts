@@ -14,7 +14,7 @@ import {
 } from "@/lib/facturation/registre";
 import { insererFacture } from "@/lib/facturation/registre-serveur";
 import { CANAUX_RELANCE, messageMiseEnDemeure } from "@/lib/facturation/relances";
-import { genererMiseEnDemeure } from "@/lib/facturation/pdf-mise-en-demeure";
+import { genererLettreRelance, type LettreGeneree } from "@/lib/facturation/pdf-mise-en-demeure";
 import { envoyerMailRelance } from "@/lib/facturation/email-relance";
 import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
@@ -184,41 +184,134 @@ export type SaisieRelance = {
   note: string;
 };
 
-export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult> {
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+async function reserverNumeroCourrier(supabase: Client): Promise<string> {
+  const { data, error } = await supabase.rpc("numero_courrier", { p_sens: "envoi", p_date: new Date().toISOString() });
+  if (error || typeof data !== "string" || !data) throw new Error(error?.message ?? "Numéro de courrier non attribué.");
+  return data;
+}
+
+async function rendreNumeroCourrier(supabase: Client, numero: string) {
+  const m = /^C-(\d{2})-(\d+)$/.exec(numero);
+  if (!m) return;
+  await supabase.rpc("rendre_chrono", { p_cle: "courrier_envoi", p_annee: 2000 + Number(m[1]), p_valeur: Number(m[2]) });
+}
+
+async function archiverCourrier(
+  supabase: Client,
+  c: { siteId: string; numero: string; pdf: Buffer; nomFichier: string; objet: string; correspondant: string; par: string; jour: string },
+): Promise<string> {
+  const chemin = `${c.siteId}/${Date.now()}-${c.numero || "courrier"}.pdf`;
+  const { error: errFichier } = await supabase.storage.from("courriers").upload(chemin, c.pdf, { contentType: "application/pdf" });
+  if (errFichier) throw new Error(errFichier.message);
+  const { data, error } = await supabase
+    .from("courriers")
+    .insert({
+      site_id: c.siteId,
+      sens: "envoi",
+      numero: c.numero,
+      date_courrier: c.jour,
+      objet: c.objet,
+      correspondant: c.correspondant,
+      fichier_path: chemin,
+      fichier_nom: c.nomFichier,
+      created_by: c.par,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    await supabase.storage.from("courriers").remove([chemin]);
+    throw new Error(error?.message ?? "Courrier non enregistré.");
+  }
+  revalidatePath("/repertoire/clients", "layout");
+  return data.id as string;
+}
+
+export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult & { courrierId?: string; courrierNumero?: string }> {
   const profile = await requireAdmin();
   if (s.facture_ids.length === 0) return { ok: false, erreur: "Coche au moins une facture." };
   if (![1, 2, 3].includes(s.niveau)) return { ok: false, erreur: "Choisis le niveau de relance." };
   if (!CANAUX_RELANCE[s.canal]) return { ok: false, erreur: "Choisis le moyen de relance." };
   const supabase = await createClient();
-  const { data: factures } = await supabase.from("factures").select("id, numero, type").in("id", s.facture_ids);
+  const { data: factures } = await supabase.from("factures").select("id, numero, type, site_id").in("id", s.facture_ids);
   if (!factures || factures.length !== s.facture_ids.length || factures.some((f) => f.type !== "facture")) {
     return { ok: false, erreur: "Une des factures est introuvable : actualise la page." };
   }
+  const numerosFactures = factures.map((f) => f.numero).join(", ");
+  const siteId = (factures[0].site_id as string | null) ?? null;
+  const avecLettre = s.canal === "mail" || (s.niveau === 3 && s.canal === "courrier");
+  if (avecLettre && !s.corps.trim()) return { ok: false, erreur: s.niveau === 3 ? "Écris le texte de la lettre." : "Écris le texte du mail." };
 
-  let destinataires = "";
+  let emails: string[] = [];
   if (s.canal === "mail") {
     const v = validerDestinataires(s.destinataires);
     if (!v.ok) return v;
     if (!s.sujet.trim()) return { ok: false, erreur: "Écris l'objet du mail." };
-    if (!s.corps.trim()) return { ok: false, erreur: "Écris le texte du mail." };
+    emails = v.emails;
+  }
+
+  const jour = aujourdhuiReunion();
+  let numero = "";
+  if (avecLettre && siteId) {
     try {
+      numero = await reserverNumeroCourrier(supabase);
+    } catch (e) {
+      await signalerIncident({
+        source: "mail",
+        titre: `N° de courrier non attribué (${numerosFactures})`,
+        detail: messageErreur(e),
+        objetType: "facture",
+        objetId: factures[0].id,
+        lien: "/facturation/encaissements",
+      });
+    }
+  }
+
+  let lettre: LettreGeneree | null = null;
+  if (avecLettre) {
+    const mention =
+      s.canal === "mail" && s.niveau < 3
+        ? `Copie du courriel envoyé le ${jour.split("-").reverse().join("/")} à : ${emails.join(", ")}`
+        : "";
+    try {
+      const r = await genererLettreRelance(supabase, s.facture_ids, { niveau: s.niveau, corps: s.corps.trim(), numero, mention });
+      if ("erreur" in r) throw new Error(r.erreur);
+      lettre = r;
+    } catch (e) {
       if (s.niveau === 3) {
-        const lettre = await genererMiseEnDemeure(supabase, s.facture_ids, s.corps.trim());
-        if ("erreur" in lettre) return { ok: false, erreur: lettre.erreur };
+        if (numero) await rendreNumeroCourrier(supabase, numero);
+        return { ok: false, erreur: `La lettre n'a pas pu être produite : ${messageErreur(e)}` };
+      }
+      await signalerIncident({
+        source: "mail",
+        titre: `Copie PDF de la relance non produite (${numerosFactures})`,
+        detail: messageErreur(e),
+        objetType: "facture",
+        objetId: factures[0].id,
+        lien: "/facturation/encaissements",
+      });
+    }
+  }
+
+  if (s.canal === "mail") {
+    try {
+      if (s.niveau === 3 && lettre) {
         await envoyerMailRelance({
-          destinataires: v.emails,
+          destinataires: emails,
           sujet: s.sujet.trim(),
           corps: messageMiseEnDemeure(lettre.client, lettre.total, profile.name),
           piecesJointes: [{ filename: lettre.nomFichier, content: lettre.pdf, contentType: "application/pdf" }],
         });
       } else {
-        await envoyerMailRelance({ destinataires: v.emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
+        await envoyerMailRelance({ destinataires: emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
       }
     } catch (e) {
       const detail = messageErreur(e);
+      if (numero) await rendreNumeroCourrier(supabase, numero);
       await signalerIncident({
         source: "mail",
-        titre: `Relance facture non envoyée (${factures.map((f) => f.numero).join(", ")})`,
+        titre: `Relance facture non envoyée (${numerosFactures})`,
         detail,
         objetType: "facture",
         objetId: factures[0].id,
@@ -226,19 +319,43 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
       });
       return { ok: false, erreur: `Le mail n'est pas parti : ${detail}` };
     }
-    destinataires = v.emails.join(", ");
   }
 
-  const jour = aujourdhuiReunion();
+  let courrierId: string | null = null;
+  if (lettre && siteId) {
+    try {
+      courrierId = await archiverCourrier(supabase, {
+        siteId,
+        numero,
+        pdf: lettre.pdf,
+        nomFichier: lettre.nomFichier,
+        objet: `${lettre.objet} – ${numerosFactures}${s.canal === "courrier" && s.note.trim() ? ` – ${s.note.trim()}` : ""}`,
+        correspondant: s.canal === "mail" ? emails.join(", ") : lettre.client,
+        par: profile.name,
+        jour,
+      });
+    } catch (e) {
+      await signalerIncident({
+        source: "mail",
+        titre: `Relance non rangée dans Courrier / Échanges (${numerosFactures})`,
+        detail: messageErreur(e),
+        objetType: "facture",
+        objetId: factures[0].id,
+        lien: "/facturation/encaissements",
+      });
+    }
+  }
+
   const { error } = await supabase.from("relances_factures").insert(
     factures.map((f) => ({
       facture_id: f.id,
       niveau: s.niveau,
       relance_le: jour,
       canal: s.canal,
-      destinataires,
+      destinataires: emails.join(", "),
       note: s.note.trim(),
       par: profile.name,
+      courrier_id: courrierId,
     })),
   );
   if (error) {
@@ -253,7 +370,7 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
     return { ok: false, erreur: `Relance faite, mais non enregistrée : ${error.message}` };
   }
   rafraichir();
-  return { ok: true };
+  return { ok: true, courrierId: courrierId ?? undefined, courrierNumero: courrierId ? numero : undefined };
 }
 
 export async function supprimerRelance(id: string): Promise<ActionResult> {

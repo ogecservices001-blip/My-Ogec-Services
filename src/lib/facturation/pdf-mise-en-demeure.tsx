@@ -19,6 +19,8 @@ const styles = StyleSheet.create({
   destinataire: { marginLeft: 260, marginBottom: 20 },
   destinataireNom: { fontFamily: "Helvetica-Bold" },
   lieuDate: { textAlign: "right", marginBottom: 14 },
+  reference: { fontSize: 9, marginBottom: 10 },
+  mention: { fontSize: 8.5, color: "#555555", marginBottom: 12 },
   recommande: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 4 },
   objet: { fontFamily: "Helvetica-Bold", marginBottom: 14 },
   paragraphe: { marginBottom: 9, textAlign: "justify" },
@@ -57,18 +59,32 @@ function estListeFactures(p: string): boolean {
   return lignes.length > 0 && lignes.some((l) => l.startsWith("- Facture")) && lignes.every((l) => l.startsWith("- ") || l.startsWith("Total"));
 }
 
-function LettreMiseEnDemeure({
+export const OBJETS_LETTRE: Record<number, string> = {
+  1: "Relance – factures en attente de règlement",
+  2: "2e relance – factures impayées",
+  3: "Mise en demeure de payer",
+};
+
+function LettreRelance({
   logo,
   destinataire,
   date,
   lignes,
   corps,
+  objet,
+  recommande,
+  numero,
+  mention,
 }: {
   logo: Buffer | null;
   destinataire: string[];
   date: string;
   lignes: LigneLettre[];
   corps: string;
+  objet: string;
+  recommande: boolean;
+  numero: string;
+  mention: string;
 }) {
   const total = lignes.reduce((t, l) => t + l.reste, 0);
   const paragraphes = corps.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -98,7 +114,7 @@ function LettreMiseEnDemeure({
   );
 
   return (
-    <Document title="Mise en demeure de payer" author="OGEC Services">
+    <Document title={objet} author="OGEC Services">
       <Page size="A4" style={styles.page}>
         <View style={styles.entete}>
           {logo && <Image src={logo} style={styles.logo} />}
@@ -121,8 +137,10 @@ function LettreMiseEnDemeure({
         </View>
 
         <Text style={styles.lieuDate}>Saint-Paul, le {fr(date)}</Text>
-        <Text style={styles.recommande}>LETTRE RECOMMANDÉE AVEC ACCUSÉ DE RÉCEPTION</Text>
-        <Text style={styles.objet}>Objet : Mise en demeure de payer</Text>
+        {numero && <Text style={styles.reference}>N/Réf : {numero}</Text>}
+        {mention && <Text style={styles.mention}>{mention}</Text>}
+        {recommande && <Text style={styles.recommande}>LETTRE RECOMMANDÉE AVEC ACCUSÉ DE RÉCEPTION</Text>}
+        <Text style={styles.objet}>Objet : {objet}</Text>
 
         {paragraphes.map((p, i) => {
           if (i === indexListe) return <View key={i}>{tableau}</View>;
@@ -143,8 +161,14 @@ function LettreMiseEnDemeure({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function genererMiseEnDemeure(supabase: SupabaseClient<any>, factureIds: string[], corps: string): Promise<{ pdf: Buffer; nomFichier: string; total: number; client: string } | { erreur: string }> {
+export type LettreGeneree = { pdf: Buffer; nomFichier: string; total: number; client: string; siteId: string | null; objet: string };
+
+export async function genererLettreRelance(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any>,
+  factureIds: string[],
+  options: { niveau: number; corps: string; numero?: string; mention?: string },
+): Promise<LettreGeneree | { erreur: string }> {
   if (factureIds.length === 0) return { erreur: "Coche au moins une facture." };
   const { data: factures } = await supabase.from("factures").select("id, site_id, client_nom, site_nom").in("id", factureIds);
   if (!factures || factures.length !== factureIds.length) return { erreur: "Une des factures est introuvable : actualise la page." };
@@ -166,8 +190,29 @@ export async function genererMiseEnDemeure(supabase: SupabaseClient<any>, factur
     if (s) destinataire = adresseFacturation(s as unknown as Parameters<typeof adresseFacturation>[0]).filter(Boolean);
   }
 
-  const pdf = await renderToBuffer(<LettreMiseEnDemeure logo={await chargerLogo()} destinataire={destinataire} date={jour} lignes={lignes} corps={corps} />);
+  const niveau = Math.min(3, Math.max(1, options.niveau));
+  const objet = OBJETS_LETTRE[niveau];
+  const numero = options.numero ?? "";
+  const pdf = await renderToBuffer(
+    <LettreRelance
+      logo={await chargerLogo()}
+      destinataire={destinataire}
+      date={jour}
+      lignes={lignes}
+      corps={options.corps}
+      objet={objet}
+      recommande={niveau === 3}
+      numero={numero}
+      mention={options.mention ?? ""}
+    />,
+  );
   const client = String(factures[0].client_nom ?? "");
-  const nomFichier = `Mise en demeure ${client} ${fr(jour).replace(/\//g, "-")}.pdf`.replace(/[\\/:*?"<>|]/g, "");
-  return { pdf: Buffer.from(pdf), nomFichier, total: lignes.reduce((t, l) => t + l.reste, 0), client };
+  const libelle = niveau === 3 ? "Mise en demeure" : niveau === 2 ? "2e relance" : "Relance";
+  const nomFichier = `${numero ? `${numero} ` : ""}${libelle} ${client} ${fr(jour).replace(/\//g, "-")}.pdf`.replace(/[\\/:*?"<>|]/g, "");
+  return { pdf: Buffer.from(pdf), nomFichier, total: lignes.reduce((t, l) => t + l.reste, 0), client, siteId, objet };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function genererMiseEnDemeure(supabase: SupabaseClient<any>, factureIds: string[], corps: string) {
+  return genererLettreRelance(supabase, factureIds, { niveau: 3, corps });
 }

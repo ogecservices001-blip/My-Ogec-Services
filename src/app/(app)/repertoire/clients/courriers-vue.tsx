@@ -12,6 +12,7 @@ import { abandonnerFichier, enregistrerCourrier, lireCourrier, modifierCourrier,
 
 export type CourrierLigne = {
   id: string;
+  numero: string;
   siteId: string;
   site: string;
   sens: Sens;
@@ -232,6 +233,7 @@ export function CourriersVue({ courriers, sites }: { courriers: CourrierLigne[];
 
       <Tableur
         colonnes={[
+          { titre: "N°", largeur: "95px" },
           { titre: "Date du courrier", largeur: "130px" },
           ...(plusieursSites ? [{ titre: "Site" }] : []),
           { titre: "Objet", retourLigne: true },
@@ -240,6 +242,7 @@ export function CourriersVue({ courriers, sites }: { courriers: CourrierLigne[];
           { titre: "", largeur: "130px" },
         ]}
         lignes={lignes.map((l) => [
+          <span key="n" className="font-semibold text-slate-900">{l.numero || "—"}</span>,
           fr(l.dateCourrier) || "—",
           ...(plusieursSites ? [l.site] : []),
           l.objet,
@@ -262,7 +265,7 @@ export function CourriersVue({ courriers, sites }: { courriers: CourrierLigne[];
             </button>
           </span>,
         ])}
-        valeurs={lignes.map((l) => [fr(l.dateCourrier), ...(plusieursSites ? [l.site] : []), l.objet, l.correspondant, fr(l.archiveLe), null])}
+        valeurs={lignes.map((l) => [l.numero, fr(l.dateCourrier), ...(plusieursSites ? [l.site] : []), l.objet, l.correspondant, fr(l.archiveLe), null])}
         vide={`Aucun courrier en ${LIBELLE_SENS[sens].toLowerCase()}.`}
       />
 

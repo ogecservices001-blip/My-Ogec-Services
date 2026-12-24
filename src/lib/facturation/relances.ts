@@ -26,9 +26,11 @@ export type RelanceFacture = {
   note: string;
   par: string;
   created_at: string;
+  courrier_id: string | null;
+  courriers: { numero: string } | null;
 };
 
-export const COLONNES_RELANCE = "id, facture_id, niveau, relance_le, canal, destinataires, note, par, created_at";
+export const COLONNES_RELANCE = "id, facture_id, niveau, relance_le, canal, destinataires, note, par, created_at, courrier_id, courriers(numero)";
 
 export type EtatRelance = { niveau: number; derniere: string; prochaine: number | null; aRelancer: boolean };
 

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Plus, Upload, Download, FileSignature, ClipboardList, Zap, Mails, CalendarDays } from "lucide-react";
+import { Plus, Upload, Download, FileSignature, ClipboardList, Zap, Mails, CalendarDays, Receipt } from "lucide-react";
+import { chargerFacturesSites, resumeFactures } from "@/lib/facturation/factures-sites";
+import { aujourdhuiReunion } from "@/lib/devis/suivi-commercial";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import { BoutonSupprimer } from "@/components/bouton-supprimer";
@@ -40,6 +42,7 @@ export default async function SitesDuClientPage({
     .order("n_affaire")
     .order("site");
   const sites = (data as Site[]) ?? [];
+  const resumeFact = isAdmin ? resumeFactures(await chargerFacturesSites(supabase, sites.map((x) => x.id), aujourdhuiReunion())) : null;
 
   return (
     <div>
@@ -114,6 +117,20 @@ export default async function SitesDuClientPage({
           >
             <Mails className="h-4 w-4" strokeWidth={2} />
             Courrier / Échanges
+          </Link>
+        )}
+        {isAdmin && (
+          <Link
+            href={`/repertoire/clients/groupe/${nom}/factures?horsContrat=${horsContrat ? 1 : 0}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-lime-200 bg-lime-50 px-4 py-2 text-sm font-semibold text-lime-800 shadow-sm transition hover:bg-lime-100"
+          >
+            <Receipt className="h-4 w-4" strokeWidth={2} />
+            Factures
+          {resumeFact && resumeFact.reste > 0.005 && (
+            <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${resumeFact.enRetard > 0.005 ? "bg-red-600 text-white" : "bg-white text-slate-700"}`}>
+              {resumeFact.reste.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €
+            </span>
+          )}
           </Link>
         )}
         {isAdmin && sites.length > 0 && (

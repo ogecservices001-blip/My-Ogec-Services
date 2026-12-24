@@ -24,6 +24,8 @@ import {
   EyeOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { chargerFacturesSites, resumeFactures } from "@/lib/facturation/factures-sites";
+import { aujourdhuiReunion as jourReunionFactures } from "@/lib/devis/suivi-commercial";
 import { getCurrentProfile } from "@/lib/profile";
 import { formaterDate, telInternational } from "@/lib/format";
 import { BoutonSupprimer } from "@/components/bouton-supprimer";
@@ -52,6 +54,7 @@ export default async function SiteDetailPage({
   const supabase = await createClient();
   const profile = await getCurrentProfile();
   const isAdmin = profile?.role === "admin";
+  const resumeFact = isAdmin ? resumeFactures(await chargerFacturesSites(supabase, [id], jourReunionFactures())) : null;
 
   const { data: s } = await supabase
     .from("sites_view")
@@ -333,6 +336,17 @@ export default async function SiteDetailPage({
           <Link href={`/repertoire/clients/${id}/courriers`} className={`${onglet} border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100`}>
             <Mails className="h-4 w-4" strokeWidth={2} />
             Courrier / Échanges
+          </Link>
+        )}
+        {isAdmin && (
+          <Link href={`/repertoire/clients/${id}/factures`} className={`${onglet} border-lime-200 bg-lime-50 text-lime-800 hover:bg-lime-100`}>
+            <Receipt className="h-4 w-4" strokeWidth={2} />
+            Factures
+          {resumeFact && resumeFact.reste > 0.005 && (
+            <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${resumeFact.enRetard > 0.005 ? "bg-red-600 text-white" : "bg-white text-slate-700"}`}>
+              {resumeFact.reste.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €
+            </span>
+          )}
           </Link>
         )}
         {isAdmin && (

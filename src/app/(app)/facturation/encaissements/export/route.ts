@@ -15,6 +15,7 @@ import {
   type Encaissement,
   type FactureRegistre,
 } from "@/lib/facturation/registre";
+import { CANAUX_RELANCE, COLONNES_RELANCE, LIBELLES_NIVEAU, type RelanceFacture } from "@/lib/facturation/relances";
 
 const ENTETES = [
   "N° facture",
@@ -38,6 +39,7 @@ const ENTETES = [
   "Retard (jours)",
   "Dernier encaissement",
   "Encaissements (date · montant · mode · banque · réf.)",
+  "Dernière relance",
   "Facture d'origine (avoir)",
   "Observations",
 ];
@@ -45,10 +47,12 @@ const ENTETES = [
 export async function GET() {
   await requireAdmin();
   const supabase = await createClient();
-  const [{ data: f }, { data: e }] = await Promise.all([
+  const [{ data: f }, { data: e }, { data: rl }] = await Promise.all([
     supabase.from("factures").select(COLONNES_FACTURE).order("annee").order("chrono"),
     supabase.from("encaissements").select(COLONNES_ENCAISSEMENT).order("date_encaissement"),
+    supabase.from("relances_factures").select(COLONNES_RELANCE).order("relance_le"),
   ]);
+  const relances = (rl ?? []) as unknown as RelanceFacture[];
   const factures = (f ?? []) as unknown as FactureRegistre[];
   const encaissements = (e ?? []) as unknown as Encaissement[];
   const soldes = calculerSoldes(factures, encaissements);
@@ -86,6 +90,10 @@ export async function GET() {
       s.solde ? "" : a.retard,
       s.dernierEncaissement,
       detail,
+      (() => {
+        const r = relances.filter((y) => y.facture_id === x.id).at(-1);
+        return r ? `${LIBELLES_NIVEAU[r.niveau]} le ${r.relance_le.split("-").reverse().join("/")} (${CANAUX_RELANCE[r.canal] ?? r.canal})` : "";
+      })(),
       x.facture_origine_numero,
       x.observations,
     ]);

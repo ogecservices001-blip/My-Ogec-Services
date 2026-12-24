@@ -13,6 +13,11 @@ import {
   formaterDateRegistre,
 } from "@/lib/facturation/registre";
 import { insererFacture } from "@/lib/facturation/registre-serveur";
+import { CANAUX_RELANCE } from "@/lib/facturation/relances";
+import { envoyerMailRelance } from "@/lib/facturation/email-relance";
+import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
+import { messageErreur, signalerIncident } from "@/lib/incidents";
+import { aujourdhuiReunion } from "@/lib/devis/suivi-commercial";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -163,6 +168,86 @@ export async function modifierFacture(id: string, echeance: string, observations
   if (!DATE.test(echeance)) return { ok: false, erreur: "Saisis l'échéance." };
   const supabase = await createClient();
   const { error } = await supabase.from("factures").update({ echeance, observations: observations.trim() }).eq("id", id);
+  if (error) return { ok: false, erreur: error.message };
+  rafraichir();
+  return { ok: true };
+}
+
+export type SaisieRelance = {
+  facture_ids: string[];
+  niveau: number;
+  canal: string;
+  destinataires: string[];
+  sujet: string;
+  corps: string;
+  note: string;
+};
+
+export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult> {
+  const profile = await requireAdmin();
+  if (s.facture_ids.length === 0) return { ok: false, erreur: "Coche au moins une facture." };
+  if (![1, 2, 3].includes(s.niveau)) return { ok: false, erreur: "Choisis le niveau de relance." };
+  if (!CANAUX_RELANCE[s.canal]) return { ok: false, erreur: "Choisis le moyen de relance." };
+  const supabase = await createClient();
+  const { data: factures } = await supabase.from("factures").select("id, numero, type").in("id", s.facture_ids);
+  if (!factures || factures.length !== s.facture_ids.length || factures.some((f) => f.type !== "facture")) {
+    return { ok: false, erreur: "Une des factures est introuvable : actualise la page." };
+  }
+
+  let destinataires = "";
+  if (s.canal === "mail") {
+    const v = validerDestinataires(s.destinataires);
+    if (!v.ok) return v;
+    if (!s.sujet.trim()) return { ok: false, erreur: "Écris l'objet du mail." };
+    if (!s.corps.trim()) return { ok: false, erreur: "Écris le texte du mail." };
+    try {
+      await envoyerMailRelance({ destinataires: v.emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
+    } catch (e) {
+      const detail = messageErreur(e);
+      await signalerIncident({
+        source: "mail",
+        titre: `Relance facture non envoyée (${factures.map((f) => f.numero).join(", ")})`,
+        detail,
+        objetType: "facture",
+        objetId: factures[0].id,
+        lien: "/facturation/encaissements",
+      });
+      return { ok: false, erreur: `Le mail n'est pas parti : ${detail}` };
+    }
+    destinataires = v.emails.join(", ");
+  }
+
+  const jour = aujourdhuiReunion();
+  const { error } = await supabase.from("relances_factures").insert(
+    factures.map((f) => ({
+      facture_id: f.id,
+      niveau: s.niveau,
+      relance_le: jour,
+      canal: s.canal,
+      destinataires,
+      note: s.note.trim(),
+      par: profile.name,
+    })),
+  );
+  if (error) {
+    await signalerIncident({
+      source: "mail",
+      titre: "Relance envoyée mais non enregistrée",
+      detail: error.message,
+      objetType: "facture",
+      objetId: factures[0].id,
+      lien: "/facturation/encaissements",
+    });
+    return { ok: false, erreur: `Relance faite, mais non enregistrée : ${error.message}` };
+  }
+  rafraichir();
+  return { ok: true };
+}
+
+export async function supprimerRelance(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("relances_factures").delete().eq("id", id);
   if (error) return { ok: false, erreur: error.message };
   rafraichir();
   return { ok: true };

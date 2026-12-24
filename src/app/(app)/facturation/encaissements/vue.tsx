@@ -22,14 +22,33 @@ import {
   dansLeRegistre,
   echeanceDe,
   formaterDateRegistre,
+  joursEntre,
   type Anciennete,
   type Encaissement,
   type FactureRegistre,
 } from "@/lib/facturation/registre";
-import { ajouterEncaissement, creerFactureManuelle, modifierFacture, supprimerEncaissement, supprimerFactureRegistre } from "./actions";
+import { ChoixDestinataires, useDestinataires } from "@/components/choix-destinataires";
+import {
+  CANAUX_RELANCE,
+  LIBELLES_NIVEAU,
+  etatRelance,
+  sujetRelance,
+  texteRelance,
+  type EtatRelance,
+  type RelanceFacture,
+} from "@/lib/facturation/relances";
+import {
+  ajouterEncaissement,
+  creerFactureManuelle,
+  enregistrerRelance,
+  modifierFacture,
+  supprimerEncaissement,
+  supprimerFactureRegistre,
+  supprimerRelance,
+} from "./actions";
 
-type SiteOption = { id: string; nom: string; site: string; n_affaire: string; conditions_paiement: string };
-type Onglet = "a_encaisser" | "soldees" | "clients" | "toutes";
+type SiteOption = { id: string; nom: string; site: string; n_affaire: string; conditions_paiement: string; courriel: string };
+type Onglet = "a_encaisser" | "a_relancer" | "soldees" | "clients" | "toutes";
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const CHAMP = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -52,17 +71,24 @@ type Ligne = FactureRegistre & {
   dernierEncaissement: string;
   retard: number;
   tranche: Anciennete;
+  relance: EtatRelance;
 };
 
 export function VueEncaissements({
   factures,
   encaissements,
   sites,
+  relances,
+  nomUtilisateur,
+  factureOuverte,
   aujourdhui,
 }: {
   factures: FactureRegistre[];
   encaissements: Encaissement[];
   sites: SiteOption[];
+  relances: RelanceFacture[];
+  nomUtilisateur: string;
+  factureOuverte: string | null;
   aujourdhui: string;
 }) {
   const router = useRouter();
@@ -74,17 +100,20 @@ export function VueEncaissements({
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [aEncaisser, setAEncaisser] = useState<Ligne | null>(null);
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(factureOuverte);
   const [ajout, setAjout] = useState(false);
+  const [aRelancerDe, setARelancerDe] = useState<Ligne | null>(null);
 
   const lignesToutes = useMemo<Ligne[]>(() => {
     const soldes = calculerSoldes(factures, encaissements);
     return factures.map((f) => {
       const s = soldes.get(f.id)!;
       const a = ancienneteDe(f.echeance, aujourdhui);
-      return { ...f, ...s, retard: s.solde ? 0 : a.retard, tranche: s.solde ? "non_echu" : a.tranche };
+      const relance = etatRelance(f, s.reste, relances.filter((r) => r.facture_id === f.id), aujourdhui);
+      return { ...f, ...s, retard: s.solde ? 0 : a.retard, tranche: s.solde ? "non_echu" : a.tranche, relance };
     });
-  }, [factures, encaissements, aujourdhui]);
+  }, [factures, encaissements, relances, aujourdhui]);
+  const nbARelancer = lignesToutes.filter((l) => l.relance.aRelancer).length;
 
   const ouvertes = lignesToutes.filter((l) => !l.solde);
   const resteTotal = arrondi(ouvertes.reduce((t, l) => t + l.reste, 0));
@@ -93,13 +122,13 @@ export function VueEncaissements({
   const encaisseMois = encaissements.filter((e) => e.date_encaissement.startsWith(moisCourant)).reduce((t, e) => t + Number(e.montant), 0);
 
   const parOnglet = lignesToutes.filter((l) =>
-    onglet === "a_encaisser" || onglet === "clients" ? !l.solde : onglet === "soldees" ? l.solde : true,
+    onglet === "a_relancer" ? l.relance.aRelancer : onglet === "a_encaisser" || onglet === "clients" ? !l.solde : onglet === "soldees" ? l.solde : true,
   );
   const triees = parOnglet
     .filter((l) => !pole || l.pole === pole)
     .filter((l) => !tranche || l.tranche === tranche)
     .slice()
-    .sort((a, b) => (onglet === "a_encaisser" ? b.retard - a.retard || a.echeance.localeCompare(b.echeance) : b.numero.localeCompare(a.numero)));
+    .sort((a, b) => (onglet === "a_encaisser" || onglet === "a_relancer" ? b.retard - a.retard || a.echeance.localeCompare(b.echeance) : b.numero.localeCompare(a.numero)));
   const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client_nom, site: l.site_nom }), "suivi-encaissement");
 
   const detail = detailId ? lignesToutes.find((l) => l.id === detailId) ?? null : null;
@@ -117,17 +146,18 @@ export function VueEncaissements({
   const polesPresents = [...new Set(lignesToutes.map((l) => l.pole).filter(Boolean))].sort();
 
   const colonnes: ColonneTableur[] = [
-    { titre: "N° facture", largeur: "15%" },
+    { titre: "N° facture", largeur: "14%" },
     { titre: "Date", largeur: "7%" },
-    { titre: "Client", largeur: "13%" },
-    { titre: "Site", largeur: "12%" },
-    { titre: "Pôle", largeur: "9%" },
-    { titre: "Net à payer", largeur: "9%", droite: true },
+    { titre: "Client", largeur: "11%" },
+    { titre: "Site", largeur: "10%" },
+    { titre: "Pôle", largeur: "8%" },
+    { titre: "Net à payer", largeur: "8%", droite: true },
     { titre: "Réglé", largeur: "8%", droite: true },
-    { titre: "Reste dû", largeur: "9%", droite: true },
+    { titre: "Reste dû", largeur: "8%", droite: true },
     { titre: "Échéance", largeur: "7%" },
-    { titre: "Retard", largeur: "7%", centre: true },
-    { titre: "", largeur: "11%" },
+    { titre: "Retard", largeur: "6%", centre: true },
+    { titre: "Relance", largeur: "7%", centre: true },
+    { titre: "", largeur: "12%" },
   ];
 
   function pied(affichees: number[]): ReactNode[] {
@@ -166,7 +196,26 @@ export function VueEncaissements({
             {l.retard > 0 ? `${l.retard} j` : "À échoir"}
           </span>
         ),
+        <span key="rel" className="text-xs">
+          {l.relance.aRelancer ? (
+            <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-bold text-white">À relancer ({l.relance.prochaine === 3 ? "MED" : `R${l.relance.prochaine}`})</span>
+          ) : l.relance.niveau > 0 ? (
+            <span className="text-slate-600">
+              {l.relance.niveau === 3 ? "MED" : `R${l.relance.niveau}`} · {formaterDate(l.relance.derniere)}
+            </span>
+          ) : (
+            <span className="text-slate-300">—</span>
+          )}
+        </span>,
         <div key="a" className="flex flex-nowrap items-center justify-end gap-1.5">
+          {l.type === "facture" && !l.solde && l.reste > 0 && l.retard > 0 && (
+            <button
+              onClick={() => setARelancerDe(l)}
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold ${l.relance.aRelancer ? "bg-orange-500 text-white hover:bg-orange-600" : "border border-orange-200 bg-white text-orange-700 hover:bg-orange-50"}`}
+            >
+              Relancer
+            </button>
+          )}
           {!l.solde && !(l.type === "avoir" && l.facture_origine_id) && (
             <button
               onClick={() => setAEncaisser(l)}
@@ -194,6 +243,7 @@ export function VueEncaissements({
         l.solde ? "Soldée" : eur(l.reste),
         formaterDate(l.echeance),
         l.solde ? "Soldée" : LIBELLES_ANCIENNETE[l.tranche],
+        l.relance.aRelancer ? "À relancer" : l.relance.niveau ? LIBELLES_NIVEAU[l.relance.niveau] : "Aucune",
         undefined,
       ])}
       piedSelon={pied}
@@ -202,17 +252,21 @@ export function VueEncaissements({
   );
 
   const parClient = useMemo(() => {
-    const m = new Map<string, { client: string; nb: number; reste: number; retardMax: number; enRetard: number }>();
+    const m = new Map<string, { client: string; nb: number; reste: number; retardMax: number; enRetard: number; delais: number[] }>();
+    for (const l of lignesToutes) {
+      const c = m.get(l.client_nom) ?? { client: l.client_nom, nb: 0, reste: 0, retardMax: 0, enRetard: 0, delais: [] };
+      if (l.type === "facture" && l.solde && l.dernierEncaissement) c.delais.push(joursEntre(l.date_facture, l.dernierEncaissement));
+      m.set(l.client_nom, c);
+    }
     for (const l of lignes) {
-      const c = m.get(l.client_nom) ?? { client: l.client_nom, nb: 0, reste: 0, retardMax: 0, enRetard: 0 };
+      const c = m.get(l.client_nom)!;
       c.nb += 1;
       c.reste += l.reste;
       c.retardMax = Math.max(c.retardMax, l.retard);
       if (l.retard > 0) c.enRetard += l.reste;
-      m.set(l.client_nom, c);
     }
-    return [...m.values()].sort((a, b) => b.reste - a.reste);
-  }, [lignes]);
+    return [...m.values()].filter((c) => c.nb > 0).sort((a, b) => b.reste - a.reste);
+  }, [lignes, lignesToutes]);
 
   const ongletClasse = (actif: boolean) =>
     `rounded-lg px-4 py-2 text-sm font-semibold ${actif ? "bg-brand-green text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
@@ -268,13 +322,14 @@ export function VueEncaissements({
           </button>
         </div>
       )}
-      {erreur && !aEncaisser && !detail && !ajout && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      {erreur && !aEncaisser && !detail && !ajout && !aRelancerDe && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
           {(
             [
               ["a_encaisser", `À encaisser (${ouvertes.length})`],
+              ["a_relancer", `À relancer (${nbARelancer})`],
               ["soldees", "Soldées"],
               ["clients", "Par client"],
               ["toutes", "Toutes"],
@@ -307,13 +362,21 @@ export function VueEncaissements({
       {onglet === "clients" ? (
         <Tableur
           colonnes={[
-            { titre: "Client", largeur: "40%" },
-            { titre: "Factures ouvertes", largeur: "15%", centre: true },
-            { titre: "Reste dû", largeur: "15%", droite: true },
-            { titre: "Dont en retard", largeur: "15%", droite: true },
-            { titre: "Plus vieux retard", largeur: "15%", centre: true },
+            { titre: "Client", largeur: "34%" },
+            { titre: "Factures ouvertes", largeur: "13%", centre: true },
+            { titre: "Reste dû", largeur: "13%", droite: true },
+            { titre: "Dont en retard", largeur: "13%", droite: true },
+            { titre: "Plus vieux retard", largeur: "13%", centre: true },
+            { titre: "Délai moyen de paiement", largeur: "14%", centre: true },
           ]}
-          lignes={parClient.map((c) => [c.client, c.nb, eur(c.reste), eur(c.enRetard), c.retardMax > 0 ? `${c.retardMax} j` : "—"])}
+          lignes={parClient.map((c) => [
+            c.client,
+            c.nb,
+            eur(c.reste),
+            eur(c.enRetard),
+            c.retardMax > 0 ? `${c.retardMax} j` : "—",
+            c.delais.length ? `${Math.round(c.delais.reduce((t, d) => t + d, 0) / c.delais.length)} j` : "—",
+          ])}
           vide="Aucun client avec un reste dû"
         />
       ) : (
@@ -337,11 +400,41 @@ export function VueEncaissements({
         />
       )}
 
+      {aRelancerDe && (
+        <FenetreRelance
+          depart={aRelancerDe}
+          candidates={lignesToutes.filter(
+            (l) =>
+              l.type === "facture" &&
+              !l.solde &&
+              l.reste > 0 &&
+              (aRelancerDe.site_id ? l.site_id === aRelancerDe.site_id : l.client_nom === aRelancerDe.client_nom),
+          )}
+          site={sites.find((x) => x.id === aRelancerDe.site_id) ?? null}
+          nomUtilisateur={nomUtilisateur}
+          pending={pending}
+          erreur={erreur}
+          signaler={signaler}
+          onFermer={() => { setARelancerDe(null); setErreur(null); }}
+          onValider={(s) =>
+            executer(() => enregistrerRelance(s), () => {
+              setMessage(s.canal === "mail" ? "Relance envoyée et notée sur les factures." : "Relance notée sur les factures.");
+              setARelancerDe(null);
+            })
+          }
+        />
+      )}
+
       {detail && (
         <FenetreDetail
           ligne={detail}
           encaissements={encaissements.filter((e) => e.facture_id === detail.id)}
           avoirs={lignesToutes.filter((l) => l.facture_origine_id === detail.id)}
+          relances={relances.filter((r) => r.facture_id === detail.id)}
+          onSupprimerRelance={(id) => {
+            if (!window.confirm("Supprimer cette relance de l'historique ?")) return;
+            executer(() => supprimerRelance(id));
+          }}
           pending={pending}
           erreur={erreur}
           onFermer={() => { setDetailId(null); setErreur(null); }}
@@ -508,6 +601,8 @@ function FenetreDetail({
   ligne,
   encaissements,
   avoirs,
+  relances,
+  onSupprimerRelance,
   pending,
   erreur,
   onFermer,
@@ -518,6 +613,8 @@ function FenetreDetail({
   ligne: Ligne;
   encaissements: Encaissement[];
   avoirs: Ligne[];
+  relances: RelanceFacture[];
+  onSupprimerRelance: (id: string) => void;
   pending: boolean;
   erreur: string | null;
   onFermer: () => void;
@@ -613,6 +710,31 @@ function FenetreDetail({
         </ul>
       )}
       <p className="mt-2 text-right text-sm font-bold text-slate-900">{ligne.solde ? "Soldée" : `Reste dû : ${eur(ligne.reste)}`}</p>
+
+      {ligne.type === "facture" && (
+        <>
+          <p className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">Relances</p>
+          {relances.length === 0 ? (
+            <p className="text-sm text-slate-400">Aucune relance.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              {relances.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                  <span>
+                    <span className="font-semibold">{formaterDate(r.relance_le)}</span> · {LIBELLES_NIVEAU[r.niveau]} · {CANAUX_RELANCE[r.canal] ?? r.canal}
+                    {r.destinataires ? ` · ${r.destinataires}` : ""}
+                    {r.note ? ` · ${r.note}` : ""}
+                    <span className="text-slate-400"> · {r.par}</span>
+                  </span>
+                  <button onClick={() => onSupprimerRelance(r.id)} disabled={pending} title="Supprimer" className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
 
       {erreur && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <div className="mt-4 flex justify-between gap-2">
@@ -791,6 +913,154 @@ function FenetreAjout({
         </button>
         <button onClick={valider} disabled={pending} className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60">
           {pending ? "Enregistrement..." : type === "avoir" ? "Enregistrer l'avoir" : "Enregistrer la facture"}
+        </button>
+      </div>
+    </Fenetre>
+  );
+}
+
+function FenetreRelance({
+  depart,
+  candidates,
+  site,
+  nomUtilisateur,
+  pending,
+  erreur,
+  signaler,
+  onFermer,
+  onValider,
+}: {
+  depart: Ligne;
+  candidates: Ligne[];
+  site: SiteOption | null;
+  nomUtilisateur: string;
+  pending: boolean;
+  erreur: string | null;
+  signaler: Signaler;
+  onFermer: () => void;
+  onValider: (s: Parameters<typeof enregistrerRelance>[0]) => void;
+}) {
+  const [coches, setCoches] = useState<string[]>(() =>
+    candidates.filter((c) => c.id === depart.id || c.retard > 0).map((c) => c.id),
+  );
+  const choisies = candidates.filter((c) => coches.includes(c.id));
+  const niveauPropose = Math.min(3, Math.max(1, ...choisies.map((c) => c.relance.prochaine ?? c.relance.niveau)));
+  const [niveauSaisi, setNiveauSaisi] = useState<number | null>(null);
+  const niveau = niveauSaisi ?? niveauPropose;
+  const [canal, setCanal] = useState("mail");
+  const [note, setNote] = useState("");
+  const precedente = choisies.reduce((m, c) => (c.relance.derniere > m ? c.relance.derniere : m), "");
+  const sujetType = sujetRelance(niveau, depart.client_nom);
+  const corpsType = texteRelance({
+    niveau,
+    lignes: choisies.map((c) => ({ numero: c.numero, date_facture: c.date_facture, echeance: c.echeance, reste: c.reste })),
+    precedente,
+    signataire: nomUtilisateur,
+    site: [depart.client_nom, depart.site_nom].filter(Boolean).join(" — "),
+  });
+  const [sujetSaisi, setSujetSaisi] = useState<string | null>(null);
+  const [corpsSaisi, setCorpsSaisi] = useState<string | null>(null);
+  const sujet = sujetSaisi ?? sujetType;
+  const corps = corpsSaisi ?? corpsType;
+  const destinataires = useDestinataires(depart.site_id, site?.courriel ? [site.courriel] : []);
+
+  function valider() {
+    if (choisies.length === 0) return signaler("Coche au moins une facture", null);
+    if (canal === "mail" && destinataires.destinataires().length === 0) {
+      return signaler("Coche au moins un destinataire", "relance-destinataire", { detail: "Ou choisis « Courrier » ou « Téléphone » pour noter une relance sans mail." });
+    }
+    onValider({
+      facture_ids: choisies.map((c) => c.id),
+      niveau,
+      canal,
+      destinataires: canal === "mail" ? destinataires.destinataires() : [],
+      sujet,
+      corps,
+      note,
+    });
+  }
+
+  return (
+    <Fenetre titre="Relancer le client" sousTitre={[depart.client_nom, depart.site_nom].filter(Boolean).join(" — ")} onFermer={onFermer} large>
+      <p className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Factures à relancer</p>
+      <ul className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
+        {candidates.map((c) => (
+          <li key={c.id}>
+            <label className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                checked={coches.includes(c.id)}
+                onChange={() => setCoches(coches.includes(c.id) ? coches.filter((x) => x !== c.id) : [...coches, c.id])}
+                className="h-4 w-4 accent-brand-green"
+              />
+              <span className="font-semibold">{c.numero}</span>
+              <span className="text-slate-500">
+                · échue le {formaterDate(c.echeance)} · {eur(c.reste)}
+                {c.relance.niveau ? ` · déjà ${LIBELLES_NIVEAU[c.relance.niveau].toLowerCase()} le ${formaterDate(c.relance.derniere)}` : ""}
+              </span>
+              {c.retard <= 0 && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">Pas encore échue</span>}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className={ETIQUETTE}>Niveau</label>
+          <select value={niveau} onChange={(e) => setNiveauSaisi(Number(e.target.value))} className={CHAMP}>
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>
+                {LIBELLES_NIVEAU[n]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={ETIQUETTE}>Moyen</label>
+          <select value={canal} onChange={(e) => setCanal(e.target.value)} className={CHAMP}>
+            {Object.entries(CANAUX_RELANCE).map(([v, l]) => (
+              <option key={v} value={v}>
+                {v === "mail" ? "Mail (envoyé par l'appli)" : `${l} (noté seulement)`}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {canal === "mail" ? (
+        <div className="mt-3 space-y-3">
+          <div>
+            <label className={ETIQUETTE}>Destinataires</label>
+            <ChoixDestinataires etat={destinataires} idChamp="relance-destinataire" />
+          </div>
+          <div>
+            <label className={ETIQUETTE}>Objet</label>
+            <input value={sujet} onChange={(e) => setSujetSaisi(e.target.value)} className={CHAMP} />
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-600">Texte du mail</label>
+              {(corpsSaisi !== null || sujetSaisi !== null) && (
+                <button onClick={() => { setCorpsSaisi(null); setSujetSaisi(null); }} className="text-xs font-semibold text-brand-green-dark hover:underline">
+                  Reprendre le texte type
+                </button>
+              )}
+            </div>
+            <textarea value={corps} onChange={(e) => setCorpsSaisi(e.target.value)} rows={14} className={`${CHAMP} font-sans`} />
+          </div>
+          <p className="text-xs text-slate-500">Copie cachée à ogec.services@orange.fr. Réponse du client vers cette même adresse.</p>
+        </div>
+      ) : (
+        <div className="mt-3">
+          <label className={ETIQUETTE}>Note (ce qui a été dit ou envoyé)</label>
+          <input value={note} onChange={(e) => setNote(e.target.value)} className={CHAMP} />
+        </div>
+      )}
+      {erreur && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      <div className="mt-4 flex justify-end gap-2">
+        <button onClick={onFermer} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+          Annuler
+        </button>
+        <button onClick={valider} disabled={pending} className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60">
+          {pending ? "Envoi..." : canal === "mail" ? `Envoyer la ${LIBELLES_NIVEAU[niveau].toLowerCase()}` : "Noter la relance"}
         </button>
       </div>
     </Fenetre>

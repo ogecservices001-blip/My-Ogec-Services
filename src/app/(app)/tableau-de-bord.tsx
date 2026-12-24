@@ -29,6 +29,8 @@ import { chargerSuiviDesenfumage } from "@/lib/gmao/desenfumage";
 import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
 import { interventionsSansDemande } from "@/lib/planning/sans-demande";
+import { COLONNES_ENCAISSEMENT, COLONNES_FACTURE, ancienneteDe, calculerSoldes, type Encaissement, type FactureRegistre } from "@/lib/facturation/registre";
+import { COLONNES_RELANCE, etatRelance, type RelanceFacture } from "@/lib/facturation/relances";
 
 const JOURS_BROUILLON_OUBLIE = 3;
 const MAX_LIGNES = 5;
@@ -106,6 +108,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
     cerfaMois: cerfa.dansLeMois.length,
   };
 
+  const encaissement = await chargerResumeEncaissement(supabase, jour);
   const moisFacturation = `${jour.slice(5, 7)}-${jour.slice(0, 4)}`;
   const caDuMois = (await chargerCaFacturable(supabase)).filter((l) => l.mois === moisFacturation);
 
@@ -414,6 +417,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
         <TuileControles {...controles} />
         <TuileTransformation taux={taux} />
         <TuileCaMois lignes={caDuMois} mois={moisFacturation} />
+        <TuileEncaissement {...encaissement} />
         <Tuile
           icone={ClipboardList}
           couleur="slate"
@@ -548,6 +552,85 @@ function TuileTransformation({ taux }: { taux: ReturnType<typeof transformation>
       )}
       <Link href="/devis" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
         Détail dans Suivi Devis
+      </Link>
+    </section>
+  );
+}
+
+async function chargerResumeEncaissement(supabase: Awaited<ReturnType<typeof createClient>>, jour: string) {
+  const [{ data: f }, { data: e }, { data: r }] = await Promise.all([
+    supabase.from("factures").select(COLONNES_FACTURE),
+    supabase.from("encaissements").select(COLONNES_ENCAISSEMENT),
+    supabase.from("relances_factures").select(COLONNES_RELANCE),
+  ]);
+  const factures = (f ?? []) as unknown as FactureRegistre[];
+  const relances = (r ?? []) as unknown as RelanceFacture[];
+  const soldes = calculerSoldes(factures, (e ?? []) as unknown as Encaissement[]);
+  let reste = 0;
+  let retard60 = 0;
+  let enRetard = 0;
+  let aRelancer = 0;
+  for (const x of factures) {
+    const s = soldes.get(x.id)!;
+    if (s.solde) continue;
+    reste += s.reste;
+    if (s.reste <= 0) continue;
+    const a = ancienneteDe(x.echeance, jour);
+    if (a.retard > 0) enRetard += s.reste;
+    if (a.retard >= 60) retard60 += s.reste;
+    if (etatRelance(x, s.reste, relances.filter((y) => y.facture_id === x.id), jour).aRelancer) aRelancer += 1;
+  }
+  return { reste, retard60, enRetard, aRelancer, nbFactures: factures.length };
+}
+
+function TuileEncaissement({
+  reste,
+  retard60,
+  enRetard,
+  aRelancer,
+  nbFactures,
+}: {
+  reste: number;
+  retard60: number;
+  enRetard: number;
+  aRelancer: number;
+  nbFactures: number;
+}) {
+  const eur0 = (v: number) => `${v.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €`;
+  return (
+    <section className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${nbFactures ? "border-slate-200/80" : "border-slate-100 opacity-75"}`}>
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <div>
+          <Link href="/facturation/encaissements" className="flex items-center gap-2 text-sm font-bold text-slate-900 hover:underline">
+            <Receipt className="h-4 w-4 text-brand-green" strokeWidth={2.25} />
+            Reste à encaisser
+          </Link>
+          <p className="mt-0.5 text-xs text-slate-500">Factures du registre (depuis le 01/01/2027) · TTC</p>
+        </div>
+        <Link
+          href="/facturation/encaissements"
+          className={`flex h-9 shrink-0 items-center justify-center rounded-xl px-3 text-lg font-bold ${reste > 0.005 ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400"}`}
+        >
+          {eur0(reste)}
+        </Link>
+      </div>
+      {nbFactures === 0 ? (
+        <p className="py-2 text-sm text-slate-400">Le registre démarre le 01/01/2027.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <p className="text-slate-500">
+            En retard : <span className={`font-semibold ${enRetard > 0 ? "text-red-700" : "text-slate-800"}`}>{eur0(enRetard)}</span>
+          </p>
+          <p className="text-slate-500">
+            Plus de 60 j : <span className={`font-semibold ${retard60 > 0 ? "text-red-700" : "text-slate-800"}`}>{eur0(retard60)}</span>
+          </p>
+          <p className="text-slate-500">
+            À relancer : <span className={`font-semibold ${aRelancer > 0 ? "text-orange-600" : "text-slate-800"}`}>{aRelancer}</span>
+          </p>
+        </div>
+      )}
+      <Link href="/facturation/encaissements" className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
+        Suivi Encaissement
       </Link>
     </section>
   );

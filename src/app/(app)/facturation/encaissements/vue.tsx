@@ -1023,7 +1023,13 @@ function FenetreRelance({
   function valider() {
     if (choisies.length === 0) return signaler("Coche au moins une facture", null);
     if (canal === "mail" && destinataires.destinataires().length === 0) {
-      return signaler("Coche au moins un destinataire", "relance-destinataire", { detail: "Ou choisis « Courrier » ou « Téléphone » pour noter une relance sans mail." });
+      return (destinataires.contacts ?? []).length === 0
+        ? signaler("Aucun destinataire", "relance-destinataire", {
+            detail: "Ce site n'a aucune adresse mail : tape l'adresse dans « Autre adresse ». Ou choisis « Courrier » ou « Téléphone » pour noter une relance sans mail.",
+          })
+        : signaler("Coche au moins un destinataire", "relance-destinataire", {
+            detail: "Ou tape une adresse dans « Autre adresse », ou choisis « Courrier » ou « Téléphone » pour noter une relance sans mail.",
+          });
     }
     onValider({
       facture_ids: choisies.map((c) => c.id),
@@ -1102,7 +1108,6 @@ function FenetreRelance({
           {canal === "mail" && (
             <>
               <div>
-                <label className={ETIQUETTE}>Destinataires</label>
                 <ChoixDestinataires etat={destinataires} idChamp="relance-destinataire" />
               </div>
               <div>

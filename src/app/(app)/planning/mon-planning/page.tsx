@@ -9,8 +9,6 @@ import { biDesInterventions, cleBi, creneauxDesInterventions, periodeInterventio
 import type { EtatIntervention } from "./ma-semaine";
 import { chargerDepannagesPlanning } from "@/lib/planning/depannages";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
-import { accesComplet } from "@/lib/gmao/realisation";
-import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
 
 export default async function MonPlanningPage({
   searchParams,
@@ -31,9 +29,6 @@ export default async function MonPlanningPage({
   const avecSite = mesCreneaux.filter((c) => c.site_id);
   const groupes = await creneauxDesInterventions(supabase, avecSite);
   const bis = await biDesInterventions(supabase, groupes);
-  const sitesReserves = accesComplet(profile)
-    ? new Set<string>()
-    : await sitesTechnicienRequis(supabase, [...new Set(avecSite.map((c) => c.site_id as string))]);
   const etats: Record<string, EtatIntervention> = {};
   for (const c of avecSite) {
     const cle = cleBi(c);
@@ -42,7 +37,6 @@ export default async function MonPlanningPage({
       dernierJour: c.date === periode.fin,
       fin: periode.fin,
       bi: bis.get(cle) ?? null,
-      reserveTechnicien: sitesReserves.has(c.site_id as string),
     };
   }
 

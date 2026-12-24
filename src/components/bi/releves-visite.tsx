@@ -45,7 +45,7 @@ export function RelevesVisite({
   references: ReferenceHoraire[];
   nomUtilisateur: string;
   techniciens: string[];
-  onManquants: (noms: string[]) => void;
+  onManquants: (manquants: EquipementVisite[]) => void;
   /// Rattrapage : équipements ayant déjà eu cette visite → n° du BI.
   onDejaFaits?: (deja: Record<string, string>) => void;
   /// Équipements hors contrat des groupes cochés : hors visite du contrat,
@@ -93,7 +93,7 @@ export function RelevesVisite({
     const deja: Record<string, string> = {};
     for (const [id, e] of Object.entries(etat)) if (e.etat === "deja_fait") deja[id] = e.bi;
     onDejaFaits?.(deja);
-    onManquants(tries.filter((e) => !etat[e.id] && !enAttente.has(e.id)).map((e) => e.nom));
+    onManquants(tries.filter((e) => !etat[e.id] && !enAttente.has(e.id)));
     onHorsContratAFacturer?.(
       equipementsHorsContrat.filter((e) => etat[e.id]?.etat === "en_attente").map((e) => ({ id: e.id, nom: e.nom })),
     );

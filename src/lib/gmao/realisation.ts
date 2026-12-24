@@ -41,4 +41,3 @@ export function peutIntervenir(
   return accesComplet(p) || !familleTechnicien(typeEquipementId);
 }
 
-export const MESSAGE_BI_TECHNICIEN = "BI à faire par le technicien.";

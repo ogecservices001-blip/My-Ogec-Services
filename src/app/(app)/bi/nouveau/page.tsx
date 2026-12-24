@@ -8,8 +8,6 @@ import { chargerDepannagesEnCours, chargerDevisARealiser, chargerBrouillonBI } f
 import { BiWizardHorsLigne } from "./wizard-hors-ligne";
 import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import { accesComplet } from "@/lib/gmao/realisation";
-import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
-import { BiReserveTechnicien } from "@/components/gmao/bi-reserve-technicien";
 
 /// Le bureau (admin) ne crée jamais de BI lui-même — il ne fait que
 /// vérifier/valider ceux créés par les techniciens (page /bi).
@@ -92,18 +90,6 @@ export default async function NouveauBiPage({
       brouillonId ? chargerBrouillonBI(brouillonId) : Promise.resolve(null),
     ]);
 
-  const poleEffectif = brouillon?.pole ?? pole ?? "";
-  if (poleEffectif === "20" && !devisId && !brouillon?.devis_id && !accesComplet(profile)) {
-    let siteControle = brouillon?.site_id || "";
-    if (!siteControle && creneauId) {
-      const { data: c } = await supabase.from("creneaux_planning").select("site_id").eq("id", creneauId).maybeSingle();
-      siteControle = (c?.site_id as string | null) ?? "";
-    }
-    if (siteControle && (await sitesTechnicienRequis(supabase, [siteControle])).has(siteControle)) {
-      return <BiReserveTechnicien />;
-    }
-  }
-
   return (
     <BiWizardHorsLigne
       key={`${pole ?? ""}|${devisId ?? ""}|${depannageId ?? ""}|${horsContrat ?? ""}|${brouillonId ?? ""}|${siteId ?? ""}`}
@@ -112,6 +98,7 @@ export default async function NouveauBiPage({
       typesEquipement={(typesEquipement ?? []) as TypeEquipement[]}
       references={(references ?? []) as ReferenceHoraire[]}
       nomUtilisateur={profile.name}
+      accesComplet={accesComplet(profile)}
       depannagesEnCours={depannagesEnCours}
       devisARealiser={devisARealiser}
       brouillon={brouillon}

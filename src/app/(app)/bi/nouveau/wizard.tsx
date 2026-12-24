@@ -7,7 +7,8 @@ import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
 import { etatCerfa } from "@/lib/cerfa/regles";
 import { AutresSeries } from "@/components/bi/autres-series";
 import { aucuneSerieCommune, compterFrequences, libelleSeries, serieEquipement, type Serie } from "@/lib/planning/series-visite";
-import { RelevesVisite } from "@/components/bi/releves-visite";
+import { RelevesVisite, type EquipementVisite } from "@/components/bi/releves-visite";
+import { familleTechnicien } from "@/lib/gmao/realisation";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { dateFrVersIso, formaterDate } from "@/lib/format";
 import { interlocuteursSite } from "@/lib/repertoire/interlocuteurs";
@@ -294,6 +295,7 @@ export function BiWizard({
   typesEquipement,
   references,
   nomUtilisateur,
+  accesComplet = true,
   depannagesEnCours,
   devisARealiser,
   brouillon,
@@ -309,6 +311,7 @@ export function BiWizard({
   typesEquipement: TypeEquipement[];
   references: ReferenceHoraire[];
   nomUtilisateur: string;
+  accesComplet?: boolean;
   depannagesEnCours: DepannageEnCours[];
   devisARealiser: DevisARealiser[];
   brouillon: BrouillonBI | null;
@@ -457,7 +460,7 @@ export function BiWizard({
   const [siteId, setSiteId] = useState(etatInitial.siteId);
   const [devisId, setDevisId] = useState(etatInitial.devisId);
   const [devisDuSite, setDevisDuSite] = useState<DevisDuSite[]>([]);
-  const [equipementsSite, setEquipementsSite] = useState<EquipementDuSite[]>([]);
+  const [equipementsSiteTous, setEquipementsSite] = useState<EquipementDuSite[]>([]);
   const [equipementId, setEquipementId] = useState(etatInitial.equipementId);
   const [chargementSite, startChargementSite] = useTransition();
 
@@ -494,6 +497,14 @@ export function BiWizard({
   }, [sites, horsContratParam, pole]);
   const site = sites.find((s) => s.id === siteId) ?? null;
   const typeActif = typesEquipement.find((t) => t.id === typeActifId) ?? null;
+  const equipementsReserves = useMemo(
+    () => (pole === Poles.entretienSousContrat && !devisId && !accesComplet ? equipementsSiteTous.filter((e) => familleTechnicien(e.type_equipement_id)) : []),
+    [equipementsSiteTous, pole, devisId, accesComplet],
+  );
+  const equipementsSite = useMemo(
+    () => (equipementsReserves.length ? equipementsSiteTous.filter((e) => !familleTechnicien(e.type_equipement_id)) : equipementsSiteTous),
+    [equipementsSiteTous, equipementsReserves],
+  );
   const equipement = equipementsSite.find((e) => e.id === equipementId) ?? null;
 
   useEffect(() => {
@@ -557,6 +568,9 @@ export function BiWizard({
         a === SANS_GROUPE ? 1 : b === SANS_GROUPE ? -1 : a.localeCompare(b, "fr"),
       ),
     [equipementsSite],
+  );
+  const groupesRetenus = [...groupesSelectionnes].filter(
+    (g) => !equipementsReserves.some((e) => groupeEntretien(e.groupe) === g) || groupesDisponibles.includes(g),
   );
   const equipementsGroupesSelectionnes = equipementsSite.filter((e) => groupesSelectionnes.has(groupeEntretien(e.groupe)));
 
@@ -1061,13 +1075,13 @@ export function BiWizard({
   const [controleDesenfumage, setControleDesenfumage] = useState(Boolean(brouillon?.controle_desenfumage_fait));
   const siteAvecDesenfumage = equipementsSite.some((e) => FAMILLES_DESENFUMAGE.includes(e.type_equipement_id) && !e.hors_contrat);
   const visiteModifiee = useRef(local ? local.visiteModifiee : Boolean(brouillon?.visite_numero || visiteCreneau));
-  const clePropositionVisite = [siteId, [...groupesSelectionnes].sort().join("|"), [...nonDesservisIds].sort().join("|"), dateDebut, dateFin].join("#");
+  const clePropositionVisite = [siteId, [...groupesRetenus].sort().join("|"), [...nonDesservisIds].sort().join("|"), dateDebut, dateFin].join("#");
   useEffect(() => {
     if (pole !== Poles.entretienSousContrat || !siteId || groupesSelectionnes.size === 0 || visiteModifiee.current) return;
     let annule = false;
     proposerVisiteBI({
       siteId,
-      groupes: [...groupesSelectionnes],
+      groupes: groupesRetenus,
       nonDesservis: equipementsGroupesSelectionnes.filter((e) => nonDesservisIds.has(e.id)).map((e) => e.nom),
       dateDebut,
       dateFin,
@@ -1214,7 +1228,7 @@ export function BiWizard({
       devis_date_devis: devis?.date_devis ?? "",
       materiel_type_equipement_id: typeActif?.id ?? null,
       materiel_champs_en_tete: materielChamps,
-      entretien_groupes: [...groupesSelectionnes],
+      entretien_groupes: groupesRetenus,
       entretien_non_desservis: equipementsGroupesSelectionnes
         .filter((eq) => nonDesservisIds.has(eq.id) && !horsSerie(eq))
         .map((eq) => ({ nom: eq.nom, motif: (motifsNonDesservi[eq.id] ?? "").trim() })),
@@ -1379,7 +1393,10 @@ export function BiWizard({
 
   // BI Entretien sous contrat : équipements sans relevé technique, signalés
   // (sans bloquer) à la transmission.
-  const [relevesManquants, setRelevesManquants] = useState<string[]>([]);
+  const [relevesManquants, setRelevesManquants] = useState<EquipementVisite[]>([]);
+  const relevesParGroupe: [string, string][] = [
+    ...relevesManquants.reduce((m, e) => m.set(groupeEntretien(e.groupe), (m.get(groupeEntretien(e.groupe)) ?? 0) + 1), new Map<string, number>()),
+  ].map(([g, n]) => [g, String(n)]);
   const [horsContratAFacturer, setHorsContratAFacturer] = useState<{ id: string; nom: string }[]>([]);
   const [popupHorsContrat, setPopupHorsContrat] = useState(false);
 
@@ -1548,7 +1565,7 @@ export function BiWizard({
         devis_id: devisId || null,
         materiel_type_equipement_id: typeActifId || null,
         materiel_champs_en_tete: materielChamps,
-        entretien_groupes: [...groupesSelectionnes],
+        entretien_groupes: groupesRetenus,
         entretien_non_desservis: [],
         visite_numero: visiteNumero ? Number(visiteNumero) : null,
         visite_total: visiteTotal ? Number(visiteTotal) : null,
@@ -1767,6 +1784,12 @@ export function BiWizard({
                 <p className="mb-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-800">
                   Prévu pour ce passage : <strong>{groupesPassage.join(", ")}</strong>. Coche d&apos;autres groupes si tu as le temps, décoche ce que tu
                   n&apos;as pas pu faire.
+                </p>
+              )}
+              {equipementsReserves.length > 0 && (
+                <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {equipementsReserves.length} équipement{equipementsReserves.length > 1 ? "s" : ""} réservé{equipementsReserves.length > 1 ? "s" : ""} au
+                  technicien ({[...new Set(equipementsReserves.map((e) => groupeEntretien(e.groupe)))].join(", ")}) : pas dans ce BI.
                 </p>
               )}
               {equipementsSite.length === 0 ? (
@@ -2108,7 +2131,9 @@ export function BiWizard({
               references={references}
               nomUtilisateur={nomUtilisateur}
               techniciens={techniciensDisponibles}
-              onManquants={setRelevesManquants}
+              onManquants={(l) =>
+                setRelevesManquants((prev) => (prev.length === l.length && prev.every((e, i) => e.id === l[i].id) ? prev : l))
+              }
               onDejaFaits={(d) =>
                 setDejaFaits((prev) => (JSON.stringify(prev) === JSON.stringify(d) ? prev : d))
               }
@@ -2679,7 +2704,8 @@ export function BiWizard({
 
       {popupReleves && (
         <PopupChoix
-          titre={`${relevesManquants.length} équipement(s) sans relevé technique : ${relevesManquants.join(", ")}. Transmettre quand même ?`}
+          titre={`${relevesManquants.length} équipement${relevesManquants.length > 1 ? "s" : ""} sans relevé technique. Transmettre quand même ?`}
+          lignes={relevesParGroupe}
           choix={[
             {
               label: "Oui, transmettre",
@@ -2835,7 +2861,7 @@ export function BiWizard({
         <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
           <h2 className="mb-4 text-base font-bold text-slate-900">{titre}</h2>
           {lignes && (
-            <div className="mb-4 space-y-1.5 rounded-xl bg-slate-50 p-3">
+            <div className="mb-4 max-h-[45vh] space-y-1.5 overflow-y-auto rounded-xl bg-slate-50 p-3">
               {lignes.map(([k, v]) => (
                 <p key={k} className="flex justify-between gap-3 text-sm">
                   <span className="text-slate-600">{k}</span>

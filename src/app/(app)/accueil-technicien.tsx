@@ -9,8 +9,6 @@ import { CreneauCarte } from "./planning/creneau-carte";
 import { BoutonBi, type EtatIntervention } from "./planning/mon-planning/ma-semaine";
 import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
-import { accesComplet } from "@/lib/gmao/realisation";
-import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
 import { lienCreneauTechnicien } from "@/lib/planning/lien-creneau";
 import { formaterJourCourt, formaterJourLong } from "@/lib/planning/dates";
 import { labelPole } from "@/lib/bi/constants";
@@ -71,9 +69,6 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
   const avecSite = creneaux.filter((c) => c.site_id);
   const groupes = await creneauxDesInterventions(supabase, avecSite);
   const bis = await biDesInterventions(supabase, groupes);
-  const sitesReserves = accesComplet(profile)
-    ? new Set<string>()
-    : await sitesTechnicienRequis(supabase, [...new Set(avecSite.map((c) => c.site_id as string))]);
   const etats: Record<string, EtatIntervention> = {};
   for (const c of avecSite) {
     const cle = cleBi(c);
@@ -82,7 +77,6 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
       dernierJour: c.date === periode.fin,
       fin: periode.fin,
       bi: bis.get(cle) ?? null,
-      reserveTechnicien: sitesReserves.has(c.site_id as string),
     };
   }
   const validations = await chargerEtatsValidation(supabase, creneaux.map((c) => c.id));

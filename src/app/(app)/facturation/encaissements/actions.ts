@@ -13,7 +13,8 @@ import {
   formaterDateRegistre,
 } from "@/lib/facturation/registre";
 import { insererFacture } from "@/lib/facturation/registre-serveur";
-import { CANAUX_RELANCE } from "@/lib/facturation/relances";
+import { CANAUX_RELANCE, messageMiseEnDemeure } from "@/lib/facturation/relances";
+import { genererMiseEnDemeure } from "@/lib/facturation/pdf-mise-en-demeure";
 import { envoyerMailRelance } from "@/lib/facturation/email-relance";
 import { validerDestinataires } from "@/lib/repertoire/contacts-courriel";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
@@ -201,7 +202,18 @@ export async function enregistrerRelance(s: SaisieRelance): Promise<ActionResult
     if (!s.sujet.trim()) return { ok: false, erreur: "Écris l'objet du mail." };
     if (!s.corps.trim()) return { ok: false, erreur: "Écris le texte du mail." };
     try {
-      await envoyerMailRelance({ destinataires: v.emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
+      if (s.niveau === 3) {
+        const lettre = await genererMiseEnDemeure(supabase, s.facture_ids, s.corps.trim());
+        if ("erreur" in lettre) return { ok: false, erreur: lettre.erreur };
+        await envoyerMailRelance({
+          destinataires: v.emails,
+          sujet: s.sujet.trim(),
+          corps: messageMiseEnDemeure(lettre.client, lettre.total, profile.name),
+          piecesJointes: [{ filename: lettre.nomFichier, content: lettre.pdf, contentType: "application/pdf" }],
+        });
+      } else {
+        await envoyerMailRelance({ destinataires: v.emails, sujet: s.sujet.trim(), corps: s.corps.trim() });
+      }
     } catch (e) {
       const detail = messageErreur(e);
       await signalerIncident({

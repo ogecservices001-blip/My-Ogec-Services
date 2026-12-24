@@ -96,7 +96,7 @@ function aujourdhuiIso(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
 }
 
-function adresseFacturation(s: SiteFacture): string[] {
+export function adresseFacturation(s: SiteFacture): string[] {
   const facturation = [s.adresse_facturation, s.code_postal_facturation, s.commune_facturation].some((v) => v.trim());
   const complement = s.complement_adresse_facturation.split(" – ").map((l) => l.trim()).filter(Boolean);
   const lignes = facturation

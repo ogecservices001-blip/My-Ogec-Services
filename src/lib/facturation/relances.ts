@@ -51,6 +51,15 @@ const fr = (iso: string) => iso.split("-").reverse().join("/");
 
 export type LigneRelance = { numero: string; date_facture: string; echeance: string; reste: number };
 
+export function messageMiseEnDemeure(client: string, total: number, signataire: string): string {
+  return [
+    "Madame, Monsieur,",
+    `Veuillez trouver ci-joint notre mise en demeure de payer${client ? ` concernant ${client}` : ""}, pour un montant total dû de ${eur(total)}.`,
+    "Nous vous remercions de prendre connaissance de ce courrier et de procéder au règlement dans le délai indiqué.",
+    `Cordialement,\n${signataire}\nOGEC Services\n02 62 59 27 39 – ogec.services@orange.fr`,
+  ].join("\n\n");
+}
+
 export function sujetRelance(niveau: number, client: string): string {
   const base = niveau >= 3 ? "Mise en demeure de payer" : niveau === 2 ? "2e relance – factures impayées" : "Relance – factures en attente de règlement";
   return `${base} – OGEC Services${client ? ` – ${client}` : ""}`;

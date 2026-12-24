@@ -963,6 +963,33 @@ function FenetreRelance({
   const sujet = sujetSaisi ?? sujetType;
   const corps = corpsSaisi ?? corpsType;
   const destinataires = useDestinataires(depart.site_id, site?.courriel ? [site.courriel] : []);
+  const [pdfEnCours, setPdfEnCours] = useState(false);
+  const [erreurPdf, setErreurPdf] = useState<string | null>(null);
+
+  async function telechargerPdf() {
+    if (choisies.length === 0) return signaler("Coche au moins une facture", null);
+    setErreurPdf(null);
+    setPdfEnCours(true);
+    try {
+      const reponse = await fetch("/facturation/encaissements/mise-en-demeure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ facture_ids: choisies.map((c) => c.id), texte: corps }),
+      });
+      if (!reponse.ok) return setErreurPdf((await reponse.text()) || "Le PDF n'a pas pu être produit.");
+      const nom = decodeURIComponent((reponse.headers.get("Content-Disposition") ?? "").split("''")[1] ?? "Mise en demeure.pdf");
+      const url = URL.createObjectURL(await reponse.blob());
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.download = nom;
+      lien.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      setErreurPdf(`Le PDF n'a pas pu être produit : ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setPdfEnCours(false);
+    }
+  }
 
   function valider() {
     if (choisies.length === 0) return signaler("Coche au moins une facture", null);
@@ -1025,19 +1052,39 @@ function FenetreRelance({
           </select>
         </div>
       </div>
-      {canal === "mail" ? (
+      {niveau === 3 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+          <p className="text-sm text-red-800">
+            Mise en demeure : courrier PDF à en-tête, à envoyer en <span className="font-semibold">recommandé avec AR</span>.
+            {canal === "mail" ? " Il est aussi joint au mail, avec un court message." : ""}
+          </p>
+          <button
+            onClick={telechargerPdf}
+            disabled={pdfEnCours}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+          >
+            <Download className="h-4 w-4" /> {pdfEnCours ? "Production..." : "Télécharger le PDF"}
+          </button>
+        </div>
+      )}
+      {erreurPdf && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreurPdf}</p>}
+      {canal === "mail" || niveau === 3 ? (
         <div className="mt-3 space-y-3">
-          <div>
-            <label className={ETIQUETTE}>Destinataires</label>
-            <ChoixDestinataires etat={destinataires} idChamp="relance-destinataire" />
-          </div>
-          <div>
-            <label className={ETIQUETTE}>Objet</label>
-            <input value={sujet} onChange={(e) => setSujetSaisi(e.target.value)} className={CHAMP} />
-          </div>
+          {canal === "mail" && (
+            <>
+              <div>
+                <label className={ETIQUETTE}>Destinataires</label>
+                <ChoixDestinataires etat={destinataires} idChamp="relance-destinataire" />
+              </div>
+              <div>
+                <label className={ETIQUETTE}>Objet</label>
+                <input value={sujet} onChange={(e) => setSujetSaisi(e.target.value)} className={CHAMP} />
+              </div>
+            </>
+          )}
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-600">Texte du mail</label>
+              <label className="text-xs font-medium text-slate-600">{niveau === 3 ? "Texte de la lettre (PDF)" : "Texte du mail"}</label>
               {(corpsSaisi !== null || sujetSaisi !== null) && (
                 <button onClick={() => { setCorpsSaisi(null); setSujetSaisi(null); }} className="text-xs font-semibold text-brand-green-dark hover:underline">
                   Reprendre le texte type
@@ -1046,7 +1093,13 @@ function FenetreRelance({
             </div>
             <textarea value={corps} onChange={(e) => setCorpsSaisi(e.target.value)} rows={14} className={`${CHAMP} font-sans`} />
           </div>
-          <p className="text-xs text-slate-500">Copie cachée à ogec.services@orange.fr. Réponse du client vers cette même adresse.</p>
+          {canal === "mail" && <p className="text-xs text-slate-500">Copie cachée à ogec.services@orange.fr. Réponse du client vers cette même adresse.</p>}
+          {canal !== "mail" && (
+            <div>
+              <label className={ETIQUETTE}>Note (ex. n° du recommandé)</label>
+              <input value={note} onChange={(e) => setNote(e.target.value)} className={CHAMP} />
+            </div>
+          )}
         </div>
       ) : (
         <div className="mt-3">

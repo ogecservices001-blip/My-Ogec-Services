@@ -2,7 +2,12 @@ import nodemailer from "nodemailer";
 
 const GMAIL_USER = "ogecservices001@gmail.com";
 
-export async function envoyerMailRelance(params: { destinataires: string[]; sujet: string; corps: string }): Promise<void> {
+export async function envoyerMailRelance(params: {
+  destinataires: string[];
+  sujet: string;
+  corps: string;
+  piecesJointes?: { filename: string; content: Buffer; contentType: string }[];
+}): Promise<void> {
   const motDePasse = process.env.GMAIL_APP_PASSWORD;
   if (!motDePasse) throw new Error("Envoi email non configuré (GMAIL_APP_PASSWORD manquant).");
   const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -19,5 +24,6 @@ export async function envoyerMailRelance(params: { destinataires: string[]; suje
     subject: params.sujet,
     text: params.corps,
     html,
+    attachments: params.piecesJointes ?? [],
   });
 }

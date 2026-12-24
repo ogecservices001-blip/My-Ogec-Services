@@ -2,6 +2,7 @@
 
 import { Plus, Timer, X } from "lucide-react";
 import { ListeRecherche } from "@/components/liste-recherche";
+import { AlerteImpayes } from "@/components/alerte-impayes";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -316,6 +317,7 @@ export function NouveauDepannageForm({
                   if (choix.siteId !== siteId) definirSiteId(choix.siteId);
                 }}
               />
+              <AlerteImpayes siteId={siteId} className="mt-2" />
             </div>
             {delaiContractuel && (
               <p className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 sm:col-span-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import { ListeRecherche } from "@/components/liste-recherche";
+import { AlerteImpayes } from "@/components/alerte-impayes";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -528,6 +529,7 @@ export function NouveauDevisForm({
                 if (choix.siteId !== siteId) changerSite(choix.siteId);
               }}
             />
+            <AlerteImpayes siteId={siteId} className="mt-2" />
           </div>
         </div>
       </div>

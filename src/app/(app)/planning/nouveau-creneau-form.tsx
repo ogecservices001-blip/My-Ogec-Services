@@ -1,6 +1,7 @@
 "use client";
 
 import { ListeRecherche } from "@/components/liste-recherche";
+import { AlerteImpayes } from "@/components/alerte-impayes";
 import { ListeMultiRecherche } from "@/components/liste-multi-recherche";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { useChampManquant } from "@/components/champ-manquant";
@@ -469,6 +470,7 @@ export function NouveauCreneauForm({
           </div>
         ) : (
           <>
+            <AlerteImpayes siteId={siteId} className="mb-3" />
             {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 
             <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">

@@ -10,6 +10,7 @@ import { LIBELLE_VALIDATION } from "@/lib/planning/validation";
 import { CalendarDays, ClipboardCheck, Clock, Pencil, Trash2, Users, X } from "lucide-react";
 import { supprimerCreneau } from "./actions";
 import type { CreneauAffiche } from "./creneau-carte";
+import { AlerteImpayes } from "@/components/alerte-impayes";
 
 /// Détail d'un créneau, ouvert au clic sur sa carte — regroupe les
 /// actions Modifier/Supprimer ici plutôt que sur la carte elle-même
@@ -65,6 +66,7 @@ export function CreneauDetail({
           </button>
         </div>
 
+        <AlerteImpayes siteId={creneau.site_id} className="mb-3" />
         <div className="mb-4 space-y-1.5 text-sm text-slate-600">
           <p className="flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" strokeWidth={2} />

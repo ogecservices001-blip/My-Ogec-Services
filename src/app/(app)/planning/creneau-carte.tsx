@@ -8,6 +8,7 @@ import { LIBELLE_VALIDATION, type EtatValidation } from "@/lib/planning/validati
 export type CreneauAffiche = {
   id: string;
   poste_hors_client_id: string | null;
+  site_id?: string | null;
   client_nom: string;
   site: string;
   date: string;

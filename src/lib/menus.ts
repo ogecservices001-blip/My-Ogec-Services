@@ -170,7 +170,7 @@ export function construireModules(isAdmin: boolean): Module[] {
             ],
           },
           {
-            nom: "À facturer",
+            nom: "Facturation",
             actif: true,
             icone: Receipt,
             couleur: "bg-emerald-100 text-emerald-600",

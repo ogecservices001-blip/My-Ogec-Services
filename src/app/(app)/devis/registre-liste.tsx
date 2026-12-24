@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { dansLeRegistre } from "@/lib/facturation/registre";
 import { Tableur } from "@/components/tableur";
 import { calculerStatutDevis, LABEL_STATUT_DEVIS, TEINTE_STATUT_DEVIS } from "./statut";
 import { PastilleCommandeFournisseur, PastillePlanification } from "@/components/devis/pastilles-execution";
@@ -58,7 +57,7 @@ function lienDevis(d: DevisRegistreLigne): string {
 
 function lienStatut(d: DevisRegistreLigne): string {
   if (!d.factureNumero) return lienDevis(d);
-  return dansLeRegistre(d.factureLe ?? "") ? `/facturation/encaissements/pdf?numero=${encodeURIComponent(d.factureNumero)}` : "/facturation/factures";
+  return `/facturation/encaissements/pdf?numero=${encodeURIComponent(d.factureNumero)}`;
 }
 
 const TEINTE_STATUT = (d: DevisRegistreLigne) => TEINTE_STATUT_DEVIS[calculerStatutDevis(d)];
@@ -106,7 +105,7 @@ export function TableauRegistreDevis({ lignes, isAdmin }: { lignes: DevisRegistr
             key="statut"
             href={lienStatut(d)}
             prefetch={d.factureNumero ? false : undefined}
-            target={d.factureNumero && dansLeRegistre(d.factureLe ?? "") ? "_blank" : undefined}
+            target={d.factureNumero ? "_blank" : undefined}
             title={d.factureNumero ? `Facture ${d.factureNumero}` : undefined}
             className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition hover:opacity-75 ${TEINTE_STATUT(d)}`}
           >

@@ -275,7 +275,7 @@ export function VueFacturation({
             </div>
           ) : (
             <div key="action" className="flex flex-nowrap items-center justify-end gap-1.5">
-              {dansLeRegistre(l.factureLe) && (
+              {l.factureNumero && (
                 <a
                   href={`/facturation/encaissements/pdf?numero=${encodeURIComponent(l.factureNumero)}`}
                   target="_blank"

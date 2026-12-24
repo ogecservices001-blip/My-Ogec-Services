@@ -21,6 +21,7 @@ type BonResume = {
   classement: string;
   mois_facturation: string;
   montantHt: number | null;
+  devis: { id: string; numero: string; mois: string; montant: number } | null;
 };
 
 const COULEUR_CLASSEMENT: Record<string, string> = {
@@ -85,8 +86,23 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           >
             {labelClassement(b.classement)}
           </span>,
-          b.mois_facturation || "",
-          b.montantHt !== null ? eur(b.montantHt) : "—",
+          b.mois_facturation ||
+            (b.devis?.mois ? (
+              <Link key="mois" href={`/devis/${b.devis.id}/statut`} title={`Mois de facturation du devis ${b.devis.numero}`} className="text-slate-400 hover:underline">
+                {b.devis.mois} <span className="text-[10px]">(devis)</span>
+              </Link>
+            ) : (
+              ""
+            )),
+          b.montantHt !== null ? (
+            eur(b.montantHt)
+          ) : b.devis ? (
+            <Link key="montant" href={`/devis/${b.devis.id}/statut`} title={`Montant du devis ${b.devis.numero}`} className="whitespace-nowrap text-slate-400 hover:underline">
+              {eur(b.devis.montant)} <span className="text-[10px]">(devis)</span>
+            </Link>
+          ) : (
+            "—"
+          ),
           <StatutBadge key="statut" statut={b.statut} />,
         ])}
         valeurs={bons.map((b) => [
@@ -96,7 +112,7 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           undefined,
           `Pôle ${b.pole} · ${labelPole(b.pole)}`,
           labelClassement(b.classement),
-          b.mois_facturation || "",
+          b.mois_facturation || b.devis?.mois || "",
           undefined,
           labelStatut(b.statut),
         ])}

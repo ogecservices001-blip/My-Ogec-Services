@@ -58,7 +58,7 @@ export function messageMiseEnDemeure(client: string, total: number, signataire: 
     "Madame, Monsieur,",
     `Veuillez trouver ci-joint notre mise en demeure de payer${client ? ` concernant ${client}` : ""}, pour un montant total dû de ${eur(total)}.`,
     "Nous vous remercions de prendre connaissance de ce courrier et de procéder au règlement dans le délai indiqué.",
-    `Cordialement,\n${signataire}\nOGEC Services\n02 62 59 27 39 – ogec.services@orange.fr`,
+    `Cordialement,\n${signataire}\nOGEC Services\n02 62 59 27 39`,
   ].join("\n\n");
 }
 
@@ -83,7 +83,7 @@ export function texteRelance(params: {
   const objet = site ? ` concernant ${site}` : "";
   const reglement =
     "Règlement par virement (BRED 10107 00755 00631022779 38) ou par chèque à l'ordre de OGEC Services, 918 Chemin Tour des Roches, 97460 Saint-Paul.";
-  const signature = `Cordialement,\n${signataire}\nOGEC Services\n02 62 59 27 39 – ogec.services@orange.fr`;
+  const signature = `Cordialement,\n${signataire}\nOGEC Services\n02 62 59 27 39`;
 
   if (niveau >= 3) {
     return [

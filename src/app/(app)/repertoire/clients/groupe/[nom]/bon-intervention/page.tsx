@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/profile";
 import { Tableur, type ColonneTableur } from "@/components/tableur";
+import { PastilleFacture } from "@/components/pastille-facture";
 import { FilAjouter } from "@/components/fil-extra-context";
 import { Statuts, labelPole, sansMontant } from "@/lib/bi/constants";
 import { montantMainDoeuvre, montantDeplacements, totalHT, eur, type Presta, type TauxSite } from "@/lib/bi/format";
@@ -62,7 +63,7 @@ export default async function BonInterventionGroupeClientPage({
       ? await supabase
           .from("bons_intervention")
           .select(
-            "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires, site_id, taux_horaire_facture, forfait_deplacement_facture",
+            "id, numero, pole, classement, equipement_nom, techniciens, temps_passe, date_intervention, devis_id, nombre_deplacements, prestas, interventions_supplementaires, site_id, taux_horaire_facture, forfait_deplacement_facture, facture_numero, facture_le",
           )
           .in("site_id", siteIds)
           .in("statut", STATUTS_VALIDES_BI)
@@ -94,7 +95,14 @@ export default async function BonInterventionGroupeClientPage({
       <Tableur
         colonnes={isAdmin ? COLONNES : COLONNES_TECHNICIEN}
         lignes={lignes.map((b) => [
-          ...(isAdmin ? [LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"] : []),
+          ...(isAdmin
+            ? [
+                <span key="classement" className="inline-flex flex-wrap items-center gap-1.5">
+                  {LABEL_CLASSEMENT[b.classement ?? ""] ?? "À classer"}
+                  <PastilleFacture numero={b.facture_numero} le={b.facture_le} />
+                </span>,
+              ]
+            : []),
           b.site_id ? (siteParId.get(b.site_id)?.site ?? "") : "",
           formaterDate(b.date_intervention),
           labelPole(b.pole),

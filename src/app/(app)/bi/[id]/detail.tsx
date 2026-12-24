@@ -12,6 +12,7 @@ import Link from "next/link";
 import { ArrowLeft, Lock, X, FileText, ExternalLink, Mail, Eye, Save, Plus } from "lucide-react";
 import type { Tables } from "@/lib/types";
 import { StatutBadge } from "@/components/bi/statut-badge";
+import { PastilleFacture } from "@/components/pastille-facture";
 import { Poles, Statuts, avecFournitureMateriel, avecPeriode, sansMontant, labelPole, PHOTO_TYPES, CHAMPS_MATERIEL_EXCLUS_BI, CLASSEMENT_LABELS, POLE_PLUSIEURS_TYPES } from "@/lib/bi/constants";
 import {
   equipementLabel,
@@ -114,8 +115,8 @@ export function BiDetail({
         Retour
       </Link>
 
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <p className="text-lg font-bold text-slate-900">{bon.numero || "BI (brouillon)"}</p>
+      <div className="mb-4 flex items-center gap-2">
+        <p className="mr-auto text-lg font-bold text-slate-900">{bon.numero || "BI (brouillon)"}</p>
         {bon.envoye_client_le ? (
           <span
             title={bon.envoye_client_a ? `Envoyé à ${bon.envoye_client_a}` : undefined}
@@ -127,6 +128,7 @@ export function BiDetail({
         ) : (
           <StatutBadge statut={bon.statut} />
         )}
+        {isAdmin && <PastilleFacture numero={bon.facture_numero} le={bon.facture_le} />}
       </div>
 
       {STATUTS_AVEC_PDF.has(bon.statut) && (

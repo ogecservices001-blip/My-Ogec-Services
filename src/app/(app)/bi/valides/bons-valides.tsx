@@ -7,7 +7,7 @@ import { Tableur, type ColonneTableur } from "@/components/tableur";
 import { StatutBadge } from "@/components/bi/statut-badge";
 import { CLASSEMENT_LABELS, labelPole, labelStatut } from "@/lib/bi/constants";
 import { eur } from "@/lib/bi/format";
-import { dansLeRegistre } from "@/lib/facturation/registre";
+import { PastilleFacture } from "@/components/pastille-facture";
 
 type BonResume = {
   id: string;
@@ -108,17 +108,7 @@ export function BonsValidesTableau({ bons: tous }: { bons: BonResume[] }) {
           ),
           <span key="statut" className="inline-flex flex-wrap items-center gap-1">
             <StatutBadge statut={b.statut} />
-            {b.factureNumero && (
-              <a
-                href={dansLeRegistre(b.factureLe) ? `/facturation/encaissements/pdf?numero=${encodeURIComponent(b.factureNumero)}` : "/facturation/factures"}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Facture ${b.factureNumero}`}
-                className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800 hover:bg-green-200"
-              >
-                Facturé
-              </a>
-            )}
+            <PastilleFacture numero={b.factureNumero} le={b.factureLe} />
           </span>,
         ])}
         valeurs={bons.map((b) => [

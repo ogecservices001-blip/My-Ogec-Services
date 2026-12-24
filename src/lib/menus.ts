@@ -177,6 +177,7 @@ export function construireModules(isAdmin: boolean): Module[] {
             sousMenus: [
               { nom: "À facturer", href: "/facturation" },
               { nom: "Facturés", href: "/facturation/factures" },
+              { nom: "Suivi Encaissement", href: "/facturation/encaissements" },
               { nom: "CA facturable", href: "/facturation/ca-facturable" },
               { nom: "Prévisionnel contrats", href: "/facturation/previsionnel" },
             ],

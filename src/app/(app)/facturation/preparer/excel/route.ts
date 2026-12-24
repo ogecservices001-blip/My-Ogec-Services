@@ -13,7 +13,13 @@ export async function GET(req: Request) {
   const facture = enregistree && factureValide(enregistree.contenu) ? enregistree.contenu : await preparerFacture(supabase, objets);
   if (!facture) return new NextResponse("Facture introuvable", { status: 404 });
 
-  const buffer = await genererExcelFacture(facture);
+  const premier = objets[0];
+  const { data: ligne } = await supabase
+    .from(premier.type === "devis" ? "devis" : "bons_intervention")
+    .select("facture_numero")
+    .eq("id", premier.id)
+    .maybeSingle();
+  const buffer = await genererExcelFacture(facture, String(ligne?.facture_numero ?? ""));
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

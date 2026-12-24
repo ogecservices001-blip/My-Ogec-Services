@@ -15,7 +15,7 @@ function nombreOuTexte(v: string): number | string {
   return n === null ? v.trim() : n;
 }
 
-export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
+export async function genererExcelFacture(f: FacturePreparee, numeroFacture = ""): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const modele = await readFile(path.join(process.cwd(), "public", "modele-facture.xlsx"));
   await wb.xlsx.load(modele.buffer.slice(modele.byteOffset, modele.byteOffset + modele.byteLength) as ArrayBuffer);
@@ -109,6 +109,7 @@ export async function genererExcelFacture(f: FacturePreparee): Promise<Buffer> {
   });
 
   ecrire("C54", f.reglement);
+  if (numeroFacture.trim()) ws.getCell("J2").value = `Facture n° ${numeroFacture.trim()}`;
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

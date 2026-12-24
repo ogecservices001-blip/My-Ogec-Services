@@ -8,6 +8,7 @@ import { useFiltreClientSite } from "@/components/filtre-client-site";
 import { useChampManquant } from "@/components/champ-manquant";
 import { cleMois, type LigneCa } from "@/lib/facturation/ca-facturable";
 import { formaterDate } from "@/lib/format";
+import { dansLeRegistre } from "@/lib/facturation/registre";
 import { annulerFacture, marquerFacture } from "./actions";
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -32,6 +33,9 @@ export function VueFacturation({
   const [numero, setNumero] = useState("");
   const [date, setDate] = useState(aujourdhui);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [avecRetenue, setAvecRetenue] = useState(false);
+  const [numeroAttribue, setNumeroAttribue] = useState<{ numero: string; objets: string } | null>(null);
+  const automatique = dansLeRegistre(date);
 
   const triees = useMemo(
     () =>
@@ -67,16 +71,18 @@ export function VueFacturation({
     setNumero("");
     setDate(aujourdhui);
     setErreur(null);
+    setAvecRetenue(false);
   }
 
   function valider() {
     if (!enSaisie) return;
-    if (!numero.trim()) return signaler("Saisis le n° de facture", "facture-numero");
     if (!date) return signaler("Saisis la date de la facture", "facture-date");
+    if (!automatique && !numero.trim()) return signaler("Saisis le n° de facture", "facture-numero");
     const l = enSaisie;
     startTransition(async () => {
-      const r = await marquerFacture(l.map((x) => ({ type: x.type, id: x.id })), numero, date);
+      const r = await marquerFacture(l.map((x) => ({ type: x.type, id: x.id })), automatique ? "" : numero, date, automatique && avecRetenue);
       if (!r.ok) return setErreur(r.erreur);
+      setNumeroAttribue(automatique && r.numero ? { numero: r.numero, objets: l.map(cle).join(",") } : null);
       setEnSaisie(null);
       setCoches([]);
       router.refresh();
@@ -99,7 +105,7 @@ export function VueFacturation({
     { titre: "N°", largeur: "13%" },
     { titre: "Client", largeur: "14%" },
     { titre: "Site", largeur: "13%" },
-    { titre: "Libellé", largeur: mode === "factures" ? "16%" : "20%", retourLigne: true },
+    { titre: "Libellé", largeur: mode === "factures" ? "12%" : "20%", retourLigne: true },
     { titre: "Montant HT", largeur: "9%", droite: true },
     ...(mode === "factures"
       ? [
@@ -107,7 +113,7 @@ export function VueFacturation({
           { titre: "Date facture", largeur: "8%" },
         ]
       : []),
-    { titre: "", largeur: mode === "a-facturer" ? "13%" : "7%" },
+    { titre: "", largeur: "13%" },
   ];
 
   const decalage = mode === "a-facturer" ? 1 : 0;
@@ -178,6 +184,24 @@ export function VueFacturation({
           </div>
         </div>
       )}
+      {numeroAttribue && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
+          <span>
+            Facture enregistrée sous le n° <span className="font-bold">{numeroAttribue.numero}</span>.
+          </span>
+          <span className="flex items-center gap-3">
+            <Link href={`/facturation/preparer?objets=${encodeURIComponent(numeroAttribue.objets)}`} className="font-semibold underline">
+              Préparer la facture (Excel avec le n°)
+            </Link>
+            <Link href="/facturation/encaissements" className="font-semibold underline">
+              Suivi Encaissement
+            </Link>
+            <button onClick={() => setNumeroAttribue(null)} className="font-semibold text-green-700 hover:text-green-900">
+              ✕
+            </button>
+          </span>
+        </div>
+      )}
       {erreur && !enSaisie && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <Tableur
         colonnes={colonnes}
@@ -235,14 +259,21 @@ export function VueFacturation({
               </button>
             </div>
           ) : (
-            <button
-              key="action"
-              onClick={() => remettre(l)}
-              disabled={pending}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Annuler
-            </button>
+            <div key="action" className="flex flex-nowrap items-center justify-end gap-1.5">
+              <Link
+                href={`/facturation/preparer?objets=${encodeURIComponent(cle(l))}`}
+                className="whitespace-nowrap rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-green-dark"
+              >
+                Préparer
+              </Link>
+              <button
+                onClick={() => remettre(l)}
+                disabled={pending}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Annuler
+              </button>
+            </div>
           ),
         ])}
         valeurs={lignes.map((l) => [
@@ -271,14 +302,6 @@ export function VueFacturation({
                 : `${libelleType(enSaisie[0])} ${enSaisie[0].numero} · ${[enSaisie[0].client, enSaisie[0].site].filter(Boolean).join(" — ")}`}{" "}
               · {eur(enSaisie.reduce((t, x) => t + x.montant, 0))} HT
             </p>
-            <label className="mb-1 block text-xs font-medium text-slate-600">N° de facture</label>
-            <input
-              id="facture-numero"
-              value={numero}
-              onChange={(e) => setNumero(e.target.value)}
-              autoFocus
-              className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
             <label className="mb-1 block text-xs font-medium text-slate-600">Date de la facture</label>
             <input
               id="facture-date"
@@ -287,6 +310,28 @@ export function VueFacturation({
               onChange={(e) => setDate(e.target.value)}
               className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
+            {automatique ? (
+              <>
+                <p className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                  Le n° de facture est donné par l&apos;appli à l&apos;enregistrement (F-AA-chrono-pôle-n° affaire). La facture part dans le Suivi Encaissement.
+                </p>
+                <label className="mb-3 flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={avecRetenue} onChange={(e) => setAvecRetenue(e.target.checked)} className="h-4 w-4 accent-brand-green" />
+                  Retenue de garantie 5 %
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="mb-1 block text-xs font-medium text-slate-600">N° de facture</label>
+                <input
+                  id="facture-numero"
+                  value={numero}
+                  onChange={(e) => setNumero(e.target.value)}
+                  autoFocus
+                  className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                />
+              </>
+            )}
             {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
             <div className="flex justify-end gap-2">
               <button

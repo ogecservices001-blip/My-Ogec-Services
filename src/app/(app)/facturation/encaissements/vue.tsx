@@ -97,6 +97,7 @@ export function VueEncaissements({
   const [onglet, setOnglet] = useState<Onglet>("a_encaisser");
   const [pole, setPole] = useState("");
   const [tranche, setTranche] = useState<Anciennete | "">("");
+  const [duMois, setDuMois] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [lettreAImprimer, setLettreAImprimer] = useState<{ id: string; numero: string } | null>(null);
@@ -121,6 +122,7 @@ export function VueEncaissements({
   const parTranche = (t: Anciennete) => ouvertes.filter((l) => l.tranche === t && l.reste > 0).reduce((s, l) => s + l.reste, 0);
   const moisCourant = aujourdhui.slice(0, 7);
   const encaisseMois = encaissements.filter((e) => e.date_encaissement.startsWith(moisCourant)).reduce((t, e) => t + Number(e.montant), 0);
+  const facturesDuMois = new Set(encaissements.filter((e) => e.date_encaissement.startsWith(moisCourant)).map((e) => e.facture_id));
 
   const parOnglet = lignesToutes.filter((l) =>
     onglet === "a_relancer" ? l.relance.aRelancer : onglet === "a_encaisser" || onglet === "clients" ? !l.solde : onglet === "soldees" ? l.solde : true,
@@ -128,6 +130,7 @@ export function VueEncaissements({
   const triees = parOnglet
     .filter((l) => !pole || l.pole === pole)
     .filter((l) => !tranche || l.tranche === tranche)
+    .filter((l) => !duMois || facturesDuMois.has(l.id))
     .slice()
     .sort((a, b) => (onglet === "a_encaisser" || onglet === "a_relancer" ? b.retard - a.retard || a.echeance.localeCompare(b.echeance) : b.numero.localeCompare(a.numero)));
   const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client_nom, site: l.site_nom }), "suivi-encaissement");
@@ -306,13 +309,17 @@ export function VueEncaissements({
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-        <Tuile titre="Reste à encaisser" valeur={eur(resteTotal)} style="bg-slate-900 text-white" />
+        <button onClick={() => { setOnglet("a_encaisser"); setTranche(""); setDuMois(false); }} className="text-left">
+          <Tuile titre="Reste à encaisser" valeur={eur(resteTotal)} style="bg-slate-900 text-white" />
+        </button>
         {(Object.keys(LIBELLES_ANCIENNETE) as Anciennete[]).map((t) => (
-          <button key={t} onClick={() => { setOnglet("a_encaisser"); setTranche(tranche === t ? "" : t); }} className="text-left">
+          <button key={t} onClick={() => { setOnglet("a_encaisser"); setDuMois(false); setTranche(tranche === t ? "" : t); }} className="text-left">
             <Tuile titre={LIBELLES_ANCIENNETE[t]} valeur={eur(parTranche(t))} style={`${STYLE_TRANCHE[t]} ${tranche === t ? "ring-2 ring-brand-green" : ""}`} />
           </button>
         ))}
-        <Tuile titre="Encaissé ce mois" valeur={eur(encaisseMois)} style="bg-green-100 text-green-800" />
+        <button onClick={() => { setOnglet("toutes"); setTranche(""); setDuMois(!duMois); }} className="text-left">
+          <Tuile titre="Encaissé ce mois" valeur={eur(encaisseMois)} style={`bg-green-100 text-green-800 ${duMois ? "ring-2 ring-brand-green" : ""}`} />
+        </button>
       </div>
 
       {message && (
@@ -346,7 +353,7 @@ export function VueEncaissements({
               ["toutes", "Toutes"],
             ] as [Onglet, string][]
           ).map(([o, l]) => (
-            <button key={o} onClick={() => setOnglet(o)} className={ongletClasse(onglet === o)}>
+            <button key={o} onClick={() => { setOnglet(o); setDuMois(false); }} className={ongletClasse(onglet === o)}>
               {l}
             </button>
           ))}

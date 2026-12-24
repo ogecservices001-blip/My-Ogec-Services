@@ -48,7 +48,7 @@ import {
 } from "./actions";
 
 type SiteOption = { id: string; nom: string; site: string; n_affaire: string; conditions_paiement: string; courriel: string };
-type Onglet = "a_encaisser" | "a_relancer" | "soldees" | "clients" | "toutes";
+type Onglet = "a_encaisser" | "a_relancer" | "soldees" | "clients" | "journal" | "toutes";
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const CHAMP = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -97,7 +97,6 @@ export function VueEncaissements({
   const [onglet, setOnglet] = useState<Onglet>("a_encaisser");
   const [pole, setPole] = useState("");
   const [tranche, setTranche] = useState<Anciennete | "">("");
-  const [duMois, setDuMois] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [lettreAImprimer, setLettreAImprimer] = useState<{ id: string; numero: string } | null>(null);
@@ -122,15 +121,15 @@ export function VueEncaissements({
   const parTranche = (t: Anciennete) => ouvertes.filter((l) => l.tranche === t && l.reste > 0).reduce((s, l) => s + l.reste, 0);
   const moisCourant = aujourdhui.slice(0, 7);
   const encaisseMois = encaissements.filter((e) => e.date_encaissement.startsWith(moisCourant)).reduce((t, e) => t + Number(e.montant), 0);
-  const facturesDuMois = new Set(encaissements.filter((e) => e.date_encaissement.startsWith(moisCourant)).map((e) => e.facture_id));
+  const [moisJournal, setMoisJournal] = useState(moisCourant);
+  const moisDisponibles = [...new Set([moisCourant, ...encaissements.map((e) => e.date_encaissement.slice(0, 7))])].sort().reverse();
 
   const parOnglet = lignesToutes.filter((l) =>
     onglet === "a_relancer" ? l.relance.aRelancer : onglet === "a_encaisser" || onglet === "clients" ? !l.solde : onglet === "soldees" ? l.solde : true,
   );
   const triees = parOnglet
     .filter((l) => !pole || l.pole === pole)
-    .filter((l) => !tranche || l.tranche === tranche)
-    .filter((l) => !duMois || facturesDuMois.has(l.id))
+    .filter((l) => onglet === "journal" || !tranche || l.tranche === tranche)
     .slice()
     .sort((a, b) => (onglet === "a_encaisser" || onglet === "a_relancer" ? b.retard - a.retard || a.echeance.localeCompare(b.echeance) : b.numero.localeCompare(a.numero)));
   const { filtrees: lignes, bloc } = useFiltreClientSite(triees, (l) => ({ client: l.client_nom, site: l.site_nom }), "suivi-encaissement");
@@ -309,16 +308,20 @@ export function VueEncaissements({
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-        <button onClick={() => { setOnglet("a_encaisser"); setTranche(""); setDuMois(false); }} className="text-left">
+        <button onClick={() => { setOnglet("a_encaisser"); setTranche(""); }} className="text-left">
           <Tuile titre="Reste à encaisser" valeur={eur(resteTotal)} style="bg-slate-900 text-white" />
         </button>
         {(Object.keys(LIBELLES_ANCIENNETE) as Anciennete[]).map((t) => (
-          <button key={t} onClick={() => { setOnglet("a_encaisser"); setDuMois(false); setTranche(tranche === t ? "" : t); }} className="text-left">
+          <button key={t} onClick={() => { setOnglet("a_encaisser"); setTranche(tranche === t ? "" : t); }} className="text-left">
             <Tuile titre={LIBELLES_ANCIENNETE[t]} valeur={eur(parTranche(t))} style={`${STYLE_TRANCHE[t]} ${tranche === t ? "ring-2 ring-brand-green" : ""}`} />
           </button>
         ))}
-        <button onClick={() => { setOnglet("toutes"); setTranche(""); setDuMois(!duMois); }} className="text-left">
-          <Tuile titre="Encaissé ce mois" valeur={eur(encaisseMois)} style={`bg-green-100 text-green-800 ${duMois ? "ring-2 ring-brand-green" : ""}`} />
+        <button onClick={() => { setOnglet("journal"); setMoisJournal(moisCourant); }} className="text-left">
+          <Tuile
+            titre="Encaissé ce mois"
+            valeur={eur(encaisseMois)}
+            style={`bg-green-100 text-green-800 ${onglet === "journal" && moisJournal === moisCourant ? "ring-2 ring-brand-green" : ""}`}
+          />
         </button>
       </div>
 
@@ -350,10 +353,11 @@ export function VueEncaissements({
               ["a_relancer", `À relancer (${nbARelancer})`],
               ["soldees", "Soldées"],
               ["clients", "Par client"],
+              ["journal", "Encaissements"],
               ["toutes", "Toutes"],
             ] as [Onglet, string][]
           ).map(([o, l]) => (
-            <button key={o} onClick={() => { setOnglet(o); setDuMois(false); }} className={ongletClasse(onglet === o)}>
+            <button key={o} onClick={() => setOnglet(o)} className={ongletClasse(onglet === o)}>
               {l}
             </button>
           ))}
@@ -366,18 +370,36 @@ export function VueEncaissements({
             </option>
           ))}
         </select>
-        <select value={tranche} onChange={(e) => setTranche(e.target.value as Anciennete | "")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-          <option value="">Toutes anciennetés</option>
-          {(Object.keys(LIBELLES_ANCIENNETE) as Anciennete[]).map((t) => (
-            <option key={t} value={t}>
-              {LIBELLES_ANCIENNETE[t]}
-            </option>
-          ))}
-        </select>
+        {onglet === "journal" ? (
+          <select value={moisJournal} onChange={(e) => setMoisJournal(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+            {moisDisponibles.map((m) => (
+              <option key={m} value={m}>
+                {libelleMois(m)}
+              </option>
+            ))}
+            <option value="">Tous les mois</option>
+          </select>
+        ) : (
+          <select value={tranche} onChange={(e) => setTranche(e.target.value as Anciennete | "")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+            <option value="">Toutes anciennetés</option>
+            {(Object.keys(LIBELLES_ANCIENNETE) as Anciennete[]).map((t) => (
+              <option key={t} value={t}>
+                {LIBELLES_ANCIENNETE[t]}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       {bloc}
 
-      {onglet === "clients" ? (
+      {onglet === "journal" ? (
+        <JournalEncaissements
+          encaissements={encaissements.filter((e) => (!moisJournal || e.date_encaissement.startsWith(moisJournal)) && lignes.some((l) => l.id === e.facture_id))}
+          factures={lignesToutes}
+          mois={moisJournal}
+          onOuvrir={setDetailId}
+        />
+      ) : onglet === "clients" ? (
         <Tableur
           colonnes={[
             { titre: "Client", largeur: "34%" },
@@ -502,6 +524,104 @@ export function VueEncaissements({
           }}
         />
       )}
+    </div>
+  );
+}
+
+const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const libelleMois = (m: string) => `${MOIS_FR[Number(m.slice(5, 7)) - 1] ?? ""} ${m.slice(0, 4)}`;
+
+function JournalEncaissements({
+  encaissements,
+  factures,
+  mois,
+  onOuvrir,
+}: {
+  encaissements: Encaissement[];
+  factures: Ligne[];
+  mois: string;
+  onOuvrir: (id: string) => void;
+}) {
+  const parId = new Map(factures.map((f) => [f.id, f]));
+  const lignes = encaissements
+    .slice()
+    .sort((a, b) => b.date_encaissement.localeCompare(a.date_encaissement) || b.created_at.localeCompare(a.created_at));
+  const total = arrondi(lignes.reduce((t, e) => t + Number(e.montant), 0));
+  const somme = (cle: (e: Encaissement) => string) => {
+    const m = new Map<string, number>();
+    for (const e of lignes) m.set(cle(e), arrondi((m.get(cle(e)) ?? 0) + Number(e.montant)));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const parBanque = somme((e) => e.banque || "Sans banque");
+  const parMode = somme((e) => MODES_ENCAISSEMENT[e.mode] ?? e.mode);
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-stretch gap-2">
+        <div className="rounded-xl bg-green-100 px-3 py-2 text-green-800 shadow-sm">
+          <p className="text-[11px] font-semibold uppercase tracking-wide opacity-80">Total {mois ? libelleMois(mois) : "tous les mois"}</p>
+          <p className="text-base font-bold">{eur(total)}</p>
+          <p className="text-[11px]">{lignes.length} encaissement{lignes.length > 1 ? "s" : ""}</p>
+        </div>
+        {[
+          ["Par banque", parBanque],
+          ["Par mode", parMode],
+        ].map(([titre, liste]) => (
+          <div key={titre as string} className="min-w-[180px] rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{titre as string}</p>
+            {(liste as [string, number][]).length === 0 ? (
+              <p className="text-sm text-slate-400">—</p>
+            ) : (
+              (liste as [string, number][]).map(([k, v]) => (
+                <p key={k} className="flex justify-between gap-4 text-sm">
+                  <span className="text-slate-600">{k}</span>
+                  <span className="font-semibold text-slate-900">{eur(v)}</span>
+                </p>
+              ))
+            )}
+          </div>
+        ))}
+        <a
+          href={`/facturation/encaissements/journal${mois ? `?mois=${mois}` : ""}`}
+          className="ml-auto inline-flex items-center gap-1.5 self-start rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        >
+          <Download className="h-4 w-4" /> Exporter le journal
+        </a>
+      </div>
+      <Tableur
+        colonnes={[
+          { titre: "Date", largeur: "9%" },
+          { titre: "N° facture", largeur: "15%" },
+          { titre: "Client", largeur: "15%" },
+          { titre: "Site", largeur: "14%" },
+          { titre: "Montant", largeur: "10%", droite: true },
+          { titre: "Mode", largeur: "9%" },
+          { titre: "Banque", largeur: "7%" },
+          { titre: "Référence", largeur: "13%" },
+          { titre: "Saisi par", largeur: "8%" },
+        ]}
+        lignes={lignes.map((e) => {
+          const f = parId.get(e.facture_id);
+          return [
+            formaterDate(e.date_encaissement),
+            <button key="n" onClick={() => onOuvrir(e.facture_id)} className="font-bold text-slate-900 hover:underline">
+              {f?.numero ?? "—"}
+            </button>,
+            f?.client_nom ?? "",
+            f?.site_nom ?? "",
+            eur(Number(e.montant)),
+            MODES_ENCAISSEMENT[e.mode] ?? e.mode,
+            e.banque,
+            e.reference,
+            e.saisi_par,
+          ];
+        })}
+        valeurs={lignes.map((e) => {
+          const f = parId.get(e.facture_id);
+          return [formaterDate(e.date_encaissement), f?.numero ?? "", f?.client_nom ?? "", f?.site_nom ?? "", null, MODES_ENCAISSEMENT[e.mode] ?? e.mode, e.banque, e.reference, e.saisi_par];
+        })}
+        vide={`Aucun encaissement ${mois ? `en ${libelleMois(mois)}` : ""}.`}
+      />
     </div>
   );
 }

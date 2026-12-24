@@ -6,6 +6,7 @@ import {
   FileCheck,
   FileSignature,
   Flag,
+  Mail,
   Receipt,
   ShoppingCart,
   Users,
@@ -60,6 +61,20 @@ export function construireModules(isAdmin: boolean): Module[] {
           : []),
       ],
     },
+    ...(isAdmin
+      ? [
+          {
+            nom: "Correspondance",
+            actif: true,
+            icone: Mail,
+            couleur: "bg-sky-100 text-sky-700",
+            sousMenus: [
+              { nom: "Envoyés", href: "/correspondance/envoyes" },
+              { nom: "Reçus", href: "/correspondance/recus" },
+            ],
+          },
+        ]
+      : []),
     {
       nom: "Suivi Dépannages",
       actif: true,

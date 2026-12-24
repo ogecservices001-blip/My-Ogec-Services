@@ -73,6 +73,7 @@ const LARGEUR_PLEINE_SECTIONS = [
   "/repertoire/echeances-contrats",
   "/gmao/desenfumage",
   "/facturation",
+  "/correspondance",
 ];
 /// Fiches de détail dynamiques (/depannages/{id}, /bi/{id}) — un
 /// préfixe sur "/bi" élargirait aussi "nouveau" (assistant technicien),

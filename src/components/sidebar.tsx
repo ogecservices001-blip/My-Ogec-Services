@@ -57,8 +57,8 @@ function DesktopSidebar({ isAdmin, equipementsAValider }: { isAdmin: boolean; eq
 
   return (
     <div
-      className="relative hidden shrink-0 lg:block"
-      style={{ width: COLLAPSED, zIndex: 20 }}
+      className="sticky hidden shrink-0 self-start lg:block"
+      style={{ width: COLLAPSED, top: 52, height: "calc(100vh - 52px)", zIndex: 25 }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -66,13 +66,13 @@ function DesktopSidebar({ isAdmin, equipementsAValider }: { isAdmin: boolean; eq
         className="absolute left-0 top-0 flex select-none flex-col overflow-hidden"
         style={{
           width: expanded ? EXPANDED : COLLAPSED,
-          minHeight: "calc(100vh - 52px)",
+          height: "calc(100vh - 52px)",
           transition: "width 0.2s ease",
           backgroundColor: "var(--shell-bg)",
           borderRight: "1px solid rgba(255,255,255,0.06)",
         }}
       >
-        <nav className="flex-1 space-y-0.5 px-2 py-3">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
           {modules.map((m) => {
             const Icon = m.icone;
             const actif = moduleActif(m, pathname, cheminActuel);
@@ -143,7 +143,7 @@ function DesktopSidebar({ isAdmin, equipementsAValider }: { isAdmin: boolean; eq
           left: EXPANDED,
           width: hasFlyout ? FLYOUT_WIDTH : 0,
           opacity: hasFlyout ? 1 : 0,
-          minHeight: "calc(100vh - 52px)",
+          height: "calc(100vh - 52px)",
           transition: "width 0.2s ease, opacity 0.15s ease",
           backgroundColor: "var(--shell-bg-raised)",
           borderRight: "1px solid rgba(255,255,255,0.06)",
@@ -156,7 +156,7 @@ function DesktopSidebar({ isAdmin, equipementsAValider }: { isAdmin: boolean; eq
             <p className="px-4 pb-2 pt-4 text-xs font-bold uppercase tracking-wider" style={{ color: "#ffffff" }}>
               {flyoutModule.nom}
             </p>
-            <div className="flex flex-1 flex-col gap-0.5 px-2 pb-3">
+            <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
               {flyoutModule.sousMenus.map((s) => {
                 if (!s.href) {
                   return (

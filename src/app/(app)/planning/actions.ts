@@ -51,7 +51,7 @@ export type CreneauAvecTechniciens = {
   demande_nature: string;
   demande_objet: string;
   demande_contact: string;
-  groupe: string | null;
+  groupes: string[];
   techniciens: { id: string; name: string }[];
 };
 
@@ -64,7 +64,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   const { data } = await supabase
     .from("creneaux_planning")
     .select(
-      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupe, creneau_techniciens(technicien_id, profiles(id, name))",
+      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, creneau_techniciens(technicien_id, profiles(id, name))",
     )
     .eq("annule", false)
     .gte("date", debutISO)
@@ -89,7 +89,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
     demande_nature: c.demande_nature,
     demande_objet: c.demande_objet,
     demande_contact: c.demande_contact,
-    groupe: c.groupe,
+    groupes: c.groupes ?? [],
     techniciens: (c.creneau_techniciens ?? []).flatMap((ct) =>
       (Array.isArray(ct.profiles) ? ct.profiles : ct.profiles ? [ct.profiles] : []) as { id: string; name: string }[],
     ),
@@ -212,7 +212,7 @@ async function chercherDoublon(
 ): Promise<string | null> {
   const { data, error } = await supabase
     .from("creneaux_planning")
-    .select("date, heure_debut, groupe, creneau_techniciens(technicien_id)")
+    .select("date, heure_debut, groupes, creneau_techniciens(technicien_id)")
     .eq("site_id", lignes[0].site_id)
     .eq("visite_annee", lignes[0].visite_annee)
     .eq("visite_numero", numero)
@@ -223,14 +223,14 @@ async function chercherDoublon(
   if (error) return error.message;
   const equipe = (ids: string[]) => [...new Set(ids)].sort().join();
   const heure = (h: string | null | undefined) => (h ?? "").slice(0, 5);
-  const existants = (data ?? []) as { date: string; heure_debut: string | null; groupe: string | null; creneau_techniciens: { technicien_id: string }[] }[];
+  const existants = (data ?? []) as { date: string; heure_debut: string | null; groupes: string[] | null; creneau_techniciens: { technicien_id: string }[] }[];
   const dates = lignes
     .filter((l) =>
       existants.some(
         (c) =>
           c.date === l.date &&
           heure(c.heure_debut) === heure(l.heure_debut) &&
-          (c.groupe ?? "") === (l.groupe ?? "") &&
+          [...(c.groupes ?? [])].sort().join("|") === [...(l.groupes ?? [])].sort().join("|") &&
           equipe(c.creneau_techniciens.map((t) => t.technicien_id)) === equipe(l.technicien_ids),
       ),
     )
@@ -286,7 +286,7 @@ export async function creerCreneaux(
         demande_nature: v.demande_nature,
         demande_objet: v.demande_objet,
         demande_contact: v.demande_contact,
-        groupe: v.groupe,
+        groupes: v.groupes,
         created_by: profile.id,
       })
       .select("id")
@@ -346,7 +346,7 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
       demande_nature: v.demande_nature,
       demande_objet: v.demande_objet,
       demande_contact: v.demande_contact,
-      groupe: v.groupe,
+      groupes: v.groupes,
     })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
@@ -497,7 +497,7 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
   const { data } = await supabase
     .from("creneau_techniciens")
     .select(
-      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupe, annule)",
+      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, annule)",
     )
     .eq("technicien_id", profile.id)
     .eq("creneaux_planning.annule", false)
@@ -529,6 +529,7 @@ export type GroupeVisiteSite = {
   reserves: number;
   resume: { libelle: string; nb: number }[];
   heures: Record<string, HeuresVisitePlanning>;
+  planifiees: Record<string, number>;
 };
 
 export type InfoVisiteSite = {
@@ -556,7 +557,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     supabase.from("equipements").select("id, groupe, type_equipement_id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
-      .select("id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
+      .select("id, visite_numero, visite_total, autres_series, heures_prevues, groupes, creneau_techniciens(technicien_id)")
       .eq("site_id", siteId)
       .eq("visite_annee", annee)
       .eq("annule", false)
@@ -657,8 +658,24 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
         reserves: du.filter((e) => familleTechnicien(e.type)).length,
         resume: [...parType.entries()].map(([libelle, nb]) => ({ libelle, nb })).sort((a, b) => b.nb - a.nb),
         heures: heuresGroupe,
+        planifiees: {} as Record<string, number>,
       };
     });
+  for (const c of creneaux ?? []) {
+    const noms = ((c.groupes as string[] | null) ?? []).filter((n) => groupes.some((g) => g.nom === n));
+    if (!c.visite_numero || creneauxExclus.includes(c.id) || noms.length === 0) continue;
+    const posees = Number(c.heures_prevues) * Math.max(1, (c.creneau_techniciens as unknown[] | null)?.length ?? 1);
+    const portees = seriesDe(c);
+    const parts = partagerHeures(posees, portees.map((p) => heures.get(cleSerie(p))?.total ?? 0));
+    portees.forEach((p, i) => {
+      const cle = cleSerie(p);
+      const duCreneau = noms.map((n) => groupes.find((g) => g.nom === n)!);
+      const partsGroupes = partagerHeures(parts[i], duCreneau.map((g) => g.heures[cle]?.total ?? 0));
+      duCreneau.forEach((g, j) => {
+        g.planifiees[cle] = (g.planifiees[cle] ?? 0) + partsGroupes[j];
+      });
+    });
+  }
   return {
     frequence: frequences[0].freq,
     annee,

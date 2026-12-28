@@ -30,7 +30,7 @@ export const creneauSchema = z
     demande_nature: z.string().trim().default(""),
     demande_objet: z.string().trim().default(""),
     demande_contact: z.string().trim().default(""),
-    groupe: z.string().trim().nullable().default(null),
+    groupes: z.array(z.string().trim().min(1)).max(100).default([]),
   })
   .refine((v) => !v.demande_nature || (!!v.site_id && !v.devis_id && !v.poste_hors_client_id && !!v.demande_objet), {
     message: "Une demande client doit avoir un site et un objet",

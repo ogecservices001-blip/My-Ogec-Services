@@ -994,7 +994,7 @@ export type Database = {
           demande_nature: string
           demande_objet: string
           devis_id: string | null
-          groupe: string | null
+          groupes: string[]
           heure_debut: string | null
           heures_prevues: number
           id: string
@@ -1019,7 +1019,7 @@ export type Database = {
           demande_nature?: string
           demande_objet?: string
           devis_id?: string | null
-          groupe?: string | null
+          groupes?: string[]
           heure_debut?: string | null
           heures_prevues: number
           id?: string
@@ -1043,7 +1043,7 @@ export type Database = {
           demande_nature?: string
           demande_objet?: string
           devis_id?: string | null
-          groupe?: string | null
+          groupes?: string[]
           heure_debut?: string | null
           heures_prevues?: number
           id?: string

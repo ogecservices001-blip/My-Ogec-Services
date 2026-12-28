@@ -21,7 +21,7 @@ export type CreneauAffiche = {
   demande_nature?: string;
   demande_objet?: string;
   demande_contact?: string;
-  groupe?: string | null;
+  groupes?: string[];
   techniciens?: { id: string; name: string }[];
   bi?: { id: string; numero: string; statut: string } | null;
   validation?: EtatValidation | null;
@@ -89,7 +89,11 @@ export function CreneauCarte({
           Visite {[{ numero: creneau.visite_numero, total: creneau.visite_total }, ...(creneau.autres_series ?? [])].map((s) => `${s.numero}/${s.total}`).join(" + ")}
         </p>
       )}
-      {creneau.groupe && <p className="text-[11px] font-semibold text-teal-900">Groupe : {creneau.groupe}</p>}
+      {creneau.groupes && creneau.groupes.length > 0 && (
+        <p className="text-[11px] font-semibold text-teal-900">
+          Groupe{creneau.groupes.length > 1 ? "s" : ""} : {creneau.groupes.join(", ")}
+        </p>
+      )}
       {(creneau.heure_debut || !masquerHeures) && (
         <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
           <Clock className="h-3 w-3" strokeWidth={2} />

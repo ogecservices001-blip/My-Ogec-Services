@@ -40,7 +40,7 @@ export default async function PlanificationPage({
     : null;
 
   const requis = await sitesTechnicienRequis(supabase);
-  const requisGroupes = await groupesTechnicienRequis(supabase, [...new Set(creneaux.filter((c) => c.groupe && c.site_id).map((c) => c.site_id as string))]);
+  const requisGroupes = await groupesTechnicienRequis(supabase, [...new Set(creneaux.filter((c) => c.groupes.length > 0 && c.site_id).map((c) => c.site_id as string))]);
   const qualiteParId = new Map(techniciens.map((t) => [t.id, t.qualite]));
   const avecSite = creneaux.filter((c) => c.site_id);
   const bis = await biDesInterventions(supabase, await creneauxDesInterventions(supabase, avecSite));
@@ -54,7 +54,7 @@ export default async function PlanificationPage({
         c.visite_numero &&
         !c.devis_id &&
         !c.demande_nature &&
-        (c.groupe ? requisGroupes.has(`${c.site_id}|${c.groupe}`) : requis.has(c.site_id)) &&
+        (c.groupes.length > 0 ? c.groupes.some((g) => requisGroupes.has(`${c.site_id}|${g}`)) : requis.has(c.site_id)) &&
         !(c.techniciens ?? []).some((t) => estTechnicien(qualiteParId.get(t.id))),
     ),
   }));

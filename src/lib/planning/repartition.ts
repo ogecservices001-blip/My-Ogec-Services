@@ -87,7 +87,7 @@ async function repartir(
   const donnees = site ?? (await chargerSite(supabase, siteId));
   const { data: duSite } = await supabase
     .from("creneaux_planning")
-    .select("id, date, heure_debut, heures_prevues, visite_numero, visite_total, autres_series, groupe, creneau_techniciens(technicien_id)")
+    .select("id, date, heure_debut, heures_prevues, visite_numero, visite_total, autres_series, groupes, creneau_techniciens(technicien_id)")
     .eq("site_id", siteId)
     .eq("visite_annee", annee)
     .eq("annule", false)
@@ -119,7 +119,7 @@ async function repartir(
   const faits = new Set((faites ?? []).filter((f) => numeroParId.get(f.equipement_id as string) === f.visite_numero).map((f) => f.equipement_id as string));
   let aFaire = concernes.filter((e) => !faits.has(e.id));
 
-  const passages: (PassageVisite & { equipementIds: string[]; groupeImpose: string | null })[] = creneaux.map((c) => {
+  const passages: (PassageVisite & { equipementIds: string[]; groupesImposes: string[] })[] = creneaux.map((c) => {
     const nb = Math.max(1, ((c.creneau_techniciens as unknown[] | null) ?? []).length);
     return {
       creneauId: c.id as string,
@@ -129,7 +129,7 @@ async function repartir(
       groupes: [],
       heures: 0,
       equipementIds: [],
-      groupeImpose: (c.groupe as string | null) || null,
+      groupesImposes: (c.groupes as string[] | null) ?? [],
     };
   });
 
@@ -152,9 +152,9 @@ async function repartir(
     aFaire = aFaire.filter((e) => e.date !== dateFr);
   }
 
-  const imposes = passages.filter((x) => !x.fige && x.groupeImpose);
-  for (const nom of new Set(imposes.map((p) => p.groupeImpose as string))) {
-    const cibles = imposes.filter((p) => p.groupeImpose === nom);
+  const imposes = passages.filter((x) => !x.fige && x.groupesImposes.length > 0);
+  for (const nom of [...new Set(imposes.flatMap((p) => p.groupesImposes))].sort(triFr)) {
+    const cibles = imposes.filter((p) => p.groupesImposes.includes(nom));
     const eqs = aFaire.filter((e) => e.groupe === nom).sort((a, b) => triFr(a.id, b.id));
     let i = 0;
     for (const e of eqs) {
@@ -164,7 +164,7 @@ async function repartir(
     aFaire = aFaire.filter((e) => e.groupe !== nom);
   }
 
-  const libres = passages.filter((x) => !x.fige && !x.groupeImpose);
+  const libres = passages.filter((x) => !x.fige && x.groupesImposes.length === 0);
   const parGroupe = new Map<string, EquipementVisite[]>();
   for (const e of aFaire) parGroupe.set(e.groupe, [...(parGroupe.get(e.groupe) ?? []), e]);
   const groupes = [...parGroupe.entries()].sort((a, b) => triFr(a[0], b[0]));
@@ -262,7 +262,7 @@ export async function equipementsPrevusDuPassage(
 ): Promise<{ siteId: string; date: string; equipements: { id: string; groupe: string; ceJour: boolean }[] } | null> {
   const { data: c } = await supabase
     .from("creneaux_planning")
-    .select("id, site_id, visite_annee, visite_numero, visite_total, devis_id, date, groupe")
+    .select("id, site_id, visite_annee, visite_numero, visite_total, devis_id, date, groupes")
     .eq("id", creneauId)
     .single();
   if (!c?.site_id || c.devis_id || !c.visite_annee || !c.visite_numero) return null;
@@ -285,7 +285,8 @@ export async function equipementsPrevusDuPassage(
   const duPassage = new Set((passages.find((p) => p.includes(c.date as string)) ?? [c.date as string]).map(isoVersFr));
   const { data: equipements } = await supabase.from("equipements").select("id, groupe, champs_en_tete").eq("site_id", c.site_id).eq("hors_contrat", false);
   const prevus = (equipements ?? []).filter((e) => {
-    if (c.groupe && groupeEntretien((e.groupe as string) ?? "") !== c.groupe) return false;
+    const imposes = (c.groupes as string[] | null) ?? [];
+    if (imposes.length > 0 && !imposes.includes(groupeEntretien((e.groupe as string) ?? ""))) return false;
     const d = (e.champs_en_tete as ChampsEnTeteEquipement | null)?.dateIntervPrevue;
     return typeof d === "string" && duPassage.has(d.trim());
   });
@@ -301,8 +302,8 @@ export async function equipementsPrevusDuPassage(
 }
 
 export async function groupesPrevusDuPassage(supabase: Client, creneauId: string): Promise<string[]> {
-  const { data: c } = await supabase.from("creneaux_planning").select("groupe, devis_id").eq("id", creneauId).single();
-  if (c?.groupe && !c.devis_id) return [c.groupe as string];
+  const { data: c } = await supabase.from("creneaux_planning").select("groupes, devis_id").eq("id", creneauId).single();
+  if (c?.groupes?.length && !c.devis_id) return [...(c.groupes as string[])].sort(triFr);
   const passage = await equipementsPrevusDuPassage(supabase, creneauId);
   return [...new Set((passage?.equipements ?? []).map((e) => e.groupe))].sort(triFr);
 }

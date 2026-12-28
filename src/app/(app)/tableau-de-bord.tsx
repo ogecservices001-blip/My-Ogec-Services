@@ -10,6 +10,7 @@ import {
   Cog,
   Euro,
   FileClock,
+  FilePen,
   FileSignature,
   Percent,
   Receipt,
@@ -30,6 +31,7 @@ import { chargerVisitesAPlanifier } from "@/lib/planning/visites-a-planifier";
 import { chargerParcCerfa, classerParc } from "./cerfa/donnees-parc";
 import { interventionsSansDemande } from "@/lib/planning/sans-demande";
 import { COLONNES_ENCAISSEMENT, COLONNES_FACTURE, ancienneteDe, calculerSoldes, type Encaissement, type FactureRegistre } from "@/lib/facturation/registre";
+import { chargerDevisAEtablir } from "@/lib/bi/devis-a-etablir";
 import { COLONNES_RELANCE, etatRelance, type RelanceFacture } from "@/lib/facturation/relances";
 
 const JOURS_BROUILLON_OUBLIE = 3;
@@ -98,7 +100,13 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
       .order("updated_at", { ascending: true }),
   ]);
 
-  const [suiviDesenfumage, parcCerfa] = await Promise.all([chargerSuiviDesenfumage(supabase, jour), chargerParcCerfa()]);
+  const [suiviDesenfumage, parcCerfa, devisAEtablir] = await Promise.all([chargerSuiviDesenfumage(supabase, jour), chargerParcCerfa(), chargerDevisAEtablir()]);
+  const lignesAEtablir: Ligne[] = devisAEtablir.map((d) => ({
+    id: d.biId,
+    href: "/devis/a-etablir",
+    titre: [d.clientNom, d.site].filter(Boolean).join(" — "),
+    detail: [d.equipementNom, d.biNumero].filter(Boolean).join(" · "),
+  }));
   const cerfa = classerParc(parcCerfa);
   const controles = {
     desenfumageRetard: suiviDesenfumage.filter((d) => d.etat === "retard").length,
@@ -311,7 +319,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   const rien =
     lignesIncidents.length +
     lignesEcheances.length +
-    lignesBi.length + nonAffectes.length + nonFaits.length + aRelancer.length + aFacturer.length + lignesEquipements.length + lignesRdv.length + lignesBrouillons.length ===
+    lignesBi.length + nonAffectes.length + nonFaits.length + aRelancer.length + lignesAEtablir.length + aFacturer.length + lignesEquipements.length + lignesRdv.length + lignesBrouillons.length ===
     0;
 
   return (
@@ -371,15 +379,32 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
           lienTout="/planning/point-rdv-client"
           vide="Aucun créneau en attente du client."
         />
-        <Tuile
-          icone={FileClock}
-          couleur="amber"
-          titre="Devis à relancer"
-          sousTitre="Rappels arrivés à échéance"
-          lignes={aRelancer}
-          lienTout="/devis"
-          vide="Aucun devis à relancer."
-        />
+        <div className="flex flex-col gap-4">
+          <Tuile
+            icone={FileClock}
+            couleur="amber"
+            titre="Devis à relancer"
+            sousTitre="Rappels arrivés à échéance"
+            lignes={aRelancer}
+            lienTout="/devis"
+            vide="Aucun devis à relancer."
+            maxLignes={2}
+            toujoursLien
+            className="flex-1"
+          />
+          <Tuile
+            icone={FilePen}
+            couleur="amber"
+            titre="Devis à établir"
+            sousTitre="Signalés par un technicien, sans devis"
+            lignes={lignesAEtablir}
+            lienTout="/devis/a-etablir"
+            vide="Aucun devis à établir."
+            maxLignes={2}
+            toujoursLien
+            className="flex-1"
+          />
+        </div>
         <Tuile
           icone={Receipt}
           couleur="green"
@@ -451,6 +476,8 @@ function Tuile({
   lienTout,
   vide,
   maxLignes = MAX_LIGNES,
+  toujoursLien = false,
+  className = "",
 }: {
   icone: LucideIcon;
   couleur: keyof typeof COULEURS;
@@ -460,11 +487,13 @@ function Tuile({
   lienTout?: string;
   vide: string;
   maxLignes?: number;
+  toujoursLien?: boolean;
+  className?: string;
 }) {
   const c = COULEURS[couleur];
   const n = lignes.length;
   return (
-    <section className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${n ? "border-slate-200/80" : "border-slate-100 opacity-75"}`}>
+    <section className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${n ? "border-slate-200/80" : "border-slate-100 opacity-75"} ${className}`}>
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
           {lienTout ? (
@@ -513,7 +542,7 @@ function Tuile({
         </div>
       )}
 
-      {lienTout && n > 0 && (
+      {lienTout && (n > 0 || toujoursLien) && (
         <Link href={lienTout} className="mt-auto pt-2 text-sm font-semibold text-brand-green-dark hover:underline">
           {n > maxLignes ? `Voir les ${n}` : "Ouvrir la liste"}
         </Link>

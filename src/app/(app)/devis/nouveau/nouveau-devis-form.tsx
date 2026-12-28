@@ -12,6 +12,9 @@ import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 import { apercuDevis, chargerReferentielPU, creerDevis, enregistrerBrouillonDevis, listerEquipementsDuSite, reviserDevis } from "../actions";
 import {
   ligneDevisVide,
+  ligneSousTraitanceVide,
+  estSousTraitance,
+  COEF_SOUS_TRAITANCE_DEFAUT,
   coutRevientDefaut,
   calculerPrixRevient,
   calculerPaniers,
@@ -98,7 +101,7 @@ function versSaisie(pave: PaveDevis, cle: number): PaveSaisie {
     cle,
     equipementId: pave.equipementId ?? "",
     groupeFiltre: "",
-    lignes: pave.lignes.length > 0 ? pave.lignes.map((l) => ({ ...l, type: "normal" as const })) : lignesVides(),
+    lignes: pave.lignes.length > 0 ? pave.lignes.map((l) => ({ ...l, type: estSousTraitance(l) ? ("sous_traitant" as const) : ("normal" as const) })) : lignesVides(),
   };
 }
 
@@ -115,6 +118,7 @@ export function NouveauDevisForm({
   articles,
   tauxReferentiel,
   panier,
+  sousTraitants,
 }: {
   sites: SiteOption[];
   natures: Option[];
@@ -124,6 +128,7 @@ export function NouveauDevisForm({
   articles: ArticlePU[];
   tauxReferentiel: { taux: number; trouve: boolean };
   panier: { montant: number; seuilHeures: number };
+  sousTraitants: { id: string; nom: string }[];
 }) {
   const [articlesConnus, setArticlesConnus] = useState<ArticlePU[]>(articles);
   const router = useRouter();
@@ -308,6 +313,11 @@ export function NouveauDevisForm({
       if (!p.libelle.trim()) return [`Renseigne le libellé du devis${ou}`, `pave-${p.cle}-libelle`];
       if (!p.nature) return [`Choisis la nature${ou}`, `pave-${p.cle}-nature`];
       if (!p.lignes.some((l) => l.designation.trim())) return [`Ajoute au moins une ligne d'article${ou}`, `pave-${p.cle}-ligne-0`];
+      for (const [li, l] of p.lignes.entries()) {
+        if (!estSousTraitance(l) || !l.designation.trim()) continue;
+        if (!(Number((l.matiere || "").replace(",", ".")) > 0)) return [`Saisis le prix HT du sous-traitant (« ${l.designation.trim()} »)${ou}`, `pave-${p.cle}-st-prix-${li}`];
+        if (!l.sousTraitantId) return [`Choisis le sous-traitant (« ${l.designation.trim()} »)${ou}`, `pave-${p.cle}-st-${li}`];
+      }
     }
     if (remise.type && !remiseActive(remise)) return ["Saisis la valeur de la remise, ou décoche la remise", "devis-remise-valeur"];
     if ([coutRevient.r3Deplacement, coutRevient.r3Encadrement, coutRevient.r3GarantieSav, coutRevient.r4Encadrement].every((v) => !String(v ?? "").trim())) {
@@ -547,6 +557,7 @@ export function NouveauDevisForm({
           coefficient={prixRevient.coefficientVente}
           tauxHoraire={prixRevient.tauxHoraire}
           articles={articlesConnus}
+          sousTraitants={sousTraitants}
           onArticleCree={(a) => setArticlesConnus((prev) => [...prev, a])}
           onChange={(champs) => majPave(i, champs)}
           onRetirer={() => setPaves((prev) => prev.filter((_, idx) => idx !== i))}
@@ -574,7 +585,9 @@ export function NouveauDevisForm({
           <div className="mt-4 space-y-5">
             <BlocCout titre="R1 — Fourniture & Sous-traitance">
               <ChampLecture label="Matière (somme des lignes)" valeur={eur(prixRevient.materiel)} />
-              <ChampCout label="Sous-traitance (€)" valeur={coutRevient.r1SousTraitance} onChange={(v) => majCout("r1SousTraitance", v)} />
+              {coutRevient.r1SousTraitance.trim() && (
+                <ChampCout label="Sous-traitance globale (€, ancien devis)" valeur={coutRevient.r1SousTraitance} onChange={(v) => majCout("r1SousTraitance", v)} />
+              )}
               <ChampCout label="Divers (€)" valeur={coutRevient.r1Divers} onChange={(v) => majCout("r1Divers", v)} />
             </BlocCout>
 
@@ -635,6 +648,17 @@ export function NouveauDevisForm({
               <ChampCout label="Bilan thermique (€)" valeur={coutRevient.r4BilanThermique} onChange={(v) => majCout("r4BilanThermique", v)} />
             </BlocCout>
 
+            {prixRevient.sousTraitanceAchat > 0 && (
+              <BlocCout titre="Sous-traitance (lignes sous-traitance, hors coefficient général)">
+                <ChampLecture label="Achat (prix des sous-traitants)" valeur={eur(prixRevient.sousTraitanceAchat)} />
+                <ChampLecture label="Vente (avec coefficients des lignes)" valeur={eur(prixRevient.sousTraitanceVente)} />
+                <ChampLecture
+                  label="Marge sur sous-traitance"
+                  valeur={`${eur(prixRevient.sousTraitanceMarge)}${prixRevient.sousTraitanceVente > 0 ? ` (${formatNombrePU((prixRevient.sousTraitanceMarge / prixRevient.sousTraitanceVente) * 100, 1)} %)` : ""}`}
+                />
+              </BlocCout>
+            )}
+
             <BlocCout titre="R5 — Frais divers (% du prix de vente)">
               <ChampCout label="Cautionnement (%)" valeur={coutRevient.r5CautionnementPct} onChange={(v) => majCout("r5CautionnementPct", v)} />
               <ChampCout label="Contrat entretien (%)" valeur={coutRevient.r5ContratEntretienPct} onChange={(v) => majCout("r5ContratEntretienPct", v)} />
@@ -664,10 +688,27 @@ export function NouveauDevisForm({
                 <LigneRecap label="Marge brute" valeur={eur(prixRevient.margeBrute)} />
                 <LigneRecap label="Coefficient de vente" valeur={prixRevient.coefficientVente.toFixed(5)} />
               </div>
-              <div className="mt-3 flex items-baseline justify-between border-t border-slate-200 pt-2">
-                <span className="text-sm font-bold text-slate-900">Prix de vente (Feuille de vente)</span>
-                <span className="text-lg font-bold text-slate-900">{eur(prixRevient.prixDeVente)}</span>
-              </div>
+              {prixRevient.sousTraitanceAchat > 0 ? (
+                <div className="mt-3 space-y-1 border-t border-slate-200 pt-2">
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="text-slate-600">Prix de vente travaux OGEC (Feuille de vente)</span>
+                    <span className="font-semibold text-slate-900">{eur(prixRevient.prixDeVente)}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="text-slate-600">Vente sous-traitance</span>
+                    <span className="font-semibold text-slate-900">{eur(prixRevient.sousTraitanceVente)}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-sm font-bold text-slate-900">Prix de vente total</span>
+                    <span className="text-lg font-bold text-slate-900">{eur(prixRevient.prixDeVente + prixRevient.sousTraitanceVente)}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 flex items-baseline justify-between border-t border-slate-200 pt-2">
+                  <span className="text-sm font-bold text-slate-900">Prix de vente (Feuille de vente)</span>
+                  <span className="text-lg font-bold text-slate-900">{eur(prixRevient.prixDeVente)}</span>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -877,6 +918,7 @@ function BlocPave({
   coefficient,
   tauxHoraire,
   articles,
+  sousTraitants,
   onArticleCree,
   onChange,
   onRetirer,
@@ -891,6 +933,7 @@ function BlocPave({
   coefficient: number;
   tauxHoraire: number;
   articles: ArticlePU[];
+  sousTraitants: { id: string; nom: string }[];
   onArticleCree: (article: ArticlePU) => void;
   onChange: (champs: Partial<PaveSaisie>) => void;
   onRetirer: () => void;
@@ -1075,14 +1118,24 @@ function BlocPave({
             Lignes d&apos;articles{titreEquipement ? ` — ${titreEquipement}` : ""}
           </h3>
           {lignes.length < MAX_LIGNES && (
-            <button
-              type="button"
-              onClick={() => onChange({ lignes: [...lignes, ligneDevisVide()] })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-              Ligne
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChange({ lignes: [...lignes, ligneDevisVide()] })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                Ligne
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange({ lignes: [...lignes, ligneSousTraitanceVide()] })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                Ligne sous-traitance
+              </button>
+            </div>
           )}
         </div>
 
@@ -1103,7 +1156,15 @@ function BlocPave({
             return (
               <div key={i}>
               <div className="grid grid-cols-[3fr_0.7fr_0.6fr_0.8fr_0.7fr_0.9fr_0.9fr_auto] items-center gap-1.5">
-                {l.articleId ? (
+                {estSousTraitance(l) ? (
+                  <input
+                    id={`pave-${pave.cle}-ligne-${i}`}
+                    value={l.designation}
+                    onChange={(e) => majLigne(i, { designation: e.target.value })}
+                    placeholder="Désignation des travaux sous-traités"
+                    className={`${CHAMP_SM} border-indigo-200 bg-indigo-50/40`}
+                  />
+                ) : l.articleId ? (
                   <div
                     id={`pave-${pave.cle}-ligne-${i}`}
                     title={`${l.designation} — article du Référentiel PU : unité, déboursé et MO verrouillés`}
@@ -1161,12 +1222,29 @@ function BlocPave({
                   </select>
                 )}
                 <input value={l.quantite} onChange={(e) => majLigne(i, { quantite: e.target.value })} placeholder="Qté" className={CHAMP_SM} />
-                {l.articleId ? (
+                {estSousTraitance(l) ? (
+                  <input
+                    id={`pave-${pave.cle}-st-prix-${i}`}
+                    value={l.matiere}
+                    onChange={(e) => majLigne(i, { matiere: e.target.value })}
+                    placeholder="Prix ST HT"
+                    title="Prix HT du sous-traitant (à l'unité)"
+                    className={CHAMP_SM}
+                  />
+                ) : l.articleId ? (
                   <p className={VERROU}>{l.matiere.replace(".", ",")}</p>
                 ) : (
                   <input value={l.matiere} onChange={(e) => majLigne(i, { matiere: e.target.value })} placeholder="0" className={CHAMP_SM} />
                 )}
-                {l.articleId ? (
+                {estSousTraitance(l) ? (
+                  <input
+                    value={l.coefSousTraitance ?? ""}
+                    onChange={(e) => majLigne(i, { coefSousTraitance: e.target.value })}
+                    placeholder={COEF_SOUS_TRAITANCE_DEFAUT.replace(".", ",")}
+                    title="Coefficient de vente de cette ligne sous-traitance"
+                    className={CHAMP_SM}
+                  />
+                ) : l.articleId ? (
                   <p className={VERROU}>{l.moHeures.replace(".", ",")}</p>
                 ) : (
                   <input value={l.moHeures} onChange={(e) => majLigne(i, { moHeures: e.target.value })} placeholder="0" className={CHAMP_SM} />
@@ -1212,7 +1290,32 @@ function BlocPave({
                   </button>
                 </div>
               </div>
-              {cascadeOuverte === i && !l.articleId && (
+              {estSousTraitance(l) && (
+                <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg bg-indigo-50/60 px-2 py-1.5">
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">Sous-traitance</span>
+                  <span className="text-[11px] text-slate-500">Prix ST × coef. (colonnes « Déboursé » et « MO »), sans heures OGEC</span>
+                  <div className="min-w-[220px] flex-1">
+                    <ListeRecherche
+                      id={`pave-${pave.cle}-st-${i}`}
+                      valeur={l.sousTraitantId ?? ""}
+                      onChange={(id) => majLigne(i, { sousTraitantId: id, sousTraitantNom: sousTraitants.find((f) => f.id === id)?.nom ?? "" })}
+                      placeholder="Sous-traitant (Répertoire fournisseurs)"
+                      vide="Aucun fournisseur trouvé"
+                      options={sousTraitants.map((f) => ({ valeur: f.id, label: f.nom }))}
+                    />
+                  </div>
+                  <label className="flex items-center gap-1.5 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(l.mentionSousTraitance)}
+                      onChange={(e) => majLigne(i, { mentionSousTraitance: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-indigo-600"
+                    />
+                    Indiquer « sous-traitance » sur le devis client
+                  </label>
+                </div>
+              )}
+              {cascadeOuverte === i && !l.articleId && !estSousTraitance(l) && (
                 <ChoixArticleCascade
                   articles={articles}
                   onChoisir={(a) => choisirArticle(i, a)}

@@ -8,6 +8,7 @@ import type { Tables } from "@/lib/types";
 import { OGEC, ATTESTATION_CAPACITE } from "../commandes-fournisseur/constants";
 import {
   calculerPrixRevient,
+  designationLigneClient,
   prixUniteLigne,
   montantLigneDevis,
   remiseDuDevis,
@@ -253,7 +254,7 @@ function DevisDocument({
                   <View key={i} style={styles.tableRow} wrap={false}>
                     <Text style={styles.tdInd}>{estTitre ? "" : rangDesLignes.get(l)}</Text>
                     <Text style={estTitre ? [styles.tdDesignation, styles.titreSection] : styles.tdDesignation}>
-                      {l.designation}
+                      {designationLigneClient(l)}
                       {avecRenvoi && l.noteRef && !estTitre && !l.designation.trim().endsWith("*") ? <Text style={styles.renvoiNote}> *</Text> : null}
                     </Text>
                     <Text style={styles.tdUnite}>{estTitre ? "" : l.unite === "U" ? "u" : l.unite}</Text>

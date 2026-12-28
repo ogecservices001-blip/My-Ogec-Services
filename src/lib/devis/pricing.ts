@@ -21,10 +21,48 @@ export type LigneDevis = {
   /// sont alors ceux du moment où l'article a été choisi, non modifiables.
   articleId?: string;
   noteRef?: boolean;
+  coefSousTraitance?: string;
+  sousTraitantId?: string;
+  sousTraitantNom?: string;
+  mentionSousTraitance?: boolean;
 };
+
+export const COEF_SOUS_TRAITANCE_DEFAUT = "1.15";
 
 export function ligneDevisVide(): LigneDevis {
   return { designation: "", unite: "U", quantite: "1", matiere: "", moHeures: "", type: "normal" };
+}
+
+export function ligneSousTraitanceVide(): LigneDevis {
+  return {
+    designation: "",
+    unite: "Ens",
+    quantite: "1",
+    matiere: "",
+    moHeures: "",
+    type: "sous_traitant",
+    coefSousTraitance: COEF_SOUS_TRAITANCE_DEFAUT,
+    sousTraitantId: "",
+    sousTraitantNom: "",
+    mentionSousTraitance: false,
+  };
+}
+
+export function estSousTraitance(ligne: LigneDevis): boolean {
+  return ligne.type === "sous_traitant";
+}
+
+export function coefLigneSousTraitance(ligne: LigneDevis): number {
+  const c = n(ligne.coefSousTraitance);
+  return c > 0 ? c : n(COEF_SOUS_TRAITANCE_DEFAUT);
+}
+
+export const MENTION_SOUS_TRAITANCE = "(réalisé en sous-traitance)";
+
+export function designationLigneClient(ligne: LigneDevis): string {
+  return estSousTraitance(ligne) && ligne.mentionSousTraitance && ligne.designation.trim()
+    ? `${ligne.designation} ${MENTION_SOUS_TRAITANCE}`
+    : ligne.designation;
 }
 
 export type CoutRevient = {
@@ -130,6 +168,9 @@ export type CalculPrixRevient = {
   coefficientVente: number;
   r5Total: number;
   margeBrute: number;
+  sousTraitanceAchat: number;
+  sousTraitanceVente: number;
+  sousTraitanceMarge: number;
 };
 
 const CLES_R5: (keyof CoutRevient)[] = [
@@ -149,7 +190,12 @@ const CLES_R5: (keyof CoutRevient)[] = [
 /// Matière/MO de chaque ligne comptent pour la quantité commandée —
 /// même principe que le Montant par ligne (voir montantLigneDevis),
 /// sinon R1 ne correspond plus à ce qui est réellement facturé.
-export function calculerPrixRevient(lignes: LigneDevis[], c: CoutRevient): CalculPrixRevient {
+export function calculerPrixRevient(toutes: LigneDevis[], c: CoutRevient): CalculPrixRevient {
+  const lignes = toutes.filter((l) => !estSousTraitance(l));
+  const sousTraitees = toutes.filter((l) => estSousTraitance(l) && l.quantite.trim());
+  const sousTraitanceAchat = Math.round(sousTraitees.reduce((s, l) => s + n(l.matiere) * n(l.quantite), 0) * 100) / 100;
+  const sousTraitanceVente =
+    Math.round(sousTraitees.reduce((s, l) => s + n(l.quantite) * (Math.round(n(l.matiere) * coefLigneSousTraitance(l) * 10) / 10), 0) * 100) / 100;
   const materiel = lignes.reduce((s, l) => s + n(l.matiere) * n(l.quantite), 0);
   const heuresMO = Math.round(lignes.reduce((s, l) => s + n(l.moHeures) * n(l.quantite), 0) * 10) / 10;
   const tauxHoraire = n(c.r2TauxHoraire);
@@ -198,6 +244,9 @@ export function calculerPrixRevient(lignes: LigneDevis[], c: CoutRevient): Calcu
     coefficientVente,
     r5Total,
     margeBrute,
+    sousTraitanceAchat,
+    sousTraitanceVente,
+    sousTraitanceMarge: Math.round((sousTraitanceVente - sousTraitanceAchat) * 100) / 100,
   };
 }
 
@@ -205,6 +254,7 @@ export function calculerPrixRevient(lignes: LigneDevis[], c: CoutRevient): Calcu
 /// × coefficient général, pour toutes les lignes.
 export function prixUniteLigne(ligne: LigneDevis, coefficient: number, tauxHoraire: number): number | null {
   if (!ligne.quantite.trim()) return null;
+  if (estSousTraitance(ligne)) return Math.round(n(ligne.matiere) * coefLigneSousTraitance(ligne) * 10) / 10;
   const base = n(ligne.matiere) + n(ligne.moHeures) * tauxHoraire;
   return Math.round(base * coefficient * 10) / 10;
 }

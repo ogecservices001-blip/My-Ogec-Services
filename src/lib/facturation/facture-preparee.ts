@@ -8,6 +8,7 @@ import { clesNonFacturees } from "@/lib/devis/facturation-partielle";
 import { COLONNES_SITE_CONTRAT, forfaitVisite, periodicite, visitesParAn, type SiteContrat } from "@/lib/facturation/contrat-visite";
 import {
   calculerPrixRevient,
+  designationLigneClient,
   libelleRemise,
   montantLigneDevis,
   montantRemise,
@@ -264,7 +265,7 @@ export async function preparerDepuisDevis(supabase: SupabaseClient<any>, id: str
       const prixUnite = l.quantite.trim() ? pu(l) : null;
       lignes.push({
         quantite: l.quantite.trim(),
-        designation: l.designation,
+        designation: designationLigneClient(l),
         pu: prixUnite !== null ? nombreFr(prixUnite) : "",
       });
     }

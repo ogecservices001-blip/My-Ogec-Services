@@ -22,6 +22,8 @@ import { chargerDepannagesPlanning, heuresDepannageDuJour } from "@/lib/planning
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, telephoneContact } from "@/lib/repertoire/emplacements-contact";
 import { calculerHeuresVisite } from "@/lib/gmao/calcul-heures-visite";
+import { familleTechnicien } from "@/lib/gmao/realisation";
+import { SANS_GROUPE, groupeEntretien } from "@/lib/bi/constants";
 import type { ChampsEnTeteEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 
 /// Bureau et techniciens (lecture du planning général), jamais un compte client.
@@ -49,6 +51,7 @@ export type CreneauAvecTechniciens = {
   demande_nature: string;
   demande_objet: string;
   demande_contact: string;
+  groupe: string | null;
   techniciens: { id: string; name: string }[];
 };
 
@@ -61,7 +64,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   const { data } = await supabase
     .from("creneaux_planning")
     .select(
-      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, creneau_techniciens(technicien_id, profiles(id, name))",
+      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupe, creneau_techniciens(technicien_id, profiles(id, name))",
     )
     .eq("annule", false)
     .gte("date", debutISO)
@@ -86,6 +89,7 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
     demande_nature: c.demande_nature,
     demande_objet: c.demande_objet,
     demande_contact: c.demande_contact,
+    groupe: c.groupe,
     techniciens: (c.creneau_techniciens ?? []).flatMap((ct) =>
       (Array.isArray(ct.profiles) ? ct.profiles : ct.profiles ? [ct.profiles] : []) as { id: string; name: string }[],
     ),
@@ -208,7 +212,7 @@ async function chercherDoublon(
 ): Promise<string | null> {
   const { data, error } = await supabase
     .from("creneaux_planning")
-    .select("date, heure_debut, creneau_techniciens(technicien_id)")
+    .select("date, heure_debut, groupe, creneau_techniciens(technicien_id)")
     .eq("site_id", lignes[0].site_id)
     .eq("visite_annee", lignes[0].visite_annee)
     .eq("visite_numero", numero)
@@ -219,13 +223,14 @@ async function chercherDoublon(
   if (error) return error.message;
   const equipe = (ids: string[]) => [...new Set(ids)].sort().join();
   const heure = (h: string | null | undefined) => (h ?? "").slice(0, 5);
-  const existants = (data ?? []) as { date: string; heure_debut: string | null; creneau_techniciens: { technicien_id: string }[] }[];
+  const existants = (data ?? []) as { date: string; heure_debut: string | null; groupe: string | null; creneau_techniciens: { technicien_id: string }[] }[];
   const dates = lignes
     .filter((l) =>
       existants.some(
         (c) =>
           c.date === l.date &&
           heure(c.heure_debut) === heure(l.heure_debut) &&
+          (c.groupe ?? "") === (l.groupe ?? "") &&
           equipe(c.creneau_techniciens.map((t) => t.technicien_id)) === equipe(l.technicien_ids),
       ),
     )
@@ -281,6 +286,7 @@ export async function creerCreneaux(
         demande_nature: v.demande_nature,
         demande_objet: v.demande_objet,
         demande_contact: v.demande_contact,
+        groupe: v.groupe,
         created_by: profile.id,
       })
       .select("id")
@@ -340,6 +346,7 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
       demande_nature: v.demande_nature,
       demande_objet: v.demande_objet,
       demande_contact: v.demande_contact,
+      groupe: v.groupe,
     })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
@@ -490,7 +497,7 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
   const { data } = await supabase
     .from("creneau_techniciens")
     .select(
-      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, annule)",
+      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupe, annule)",
     )
     .eq("technicien_id", profile.id)
     .eq("creneaux_planning.annule", false)
@@ -516,6 +523,14 @@ export type VisiteSerie = {
 
 export type SerieSite = { frequence: number; equipements: number; visites: VisiteSerie[]; prochaine: number | null };
 
+export type GroupeVisiteSite = {
+  nom: string;
+  equipements: number;
+  reserves: number;
+  resume: { libelle: string; nb: number }[];
+  heures: Record<string, HeuresVisitePlanning>;
+};
+
 export type InfoVisiteSite = {
   /// Fréquence la plus courante du site.
   frequence: number;
@@ -526,6 +541,7 @@ export type InfoVisiteSite = {
   equipementsCalcules: number;
   equipementsSansHeures: number;
   email: string;
+  groupes: GroupeVisiteSite[];
 };
 
 /// Pour un site sous contrat et une année : une série de visites par
@@ -535,9 +551,9 @@ export type InfoVisiteSite = {
 export async function chargerInfoVisiteSite(siteId: string, annee: number, creneauxExclus: string[] = []): Promise<InfoVisiteSite | null> {
   await requireAdmin();
   const supabase = await createClient();
-  const [{ data: site }, { data: equipements }, { data: creneaux }, { data: references }, { data: periodes }] = await Promise.all([
+  const [{ data: site }, { data: equipements }, { data: creneaux }, { data: references }, { data: periodes }, { data: types }] = await Promise.all([
     supabase.from("sites").select("nb_heures_vendues, courriel_responsable, freq_entretien_an, date_prise_effet_contrat").eq("id", siteId).single(),
-    supabase.from("equipements").select("id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
+    supabase.from("equipements").select("id, groupe, type_equipement_id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
       .select("id, visite_numero, visite_total, autres_series, heures_prevues, creneau_techniciens(technicien_id)")
@@ -547,6 +563,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
       .is("devis_id", null),
     supabase.from("references_horaires").select("*"),
     supabase.from("periodes_visites").select("visite_numero, visite_total, mois_debut, mois_fin, origine").eq("site_id", siteId).eq("annee", annee),
+    supabase.from("types_equipement").select("id, nom"),
   ]);
   if (!site) return null;
 
@@ -554,7 +571,13 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     const champs = (e.champs_en_tete ?? {}) as ChampsEnTeteEquipement;
     const brut = champs.freqEntretienAnnuelle;
     const freq = typeof brut === "string" ? parseInt(brut, 10) : NaN;
-    return { id: e.id, freq, reference: analyserReference(champs, (references ?? []) as ReferenceHoraire[]).reference };
+    return {
+      id: e.id,
+      freq,
+      groupe: groupeEntretien(e.groupe ?? ""),
+      type: e.type_equipement_id ?? "",
+      reference: analyserReference(champs, (references ?? []) as ReferenceHoraire[]).reference,
+    };
   });
   const frequences = compterFrequences(parc.map((e) => e.freq));
   if (frequences.length === 0) frequences.push({ freq: frequenceFiche(site.freq_entretien_an) ?? 1, nb: 0 });
@@ -571,11 +594,11 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
   const freqParId = new Map(parc.map((e) => [e.id, e.freq]));
   const faites = new Set((faitesBrut ?? []).map((f) => `${freqParId.get(f.equipement_id)}|${f.visite_numero}`));
 
-  const heuresDe = (frequence: number, numero: number): HeuresVisitePlanning => {
+  const heuresDe = (frequence: number, numero: number, groupe?: string): HeuresVisitePlanning => {
     let tech = 0;
     let assistant = 0;
     for (const e of parc) {
-      if (!e.reference || e.freq !== frequence) continue;
+      if (!e.reference || e.freq !== frequence || (groupe !== undefined && e.groupe !== groupe)) continue;
       const h = calculerHeuresVisite(e.freq, numero, e.reference);
       if (h) {
         tech += Number(h.heuresTech) || 0;
@@ -616,6 +639,26 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
   });
 
   const calculables = parc.filter((e) => e.reference && Number.isFinite(e.freq) && e.freq >= 1);
+  const nomType = new Map((types ?? []).map((t) => [t.id, t.nom]));
+  const groupes: GroupeVisiteSite[] = [...new Set(parc.map((e) => e.groupe))]
+    .sort((a, b) => (a === SANS_GROUPE ? 1 : b === SANS_GROUPE ? -1 : a.localeCompare(b, "fr", { numeric: true })))
+    .map((nom) => {
+      const du = parc.filter((e) => e.groupe === nom);
+      const parType = new Map<string, number>();
+      for (const e of du) {
+        const libelle = nomType.get(e.type) || e.type || "Type non renseigné";
+        parType.set(libelle, (parType.get(libelle) ?? 0) + 1);
+      }
+      const heuresGroupe: Record<string, HeuresVisitePlanning> = {};
+      for (const { freq } of frequences) for (let n = 1; n <= freq; n++) heuresGroupe[cleSerie({ numero: n, total: freq })] = heuresDe(freq, n, nom);
+      return {
+        nom,
+        equipements: du.length,
+        reserves: du.filter((e) => familleTechnicien(e.type)).length,
+        resume: [...parType.entries()].map(([libelle, nb]) => ({ libelle, nb })).sort((a, b) => b.nb - a.nb),
+        heures: heuresGroupe,
+      };
+    });
   return {
     frequence: frequences[0].freq,
     annee,
@@ -624,6 +667,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     equipementsCalcules: calculables.length,
     equipementsSansHeures: parc.length - calculables.length,
     email: site.courriel_responsable ?? "",
+    groupes,
   };
 }
 

@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chargerCreneauxSemaine, chargerTechniciens, chargerPostesHorsClient } from "./actions";
 import { estTechnicien } from "@/lib/gmao/realisation";
-import { sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
+import { groupesTechnicienRequis, sitesTechnicienRequis } from "@/lib/gmao/sites-technicien";
 import { chargerDevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import { cookies } from "next/headers";
 import { GrilleSemaine } from "./grille-semaine";
@@ -40,6 +40,7 @@ export default async function PlanificationPage({
     : null;
 
   const requis = await sitesTechnicienRequis(supabase);
+  const requisGroupes = await groupesTechnicienRequis(supabase, [...new Set(creneaux.filter((c) => c.groupe && c.site_id).map((c) => c.site_id as string))]);
   const qualiteParId = new Map(techniciens.map((t) => [t.id, t.qualite]));
   const avecSite = creneaux.filter((c) => c.site_id);
   const bis = await biDesInterventions(supabase, await creneauxDesInterventions(supabase, avecSite));
@@ -53,7 +54,7 @@ export default async function PlanificationPage({
         c.visite_numero &&
         !c.devis_id &&
         !c.demande_nature &&
-        requis.has(c.site_id) &&
+        (c.groupe ? requisGroupes.has(`${c.site_id}|${c.groupe}`) : requis.has(c.site_id)) &&
         !(c.techniciens ?? []).some((t) => estTechnicien(qualiteParId.get(t.id))),
     ),
   }));

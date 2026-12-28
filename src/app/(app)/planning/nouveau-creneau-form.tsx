@@ -7,7 +7,7 @@ import { ChoixClientSite } from "@/components/choix-client-site";
 import { useChampManquant } from "@/components/champ-manquant";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, CheckCircle2, Mail, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Mail, Plus, X } from "lucide-react";
 import {
   chargerInfoVisiteSite,
   chargerInterlocuteursSite,
@@ -17,11 +17,13 @@ import {
   modifierCreneau,
   verifierQuotaJours,
   type ConflitAbsence,
+  type GroupeVisiteSite,
+  type HeuresVisitePlanning,
   type InfoVisiteSite,
   type PosteHorsClientOption,
 } from "./actions";
 import { AutresSeries } from "@/components/bi/autres-series";
-import { libelleSeries, trierSeries, type Serie } from "@/lib/planning/series-visite";
+import { cleSerie, libelleSeries, trierSeries, type Serie } from "@/lib/planning/series-visite";
 import type { DevisARealiser } from "@/app/(app)/bi/nouveau/actions";
 import type { CreneauAffiche } from "./creneau-carte";
 import { DemandeValidation } from "./demande-validation";
@@ -34,6 +36,7 @@ type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean
 type TechnicienOption = { id: string; name: string; qualite?: string | null };
 type Onglet = "sous_contrat" | "prestation" | "hors_client" | "demande";
 type Visite = { numero: number; total: number; annee: number };
+type LigneGroupe = { cle: number; groupe: string; technicienIds: string[] };
 
 export type CreneauAModifier = CreneauAffiche & {
   site_id: string | null;
@@ -42,6 +45,7 @@ export type CreneauAModifier = CreneauAffiche & {
   visite_total?: number | null;
   visite_annee?: number | null;
   autres_series?: Serie[];
+  groupe?: string | null;
 };
 
 const CHAMP =
@@ -117,6 +121,8 @@ export function NouveauCreneauForm({
   );
   const [heureDebut, setHeureDebut] = useState(creneauAModifier?.heure_debut ?? "");
   const [observations, setObservations] = useState(creneauAModifier?.observations ?? "");
+  const [groupe, setGroupe] = useState(creneauAModifier?.groupe ?? "");
+  const [lignesSupp, setLignesSupp] = useState<LigneGroupe[]>([]);
 
   const [visite, setVisite] = useState<Visite | null>(
     creneauAModifier?.visite_numero && creneauAModifier.visite_total && creneauAModifier.visite_annee
@@ -162,7 +168,6 @@ export function NouveauCreneauForm({
   }, [modification, dateDebut, dateFin, joursFeries, onglet, heuresSaisies]);
 
   const heuresParTechnicien = jours.reduce((t, j) => t + j.heures, 0);
-  const heuresTotal = heuresParTechnicien * Math.max(1, technicienIds.length);
   const dateInterditeEnModif =
     modification && onglet !== "hors_client" && !!dateDebut && joursDeLaPeriode(dateDebut, dateDebut, joursFeries).length === 0;
 
@@ -239,6 +244,32 @@ export function NouveauCreneauForm({
       : null;
   const toutesPlacees = Boolean(info) && info!.series.every((s) => s.prochaine === null);
 
+  const seriesCreneau: Serie[] = visite ? [{ numero: visite.numero, total: visite.total }, ...autres] : [];
+  const groupeInfo = (nom: string) => info?.groupes.find((g) => g.nom === nom);
+  const heuresGroupe = (nom: string): HeuresVisitePlanning => {
+    const g = groupeInfo(nom);
+    return seriesCreneau.reduce(
+      (t, s) => {
+        const h = g?.heures[cleSerie(s)];
+        return h ? { tech: t.tech + h.tech, assistant: t.assistant + h.assistant, total: t.total + h.total } : t;
+      },
+      { tech: 0, assistant: 0, total: 0 },
+    );
+  };
+  const estTech = (id: string) => estTechnicien(techniciens.find((t) => t.id === id)?.qualite);
+  const groupeReserve = (nom: string) => (nom ? (groupeInfo(nom)?.reserves ?? 0) > 0 : Boolean(sites.find((s) => s.id === siteId)?.technicien_requis));
+  const optionsTechniciens = (nom: string, choisis: string[]) => {
+    const g = nom ? groupeInfo(nom) : undefined;
+    const technicienSeul = onglet === "sous_contrat" && g !== undefined && g.equipements > 0 && g.reserves === g.equipements;
+    return techniciens
+      .filter((t) => !technicienSeul || estTechnicien(t.qualite) || choisis.includes(t.id))
+      .map((t) => ({ valeur: t.id, label: t.name, detail: estTechnicien(t.qualite) ? undefined : "assistant" }));
+  };
+  const multiGroupes = onglet === "sous_contrat" && !modification && lignesSupp.length > 0;
+  const tousLesCollaborateurs = multiGroupes ? [...new Set([...technicienIds, ...lignesSupp.flatMap((l) => l.technicienIds)])] : technicienIds;
+  const nbCollaborateurs = multiGroupes ? technicienIds.length + lignesSupp.reduce((t, l) => t + l.technicienIds.length, 0) : technicienIds.length;
+  const heuresTotal = heuresParTechnicien * Math.max(1, nbCollaborateurs);
+
   function changerOnglet(o: Onglet) {
     setOnglet(o);
     setClientNom("");
@@ -252,6 +283,8 @@ export function NouveauCreneauForm({
     setAutresChoisies(null);
     setConflits(null);
     setAlertesQuota(null);
+    setGroupe("");
+    setLignesSupp([]);
   }
 
   function changerHeures(date: string, valeur: string) {
@@ -279,6 +312,7 @@ export function NouveauCreneauForm({
       demande_nature: onglet === "demande" ? demandeNature : "",
       demande_objet: onglet === "demande" ? demandeObjet.trim() : "",
       demande_contact: onglet === "demande" ? demandeContact.trim() : "",
+      groupe: onglet === "sous_contrat" && groupe ? groupe : null,
     };
   }
 
@@ -315,7 +349,25 @@ export function NouveauCreneauForm({
         return signaler(`La visite ${visite.numero} dépasse le nombre de visites par an (${visite.total})`, "planning-visite-numero");
       if (!(visite.annee >= 2000 && visite.annee <= 2100)) return signaler("Renseigne l'année de la visite", "planning-visite-annee");
     }
-    if (technicienIds.length === 0) return signaler("Choisis au moins un technicien", "planning-techniciens");
+    if (technicienIds.length === 0)
+      return signaler(groupe && multiGroupes ? `Choisis au moins un collaborateur pour le groupe ${groupe}` : "Choisis au moins un technicien", "planning-techniciens");
+    if (onglet === "sous_contrat") {
+      if (multiGroupes && !groupe) return signaler("Choisis le groupe de la première équipe (« Tout le site » n'est pas possible avec plusieurs groupes)", "planning-groupe");
+      const vus = new Set<string>(groupe ? [groupe] : []);
+      for (const l of lignesSupp) {
+        if (!l.groupe) return signaler("Choisis le groupe de chaque équipe supplémentaire", `planning-groupe-${l.cle}`);
+        if (vus.has(l.groupe)) return signaler(`Le groupe ${l.groupe} est choisi deux fois`, `planning-groupe-${l.cle}`);
+        vus.add(l.groupe);
+        if (l.technicienIds.length === 0) return signaler(`Choisis au moins un collaborateur pour le groupe ${l.groupe}`, `planning-techniciens-${l.cle}`);
+      }
+      const equipes = [{ groupe, ids: technicienIds, champ: "planning-techniciens" }, ...(multiGroupes ? lignesSupp.map((l) => ({ groupe: l.groupe, ids: l.technicienIds, champ: `planning-techniciens-${l.cle}` })) : [])];
+      const sansTechnicien = equipes.find((e) => groupeReserve(e.groupe) && !e.ids.some(estTech));
+      if (sansTechnicien)
+        return signaler(
+          `${sansTechnicien.groupe ? `Le groupe ${sansTechnicien.groupe}` : "Ce site"} a des équipements réservés au technicien : un assistant ne peut pas y aller seul, ajoute un technicien`,
+          sansTechnicien.champ,
+        );
+    }
     if (!dateDebut) return signaler("Renseigne la date", "planning-date");
     if (!modification && dateFin && dateFin < dateDebut) return signaler("La date de fin est avant la date de début", "planning-date-fin");
     if (dateInterditeEnModif) return signaler("Impossible de planifier une intervention client un week-end ou un jour férié", "planning-date");
@@ -336,7 +388,7 @@ export function NouveauCreneauForm({
       }
     }
     if (alertesQuota === null) {
-      const alertes = await verifierQuotaJours(technicienIds, jours, creneauAModifier?.id);
+      const alertes = await verifierQuotaJours(tousLesCollaborateurs, jours, creneauAModifier?.id);
       if (alertes.length > 0) {
         setAlertesQuota(alertes);
         return;
@@ -354,6 +406,16 @@ export function NouveauCreneauForm({
       const res = await creerCreneaux(base, jours);
       if (!res.ok) return setErreur(res.erreur);
       ids = res.ids;
+      if (multiGroupes) {
+        for (const l of lignesSupp) {
+          const r = await creerCreneaux({ ...base, groupe: l.groupe, technicien_ids: l.technicienIds }, jours);
+          if (!r.ok) {
+            router.refresh();
+            return setErreur(`Groupe ${l.groupe} non enregistré : ${r.erreur}. Les groupes précédents sont enregistrés : vérifie le planning.`);
+          }
+          ids = [...ids, ...r.ids];
+        }
+      }
     }
     router.refresh();
     if (onglet === "prestation") onEnregistre?.();
@@ -517,6 +579,8 @@ export function NouveauCreneauForm({
                           setSiteId(choix.siteId);
                           setVisite(null);
                           setAutresChoisies(null);
+                          setGroupe("");
+                          setLignesSupp([]);
                         }
                       }}
                     />
@@ -571,7 +635,7 @@ export function NouveauCreneauForm({
                                 )}
                                 {visiteInfo && (
                                   <p className="text-slate-700">
-                                    Visite {visiteInfo.numero} de {visite!.total} : {formaterHeures(visiteInfo.heures.tech)} tech +{" "}
+                                    <strong>Site</strong> — visite {visiteInfo.numero} de {visite!.total} : {formaterHeures(visiteInfo.heures.tech)} tech +{" "}
                                     {formaterHeures(visiteInfo.heures.assistant)} assistant ={" "}
                                     <strong>{formaterHeures(visiteInfo.heures.total)}</strong>
                                   </p>
@@ -643,6 +707,67 @@ export function NouveauCreneauForm({
                               </div>
                             )}
                           </>
+                        )}
+                      </div>
+                    )}
+                    {siteId && info && (
+                      <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+                        <label className={ETIQUETTE}>Groupe (facultatif)</label>
+                        <ChoixGroupe id="planning-groupe" groupes={info.groupes} valeur={groupe} exclus={lignesSupp.map((l) => l.groupe)} toutLeSite={!multiGroupes} onChange={setGroupe} />
+                        {groupe && <ResumeGroupe g={groupeInfo(groupe)} heures={heuresGroupe(groupe)} />}
+                        {!modification && groupe && (
+                          <div className="mt-4 space-y-3">
+                            {lignesSupp.map((l) => (
+                              <div key={l.cle} className="rounded-lg border border-slate-200 bg-white p-3">
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Autre équipe, mêmes dates</p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setLignesSupp((ls) => ls.filter((x) => x.cle !== l.cle))}
+                                    className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
+                                    title="Retirer cette équipe"
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </button>
+                                </div>
+                                <label className={ETIQUETTE}>Groupe</label>
+                                <ChoixGroupe
+                                  id={`planning-groupe-${l.cle}`}
+                                  groupes={info.groupes}
+                                  valeur={l.groupe}
+                                  exclus={[groupe, ...lignesSupp.filter((x) => x.cle !== l.cle).map((x) => x.groupe)]}
+                                  toutLeSite={false}
+                                  onChange={(v) => setLignesSupp((ls) => ls.map((x) => (x.cle === l.cle ? { ...x, groupe: v } : x)))}
+                                />
+                                {l.groupe && <ResumeGroupe g={groupeInfo(l.groupe)} heures={heuresGroupe(l.groupe)} />}
+                                <label className={`${ETIQUETTE} mt-3`}>Collaborateur(s)</label>
+                                <ListeMultiRecherche
+                                  id={`planning-techniciens-${l.cle}`}
+                                  valeurs={l.technicienIds}
+                                  onChange={(v) => {
+                                    setLignesSupp((ls) => ls.map((x) => (x.cle === l.cle ? { ...x, technicienIds: v } : x)));
+                                    setAlertesQuota(null);
+                                  }}
+                                  placeholder="Tape pour chercher un collaborateur"
+                                  vide="Aucun collaborateur trouvé"
+                                  options={optionsTechniciens(l.groupe, l.technicienIds)}
+                                />
+                                {l.groupe && groupeReserve(l.groupe) && l.technicienIds.length > 0 && !l.technicienIds.some(estTech) && (
+                                  <p className="mt-2 rounded-lg bg-orange-100 px-3 py-2 text-sm font-semibold text-orange-800">
+                                    ⚠ Technicien requis : ce groupe a des équipements réservés au technicien.
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => setLignesSupp((ls) => [...ls, { cle: Date.now(), groupe: "", technicienIds: [] }])}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-teal-700 shadow-sm ring-1 ring-teal-200 hover:bg-teal-50"
+                            >
+                              <Plus className="h-4 w-4" strokeWidth={2.25} />
+                              Un autre groupe avec un autre collaborateur
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
@@ -761,7 +886,7 @@ export function NouveauCreneauForm({
 
               <div className="space-y-4">
                 <div>
-                  <label className={ETIQUETTE}>Technicien(s)</label>
+                  <label className={ETIQUETTE}>{onglet === "sous_contrat" && groupe ? `Collaborateur(s) — groupe ${groupe}` : "Technicien(s)"}</label>
                   <ListeMultiRecherche
                     id="planning-techniciens"
                     valeurs={technicienIds}
@@ -772,16 +897,14 @@ export function NouveauCreneauForm({
                     }}
                     placeholder="Tape pour chercher un technicien"
                     vide="Aucun technicien trouvé"
-                    options={techniciens.map((t) => ({ valeur: t.id, label: t.name }))}
+                    options={onglet === "sous_contrat" ? optionsTechniciens(groupe, technicienIds) : techniciens.map((t) => ({ valeur: t.id, label: t.name }))}
                   />
-                  {onglet === "sous_contrat" &&
-                    sites.find((s) => s.id === siteId)?.technicien_requis &&
-                    technicienIds.length > 0 &&
-                    !technicienIds.some((id) => estTechnicien(techniciens.find((t) => t.id === id)?.qualite)) && (
-                      <p className="mt-2 rounded-lg bg-orange-100 px-3 py-2 text-sm font-semibold text-orange-800">
-                        ⚠ Technicien requis : ce site a des équipements réservés au technicien, et aucun technicien n&apos;est dans l&apos;équipe.
-                      </p>
-                    )}
+                  {onglet === "sous_contrat" && siteId && groupeReserve(groupe) && technicienIds.length > 0 && !technicienIds.some(estTech) && (
+                    <p className="mt-2 rounded-lg bg-orange-100 px-3 py-2 text-sm font-semibold text-orange-800">
+                      ⚠ Technicien requis : {groupe ? "ce groupe" : "ce site"} a des équipements réservés au technicien, et aucun technicien n&apos;est dans
+                      l&apos;équipe.
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -866,7 +989,7 @@ export function NouveauCreneauForm({
                       </p>
                       <p className="font-bold text-slate-900">
                         Heures prévues : {formaterHeures(heuresTotal)}
-                        {technicienIds.length > 1 && <span className="font-normal text-slate-500"> ({technicienIds.length} techniciens)</span>}
+                        {nbCollaborateurs > 1 && <span className="font-normal text-slate-500"> ({nbCollaborateurs} collaborateurs)</span>}
                       </p>
                     </div>
                   </div>
@@ -930,6 +1053,60 @@ export function NouveauCreneauForm({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function ChoixGroupe({
+  id,
+  groupes,
+  valeur,
+  exclus,
+  toutLeSite,
+  onChange,
+}: {
+  id: string;
+  groupes: GroupeVisiteSite[];
+  valeur: string;
+  exclus: string[];
+  toutLeSite: boolean;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <select id={id} value={valeur} onChange={(e) => onChange(e.target.value)} className={CHAMP}>
+      <option value="">{toutLeSite ? "Tout le site" : "— choisir —"}</option>
+      {groupes
+        .filter((g) => g.nom === valeur || !exclus.includes(g.nom))
+        .map((g) => (
+          <option key={g.nom} value={g.nom}>
+            {g.nom} ({g.equipements} équipement{g.equipements > 1 ? "s" : ""})
+          </option>
+        ))}
+    </select>
+  );
+}
+
+function ResumeGroupe({ g, heures }: { g: GroupeVisiteSite | undefined; heures: HeuresVisitePlanning }) {
+  if (!g) return null;
+  return (
+    <div className="mt-2 space-y-1.5 text-sm">
+      <p className="text-slate-700">
+        <strong>Groupe</strong> — cette visite : {formaterHeures(heures.tech)} tech + {formaterHeures(heures.assistant)} assistant ={" "}
+        <strong>{formaterHeures(heures.total)}</strong>
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {g.resume.map((r) => (
+          <span key={r.libelle} className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+            {r.nb} × {r.libelle}
+          </span>
+        ))}
+      </div>
+      {g.reserves > 0 && (
+        <p className="inline-block rounded-md bg-orange-100 px-1.5 py-0.5 text-[11px] font-bold text-orange-800">
+          Technicien requis : {g.reserves} équipement{g.reserves > 1 ? "s" : ""} réservé{g.reserves > 1 ? "s" : ""}
+          {g.reserves === g.equipements ? " (assistants non proposés)" : ""}
+        </p>
+      )}
     </div>
   );
 }

@@ -387,8 +387,8 @@ export function NouveauCreneauForm({
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-2 sm:p-4">
-      <div className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6">
+    <div className="fixed inset-0 z-30 flex bg-slate-900/40 p-1 sm:p-2">
+      <div className="h-full w-full overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
             {enregistre ? "Créneau enregistré" : modification ? "Modifier le créneau" : "Nouveau créneau"}

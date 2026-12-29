@@ -835,3 +835,46 @@ export async function chargerInterlocuteursSite(siteId: string): Promise<Interlo
   }
   return resultat;
 }
+
+export type ChargeJourCollaborateur = { technicienId: string; date: string; deja: number; quota: number; details: string[] };
+
+export async function chargerChargeCollaborateurs(
+  technicienIds: string[],
+  dates: string[],
+  creneauExclu?: string,
+): Promise<ChargeJourCollaborateur[]> {
+  await requireAdmin();
+  if (technicienIds.length === 0 || dates.length === 0) return [];
+  const supabase = await createClient();
+  const triees = [...dates].sort();
+  const [{ data }, depannages] = await Promise.all([
+    supabase
+      .from("creneau_techniciens")
+      .select("technicien_id, creneaux_planning!inner(id, date, heures_prevues, annule, client_nom, site)")
+      .in("technicien_id", technicienIds)
+      .in("creneaux_planning.date", dates)
+      .eq("creneaux_planning.annule", false),
+    chargerDepannagesPlanning(supabase, triees[0], triees[triees.length - 1]),
+  ]);
+  const lignes = (data ?? []) as unknown as {
+    technicien_id: string;
+    creneaux_planning: { id: string; date: string; heures_prevues: number; client_nom: string; site: string };
+  }[];
+  const resultat: ChargeJourCollaborateur[] = [];
+  for (const technicienId of technicienIds) {
+    for (const date of dates) {
+      const duJour = lignes.filter((l) => l.technicien_id === technicienId && l.creneaux_planning.date === date && l.creneaux_planning.id !== creneauExclu);
+      const heuresDepannage = heuresDepannageDuJour(depannages, technicienId, date);
+      const details = duJour.map((l) => `${[l.creneaux_planning.client_nom, l.creneaux_planning.site].filter(Boolean).join(" — ")} ${Number(l.creneaux_planning.heures_prevues)} h`);
+      if (heuresDepannage > 0) details.push(`Dépannage ${heuresDepannage} h`);
+      resultat.push({
+        technicienId,
+        date,
+        deja: duJour.reduce((t, l) => t + Number(l.creneaux_planning.heures_prevues), 0) + heuresDepannage,
+        quota: quotaJournalier(new Date(`${date}T00:00:00`)),
+        details,
+      });
+    }
+  }
+  return resultat;
+}

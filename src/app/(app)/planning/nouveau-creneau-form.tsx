@@ -9,7 +9,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, Mail, Plus, X } from "lucide-react";
 import {
+  chargerChargeCollaborateurs,
   chargerInfoVisiteSite,
+  type ChargeJourCollaborateur,
   chargerInterlocuteursSite,
   type InterlocuteurSite,
   chercherConflitsAbsence,
@@ -154,18 +156,43 @@ export function NouveauCreneauForm({
   const poste = postesHorsClient.find((p) => p.id === posteId);
   const estAbsence = onglet === "hors_client" && poste?.client.trim().toLowerCase() === "absence";
 
-  const jours = useMemo(() => {
-    const base = modification
-      ? dateDebut
-        ? [{ date: dateDebut, heures: journeeType(dateDebut) }]
-        : []
-      : joursDeLaPeriode(dateDebut, dateFin, joursFeries, onglet === "hors_client");
-    return base.map((j) => {
-      const saisie = heuresSaisies[j.date];
-      const n = saisie === undefined ? j.heures : parseFloat(saisie.replace(",", "."));
-      return { date: j.date, heures: Number.isFinite(n) ? n : 0 };
+  const joursBase = useMemo(
+    () =>
+      modification
+        ? dateDebut
+          ? [{ date: dateDebut, heures: journeeType(dateDebut) }]
+          : []
+        : joursDeLaPeriode(dateDebut, dateFin, joursFeries, onglet === "hors_client"),
+    [modification, dateDebut, dateFin, joursFeries, onglet],
+  );
+  const equipeComplete = useMemo(
+    () => [...new Set([...technicienIds, ...(onglet === "sous_contrat" && !modification ? lignesSupp.flatMap((l) => l.technicienIds) : [])])].sort(),
+    [technicienIds, lignesSupp, onglet, modification],
+  );
+  const cleCharge = equipeComplete.length && joursBase.length ? `${equipeComplete.join()}|${joursBase.map((j) => j.date).join()}|${creneauAModifier?.id ?? ""}` : "";
+  const [chargeBrut, setChargeBrut] = useState<{ cle: string; data: ChargeJourCollaborateur[] } | null>(null);
+  const charge = useMemo(() => (chargeBrut && chargeBrut.cle === cleCharge ? chargeBrut.data : []), [chargeBrut, cleCharge]);
+  useEffect(() => {
+    if (!cleCharge) return;
+    let annule = false;
+    chargerChargeCollaborateurs(equipeComplete, joursBase.map((j) => j.date), creneauAModifier?.id).then((res) => {
+      if (!annule) setChargeBrut({ cle: cleCharge, data: res });
     });
-  }, [modification, dateDebut, dateFin, joursFeries, onglet, heuresSaisies]);
+    return () => {
+      annule = true;
+    };
+  }, [cleCharge, equipeComplete, joursBase, creneauAModifier?.id]);
+
+  const jours = useMemo(() => {
+    return joursBase.map((j) => {
+      const restes = charge.filter((c) => c.date === j.date).map((c) => c.quota - c.deja);
+      const reste = restes.length ? Math.min(...restes) : null;
+      const parDefaut = reste !== null && reste > 0 && reste < j.heures ? reste : j.heures;
+      const saisie = heuresSaisies[j.date];
+      const n = saisie === undefined ? parDefaut : parseFloat(saisie.replace(",", "."));
+      return { date: j.date, heures: Number.isFinite(n) ? n : 0, parDefaut };
+    });
+  }, [joursBase, charge, heuresSaisies]);
 
   const heuresParTechnicien = jours.reduce((t, j) => t + j.heures, 0);
   const dateInterditeEnModif =
@@ -986,7 +1013,8 @@ export function NouveauCreneauForm({
                   <div className="rounded-xl border border-slate-200">
                     <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto">
                       {jours.map((j) => (
-                        <div key={j.date} className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
+                        <div key={j.date} className="px-3 py-1.5 text-sm">
+                        <div className="flex items-center justify-between gap-3">
                           <span className="text-slate-700">
                             {formaterJourLong(j.date)}
                             {joursFeries.includes(j.date) && <span className="ml-1 text-xs font-semibold text-red-600">férié</span>}
@@ -997,12 +1025,26 @@ export function NouveauCreneauForm({
                               type="number"
                               step="0.5"
                               min="0"
-                              value={heuresSaisies[j.date] ?? String(j.heures)}
+                              value={heuresSaisies[j.date] ?? String(j.parDefaut)}
                               onChange={(e) => changerHeures(j.date, e.target.value)}
                               className="w-20 rounded-lg border border-slate-200 px-2 py-1 text-right text-sm"
                             />
                             <span className="text-xs text-slate-400">h</span>
                           </span>
+                        </div>
+                        {charge
+                          .filter((c) => c.date === j.date && c.deja > 0)
+                          .map((c) => {
+                            const reste = Math.round((c.quota - c.deja) * 100) / 100;
+                            const nom = techniciens.find((t) => t.id === c.technicienId)?.name ?? "";
+                            const couleur = reste <= 0 ? "text-red-600" : j.heures > reste + 0.01 ? "text-orange-600" : "text-slate-500";
+                            return (
+                              <p key={c.technicienId} className={`mt-0.5 text-xs ${couleur}`} title={c.details.join("\n")}>
+                                {nom} : déjà {formaterHeures(c.deja)} ce jour ({c.details.join(" · ")}) —{" "}
+                                <strong>{reste <= 0 ? "complet" : `reste ${formaterHeures(reste)}`}</strong>
+                              </p>
+                            );
+                          })}
                         </div>
                       ))}
                     </div>

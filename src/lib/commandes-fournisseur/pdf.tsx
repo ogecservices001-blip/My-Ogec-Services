@@ -33,6 +33,10 @@ function lignesDeTexte(lignes: { designation: string }[]): number {
   return lignes.reduce((n, l) => n + Math.max(1, Math.ceil((l.designation ?? "").length / 45)), 0);
 }
 
+function pasSelonLignes(nbLignes: number): number {
+  return Math.min(5.5, Math.max(PAS_NORMAL, 6 - 0.2 * nbLignes));
+}
+
 function creerStyles(ESPACE: number, K: number) {
   return StyleSheet.create({
   page: { paddingTop: 28, paddingBottom: 92, paddingHorizontal: 32, fontSize: 9.5 * K, color: ENCRE, fontFamily: "Helvetica", lineHeight: INTERLIGNE },
@@ -312,11 +316,14 @@ export async function genererPdfCommande(params: {
   const lignes = (params.commande.lignes as unknown as LigneCommande[]) ?? [];
   const document = { commande: params.commande, devis: params.devis, fournisseur: params.fournisseur };
   let pdf: Buffer | null = null;
-  if (lignesDeTexte(lignes) > LIGNES_MAX_UNE_PAGE) {
+  const nbLignes = lignesDeTexte(lignes);
+  if (nbLignes > LIGNES_MAX_UNE_PAGE) {
     pdf = await renderToBuffer(<CommandeDocument {...document} logo={logo} pas={PAS_NORMAL} echelle={1} />);
   } else {
+    const pas = pasSelonLignes(nbLignes);
     const essais: [number, number][] = [
-      [PAS_NORMAL, 1],
+      [pas, 1],
+      ...[4.5, PAS_NORMAL].filter((p) => p < pas).map((p): [number, number] => [p, 1]),
       [2.5, 1],
       [2, 0.92],
       [1.5, 0.85],

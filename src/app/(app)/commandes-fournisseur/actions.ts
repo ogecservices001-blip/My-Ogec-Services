@@ -17,10 +17,11 @@ import {
 } from "@/lib/commandes-fournisseur/numerotation";
 import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
+import { chargerAnnexesCommande } from "@/lib/commandes-fournisseur/annexes";
 import { envoyerCommandeFournisseur } from "@/lib/commandes-fournisseur/email";
 import { extraireDevisFournisseur, type DevisExtraitResultat } from "@/lib/commandes-fournisseur/ocr";
 import { BUCKET_COMMANDES } from "@/lib/devis/commande-client";
-import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
+import { fichiersDevisFournisseurs, type FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 
 const ERREUR_DOUBLON = "23505";
 const ESSAIS_NUMERO = 5;
@@ -41,6 +42,7 @@ export type NouvelleCommandeInput = {
   dateLivraisonPrevue: string;
   port: string;
   incoterm: string;
+  annexes?: FichierDevisFournisseur[];
   brouillonId?: string;
 };
 
@@ -62,6 +64,7 @@ function champsSaisis(input: NouvelleCommandeInput) {
     date_livraison_prevue: input.dateLivraisonPrevue,
     port: input.port,
     incoterm: input.incoterm,
+    annexes: (input.annexes ?? []).map((f) => ({ ...f })),
   };
 }
 
@@ -97,7 +100,7 @@ export async function apercuCommande(input: NouvelleCommandeInput): Promise<Acti
     date_commande: new Date().toLocaleDateString("fr-FR"),
   } as unknown as Tables<"commandes_fournisseur">;
   try {
-    const pdf = await genererPdfCommande({ commande, devis, fournisseur });
+    const pdf = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
     return { ok: true, pdf: Buffer.from(pdf).toString("base64") };
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Aperçu indisponible." };
@@ -279,7 +282,12 @@ export async function envoyerCommandeParEmail(id: string, destinataires: string[
   ]);
   if ((commande.devis_id && !devis) || !fournisseur) return { ok: false, erreur: "Devis ou fournisseur introuvable." };
 
-  const pdfBytes = await genererPdfCommande({ commande, devis, fournisseur });
+  let pdfBytes: Buffer;
+  try {
+    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
+  } catch (e) {
+    return { ok: false, erreur: e instanceof Error ? e.message : "PDF de la commande impossible à générer." };
+  }
 
   try {
     await envoyerCommandeFournisseur({ commande, fournisseur, interlocuteur, destinataires: choix.emails, pdfBytes });

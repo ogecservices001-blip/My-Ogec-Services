@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
+import { chargerAnnexesCommande } from "@/lib/commandes-fournisseur/annexes";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -19,7 +20,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   ]);
   if ((commande.devis_id && !devis) || !fournisseur) return NextResponse.json({ erreur: "Devis ou fournisseur introuvable." }, { status: 404 });
 
-  const pdfBytes = await genererPdfCommande({ commande, devis, fournisseur });
+  let pdfBytes: Buffer;
+  try {
+    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
+  } catch (e) {
+    return new NextResponse(e instanceof Error ? e.message : "PDF impossible à générer.", { status: 500 });
+  }
   return new NextResponse(new Uint8Array(pdfBytes), {
     headers: {
       "Content-Type": "application/pdf",

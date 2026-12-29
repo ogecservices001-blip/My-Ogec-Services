@@ -25,7 +25,7 @@ import {
   analyserDevisFournisseurStocke,
   type NouvelleCommandeInput,
 } from "../actions";
-import type { FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
+import { fichiersDevisFournisseurs, type FichierDevisFournisseur } from "@/lib/devis/devis-fournisseurs";
 import { formaterDate } from "@/lib/format";
 import { ouvrirFichier } from "@/app/(app)/devis/devis-fournisseurs";
 import { majSuiviFournitures } from "@/app/(app)/devis/actions";
@@ -149,6 +149,9 @@ export function NouvelleCommandeForm({
   const [dateLivraisonPrevue, setDateLivraisonPrevue] = useState(brouillon?.date_livraison_prevue ?? "");
   const [port, setPort] = useState(brouillon?.port ?? "");
   const [incoterm, setIncoterm] = useState(brouillon?.incoterm ?? "");
+  const [annexes, setAnnexes] = useState<string[]>(() =>
+    fichiersDevisFournisseurs(brouillon?.annexes).map((f) => f.chemin).filter((c) => devisFournisseurs.some((f) => f.chemin === c)),
+  );
   const [lignes, setLignes] = useState<LigneCommande[]>(() => {
     const l = (brouillon?.lignes as unknown as LigneCommande[] | null) ?? [];
     return l.length > 0 ? l : [ligneVide()];
@@ -331,6 +334,7 @@ export function NouvelleCommandeForm({
       dateLivraisonPrevue,
       port,
       incoterm,
+      annexes: devisFournisseurs.filter((f) => annexes.includes(f.chemin)),
       brouillonId: brouillonId ?? undefined,
     };
   }
@@ -626,6 +630,17 @@ export function NouvelleCommandeForm({
                     {f.nom}
                   </button>
                   <span className="text-xs text-slate-500">Enregistré le {formaterDate(f.ajoute_le)}</span>
+                  {["application/pdf", "image/jpeg", "image/png"].includes(f.type) && (
+                  <label className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-xs font-semibold text-slate-700 ring-1 ring-green-200">
+                    <input
+                      type="checkbox"
+                      checked={annexes.includes(f.chemin)}
+                      onChange={(e) => setAnnexes((a) => (e.target.checked ? [...a, f.chemin] : a.filter((c) => c !== f.chemin)))}
+                      className="h-3.5 w-3.5 accent-brand-green"
+                    />
+                    Joindre au bon de commande
+                  </label>
+                  )}
                   <button
                     type="button"
                     onClick={() => analyserStocke(f.chemin)}

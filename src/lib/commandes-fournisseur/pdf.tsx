@@ -24,26 +24,21 @@ const MENTION_LEGALE =
   "certifications et ministere de l'environnement, relative aux travaux de manipulation " +
   `des fluides frigorigènes (valable du ${ATTESTATION_CAPACITE.validiteDu} au ${ATTESTATION_CAPACITE.validiteAu}).`;
 
-/// Règle d'espacement : un pas vertical de base (ESPACE) et ses multiples,
-/// adapté à la longueur du bon. Un bon court s'étale pour occuper la page,
-/// un bon long se resserre ; le pas de référence (6) correspond à un bon
-/// d'environ 6 lignes d'articles, qui remplit alors juste la page.
-const INTERLIGNE = 1.4;
-const PAS_REFERENCE = 6;
-const LIGNES_REFERENCE = 6;
+const INTERLIGNE = 1.35;
+const PAS_NORMAL = 3.5;
+const LIGNES_MAX_UNE_PAGE = 16;
+const ROUGE = "#E11D2E";
 
-function pasPourContenu(lignes: { designation: string }[], adresseLivraison: string): number {
-  const lignesTexte =
-    lignes.reduce((n, l) => n + Math.max(1, Math.ceil(l.designation.length / 45)), 0) +
-    Math.max(0, Math.ceil(adresseLivraison.length / 80) - 1);
-  const pas = PAS_REFERENCE + (LIGNES_REFERENCE - lignesTexte) * 0.35;
-  return Math.min(8, Math.max(4, pas));
+function lignesDeTexte(lignes: { designation: string }[]): number {
+  return lignes.reduce((n, l) => n + Math.max(1, Math.ceil((l.designation ?? "").length / 45)), 0);
 }
 
 function creerStyles(ESPACE: number, K: number) {
   return StyleSheet.create({
-  page: { paddingTop: 32, paddingBottom: 40, paddingHorizontal: 32, fontSize: 9.5 * K, color: ENCRE, fontFamily: "Helvetica", lineHeight: INTERLIGNE },
-  footer: { position: "absolute", bottom: 14, left: 32, right: 32, textAlign: "center" },
+  page: { paddingTop: 28, paddingBottom: 92, paddingHorizontal: 32, fontSize: 9.5 * K, color: ENCRE, fontFamily: "Helvetica", lineHeight: INTERLIGNE },
+  footer: { position: "absolute", bottom: 12, left: 32, right: 32, textAlign: "center" },
+  consigne: { fontSize: 8 * K, color: ROUGE, fontFamily: "Helvetica-BoldOblique", textAlign: "center", lineHeight: 1.3, marginBottom: 5 },
+  pageNum: { fontSize: 6.5 * K, color: GRIS, textAlign: "right", marginTop: 2 },
   footerText: { fontSize: 6.5 * K, color: GRIS, lineHeight: 1.3 },
   headerRow: { flexDirection: "row", alignItems: "center" },
   logo: { width: 96, height: 44 },
@@ -52,11 +47,11 @@ function creerStyles(ESPACE: number, K: number) {
   companySub: { fontSize: 8 * K, color: GRIS },
   numeroBox: { marginLeft: ESPACE * 2, backgroundColor: FOND_SECTION, paddingVertical: ESPACE * 1.5, paddingHorizontal: 10, alignItems: "center", borderRadius: 3 },
   numeroText: { fontSize: 11 * K, fontFamily: "Helvetica-Bold", textAlign: "center" },
-  titleRow: { marginTop: ESPACE * 4.5, marginBottom: ESPACE * 2 },
+  titleRow: { marginTop: ESPACE * 2.5, marginBottom: ESPACE / 2 },
   title: { fontSize: 18 * K, fontFamily: "Helvetica-Bold", color: BLEU },
-  section: { backgroundColor: BLEU, paddingHorizontal: ESPACE, paddingVertical: ESPACE / 2, marginBottom: ESPACE * 1.5, marginTop: ESPACE * 3 },
+  section: { backgroundColor: BLEU, paddingHorizontal: 6, paddingVertical: 2, marginBottom: ESPACE, marginTop: ESPACE * 2.5 },
   sectionText: { fontSize: 10 * K, fontFamily: "Helvetica-Bold", color: "white" },
-  kvRow: { flexDirection: "row", paddingVertical: ESPACE / 2.5 },
+  kvRow: { flexDirection: "row", paddingVertical: ESPACE / 5 },
   kvKey: { width: 112, fontSize: 9.5 * K, fontFamily: "Helvetica-Bold" },
   kvVal: { flex: 1, fontSize: 9.5 * K },
   deuxCol: { flexDirection: "row", gap: ESPACE * 4 },
@@ -71,7 +66,7 @@ function creerStyles(ESPACE: number, K: number) {
   tdRemise: { flex: 0.7, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
   tdMontant: { flex: 1.2, fontSize: 9 * K, paddingVertical: ESPACE, paddingHorizontal: ESPACE * 0.8 },
   thText: { fontSize: 9 * K, fontFamily: "Helvetica-Bold" },
-  totauxBox: { alignSelf: "flex-end", width: 270, marginTop: ESPACE * 2.5 },
+  totauxBox: { alignSelf: "flex-end", width: 270, marginTop: ESPACE * 2 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: ESPACE / 2 },
   totalLabel: { fontSize: 9.5 * K },
   totalValeur: { fontSize: 9.5 * K, textAlign: "right" },
@@ -185,17 +180,23 @@ function CommandeDocument({
         </View>
 
         <Section styles={styles} titre="LIVRAISON" />
-        <Kv styles={styles} largeur={128} k="Adresse de livraison" v={commande.adresse_livraison} />
-        <Kv
-          styles={styles}
-          largeur={128}
-          k="Date de livraison prévue"
-          v={
-            enStockFournisseur(commande.adresse_livraison) && !commande.date_livraison_prevue
-              ? "Sur appel"
-              : formaterDate(commande.date_livraison_prevue)
-          }
-        />
+        <View style={styles.deuxCol}>
+          <View style={[styles.col, { flex: 1.6 }]}>
+            <Kv styles={styles} largeur={92} k="Adresse" v={commande.adresse_livraison} />
+          </View>
+          <View style={styles.col}>
+            <Kv
+              styles={styles}
+              largeur={78}
+              k="Date prévue"
+              v={
+                enStockFournisseur(commande.adresse_livraison) && !commande.date_livraison_prevue
+                  ? "Sur appel"
+                  : formaterDate(commande.date_livraison_prevue)
+              }
+            />
+          </View>
+        </View>
         {metropole && <Kv styles={styles} largeur={128} k="Port" v={commande.port} />}
         {metropole && <Kv styles={styles} largeur={128} k="Incoterm" v={commande.incoterm} />}
 
@@ -210,7 +211,7 @@ function CommandeDocument({
             <Text style={[styles.tdMontant, styles.thText]}>Montant HT</Text>
           </View>
           {lignes.map((l, i) => (
-            <View key={i} style={styles.tableRow}>
+            <View key={i} style={styles.tableRow} wrap={false}>
               <Text style={styles.tdCode}>{l.code}</Text>
               <Text style={styles.tdDesignation}>{l.designation}</Text>
               <Text style={styles.tdNb}>{l.quantite}</Text>
@@ -245,16 +246,22 @@ function CommandeDocument({
           </View>
         </View>
 
-        <View style={{ marginTop: ESPACE * 5 }} wrap={false}>
+        <View style={{ marginTop: ESPACE * 3 }} wrap={false}>
           <Text style={{ fontSize: 9.5 * echelle }}>
             {phraseAccuseReception(commande.adresse_livraison)}
           </Text>
-          <Text style={{ fontSize: 9.5 * echelle, marginTop: ESPACE * 2.5 }}>Pour OGEC Services,</Text>
+          <Text style={{ fontSize: 9.5 * echelle, marginTop: ESPACE * 1.5 }}>Pour OGEC Services,</Text>
           <Text style={{ fontSize: 9.5 * echelle }}>{commande.redacteur}</Text>
         </View>
 
         <View style={styles.footer} fixed>
+          <Text style={styles.consigne}>
+            {"Afin d'éviter tout retard de paiement, votre facture devra impérativement inclure :\n"}
+            {"Le numéro de commande figurant en en-tête de page - Le bon de livraison signé - Une copie du présent bon de commande\n"}
+            {"L'ensemble devra être envoyé à Ogec Services : par courrier à l'adresse postale ou par courriel à : ogec-gestion@orange.fr"}
+          </Text>
           <Text style={styles.footerText}>{MENTION_LEGALE}</Text>
+          <Text style={styles.pageNum} render={({ pageNumber, totalPages }) => (totalPages > 1 ? `Page ${pageNumber} / ${totalPages}` : "")} />
         </View>
       </Page>
     </Document>
@@ -272,22 +279,54 @@ async function chargerLogo(): Promise<Buffer | null> {
   return logoCache;
 }
 
-export async function genererPdfCommande(params: { commande: Commande; devis: Devis | null; fournisseur: Fournisseur }): Promise<Buffer> {
+export type AnnexeCommande = { donnees: Uint8Array; type: string; nom: string };
+
+async function ajouterAnnexes(pdf: Buffer, annexes: AnnexeCommande[]): Promise<Buffer> {
+  if (annexes.length === 0) return pdf;
+  const doc = await PDFDocument.load(pdf);
+  for (const a of annexes) {
+    if (a.type === "application/pdf") {
+      const source = await PDFDocument.load(a.donnees, { ignoreEncryption: true });
+      for (const page of await doc.copyPages(source, source.getPageIndices())) doc.addPage(page);
+    } else if (a.type === "image/png" || a.type === "image/jpeg") {
+      const image = a.type === "image/png" ? await doc.embedPng(a.donnees) : await doc.embedJpg(a.donnees);
+      const page = doc.addPage([595.28, 841.89]);
+      const echelle = Math.min((595.28 - 40) / image.width, (841.89 - 40) / image.height, 1);
+      const w = image.width * echelle;
+      const h = image.height * echelle;
+      page.drawImage(image, { x: (595.28 - w) / 2, y: (841.89 - h) / 2, width: w, height: h });
+    } else {
+      throw new Error(`Pièce jointe « ${a.nom} » : format non pris en charge (PDF, JPG ou PNG seulement).`);
+    }
+  }
+  return Buffer.from(await doc.save());
+}
+
+export async function genererPdfCommande(params: {
+  commande: Commande;
+  devis: Devis | null;
+  fournisseur: Fournisseur;
+  annexes?: AnnexeCommande[];
+}): Promise<Buffer> {
   const logo = await chargerLogo();
   const lignes = (params.commande.lignes as unknown as LigneCommande[]) ?? [];
-  const pasInitial = pasPourContenu(lignes, params.commande.adresse_livraison ?? "");
-  const essais: [number, number][] = [
-    [pasInitial, 1],
-    ...[5, 4, 3, 2].filter((p) => p < pasInitial).map((p): [number, number] => [p, 1]),
-    [2, 0.92],
-    [2, 0.85],
-    [1.5, 0.78],
-    [1, 0.7],
-  ];
+  const document = { commande: params.commande, devis: params.devis, fournisseur: params.fournisseur };
   let pdf: Buffer | null = null;
-  for (const [pas, echelle] of essais) {
-    pdf = await renderToBuffer(<CommandeDocument {...params} logo={logo} pas={pas} echelle={echelle} />);
-    if ((await PDFDocument.load(pdf)).getPageCount() <= 1) return pdf;
+  if (lignesDeTexte(lignes) > LIGNES_MAX_UNE_PAGE) {
+    pdf = await renderToBuffer(<CommandeDocument {...document} logo={logo} pas={PAS_NORMAL} echelle={1} />);
+  } else {
+    const essais: [number, number][] = [
+      [PAS_NORMAL, 1],
+      [2.5, 1],
+      [2, 0.92],
+      [1.5, 0.85],
+      [1, 0.78],
+      [1, 0.7],
+    ];
+    for (const [pas, echelle] of essais) {
+      pdf = await renderToBuffer(<CommandeDocument {...document} logo={logo} pas={pas} echelle={echelle} />);
+      if ((await PDFDocument.load(pdf)).getPageCount() <= 1) break;
+    }
   }
-  return pdf!;
+  return ajouterAnnexes(pdf!, params.annexes ?? []);
 }

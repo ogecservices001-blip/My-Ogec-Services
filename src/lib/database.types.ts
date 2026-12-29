@@ -723,6 +723,7 @@ export type Database = {
         Row: {
           adresse_livraison: string
           annee_chrono: string
+          annexes: NonNullable<Json>
           ar_fichiers: NonNullable<Json>
           ar_fournisseur: string
           brouillon: boolean
@@ -757,6 +758,7 @@ export type Database = {
         Insert: {
           adresse_livraison?: string
           annee_chrono?: string
+          annexes?: NonNullable<Json>
           ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
           brouillon?: boolean
@@ -790,6 +792,7 @@ export type Database = {
         Update: {
           adresse_livraison?: string
           annee_chrono?: string
+          annexes?: NonNullable<Json>
           ar_fichiers?: NonNullable<Json>
           ar_fournisseur?: string
           brouillon?: boolean

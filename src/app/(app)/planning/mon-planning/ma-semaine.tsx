@@ -116,7 +116,7 @@ export function MaSemaine({
                       {c.devis_id && (
                         <Link
                           href={`/planning/mon-planning/devis/${c.devis_id}`}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-brand-green-dark shadow-sm ring-1 ring-brand-green/40 hover:bg-brand-green/5"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700"
                         >
                           <FileText className="h-4 w-4" strokeWidth={2.25} />
                           Voir le devis

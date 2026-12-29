@@ -119,7 +119,7 @@ export function CreneauCarte({
         </p>
       )}
       {creneau.observations && (
-        <p className={`mt-1 text-xs text-slate-400 ${lien ? "" : "truncate"}`} title={creneau.observations}>
+        <p className={`mt-1 text-xs font-bold text-blue-700 ${lien ? "" : "truncate"}`} title={creneau.observations}>
           {creneau.observations}
         </p>
       )}

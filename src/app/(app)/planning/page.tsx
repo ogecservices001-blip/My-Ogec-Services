@@ -93,7 +93,7 @@ export default async function PlanificationPage({
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/planning/point-rdv-client"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-800 shadow-sm bg-slate-200 hover:bg-slate-300"
             title="Validation des dates par les clients"
           >
             <CalendarCheck className="h-4 w-4" strokeWidth={2.25} />

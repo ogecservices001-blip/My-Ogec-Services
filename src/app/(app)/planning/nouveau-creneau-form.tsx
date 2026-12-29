@@ -1108,7 +1108,7 @@ export function NouveauCreneauForm({
                       const reste = Math.round((prevues - posees) * 100) / 100;
                       return (
                         <div key={nom} className="rounded-xl border border-slate-200 text-sm">
-                          <p className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800">{nom}</p>
+                          <p className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-bold text-blue-700">{nom}</p>
                           {liste.length === 0 ? (
                             <p className="px-3 py-2 text-xs text-slate-500">Rien de programmé pour l&apos;instant.</p>
                           ) : (

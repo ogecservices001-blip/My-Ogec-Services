@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUCKET_COMMANDES } from "@/lib/devis/commande-client";
 import { fichiersDevisFournisseurs } from "@/lib/devis/devis-fournisseurs";
-import type { AnnexeCommande } from "./pdf";
+import type { AnnexeCommande, SiteCommande } from "./pdf";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function chargerAnnexesCommande(supabase: SupabaseClient<any>, valeur: unknown): Promise<AnnexeCommande[]> {
@@ -12,4 +12,11 @@ export async function chargerAnnexesCommande(supabase: SupabaseClient<any>, vale
     annexes.push({ donnees: new Uint8Array(await data.arrayBuffer()), type: f.type, nom: f.nom });
   }
   return annexes;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function chargerSiteCommande(supabase: SupabaseClient<any>, siteId: string | null | undefined): Promise<SiteCommande> {
+  if (!siteId) return null;
+  const { data } = await supabase.from("sites").select("nom, site, n_affaire").eq("id", siteId).single();
+  return data ? { nom: data.nom ?? "", site: data.site ?? "", n_affaire: data.n_affaire ?? null } : null;
 }

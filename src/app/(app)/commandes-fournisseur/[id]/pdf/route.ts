@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
-import { chargerAnnexesCommande } from "@/lib/commandes-fournisseur/annexes";
+import { chargerAnnexesCommande, chargerSiteCommande } from "@/lib/commandes-fournisseur/annexes";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   let pdfBytes: Buffer;
   try {
-    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
+    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes), site: await chargerSiteCommande(supabase, devis?.site_id) });
   } catch (e) {
     return new NextResponse(e instanceof Error ? e.message : "PDF impossible à générer.", { status: 500 });
   }

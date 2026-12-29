@@ -11,6 +11,7 @@ import { type LigneCommande, montantLigne, calculerTotaux, eur, libelleLigneTva 
 type Commande = Tables<"commandes_fournisseur">;
 type Devis = Tables<"devis">;
 type Fournisseur = Tables<"fournisseurs">;
+export type SiteCommande = { nom: string; site: string; n_affaire: string | null } | null;
 
 const BLEU = "#1375D0";
 const ENCRE = "#14202E";
@@ -103,6 +104,7 @@ function CommandeDocument({
   commande,
   devis,
   fournisseur,
+  site,
   logo,
   pas,
   echelle,
@@ -110,6 +112,7 @@ function CommandeDocument({
   commande: Commande;
   devis: Devis | null;
   fournisseur: Fournisseur;
+  site: SiteCommande;
   logo: Buffer | null;
   pas: number;
   echelle: number;
@@ -167,6 +170,8 @@ function CommandeDocument({
             {devis ? (
               <>
                 <Kv styles={styles} largeur={128} k="Référence devis" v={devis.numero} />
+                <Kv styles={styles} largeur={128} k="Client" v={site?.nom ?? ""} />
+                <Kv styles={styles} largeur={128} k="Affaire" v={site ? `${site.site}${site.n_affaire ? ` (${site.n_affaire})` : ""}` : ""} />
                 <Kv styles={styles} largeur={128} k="Désignation devis" v={devis.libelle} />
               </>
             ) : (
@@ -310,11 +315,12 @@ export async function genererPdfCommande(params: {
   commande: Commande;
   devis: Devis | null;
   fournisseur: Fournisseur;
+  site?: SiteCommande;
   annexes?: AnnexeCommande[];
 }): Promise<Buffer> {
   const logo = await chargerLogo();
   const lignes = (params.commande.lignes as unknown as LigneCommande[]) ?? [];
-  const document = { commande: params.commande, devis: params.devis, fournisseur: params.fournisseur };
+  const document = { commande: params.commande, devis: params.devis, fournisseur: params.fournisseur, site: params.site ?? null };
   let pdf: Buffer | null = null;
   const nbLignes = lignesDeTexte(lignes);
   if (nbLignes > LIGNES_MAX_UNE_PAGE) {

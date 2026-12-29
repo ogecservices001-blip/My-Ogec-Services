@@ -17,7 +17,7 @@ import {
 } from "@/lib/commandes-fournisseur/numerotation";
 import type { LigneCommande } from "@/lib/commandes-fournisseur/format";
 import { genererPdfCommande } from "@/lib/commandes-fournisseur/pdf";
-import { chargerAnnexesCommande } from "@/lib/commandes-fournisseur/annexes";
+import { chargerAnnexesCommande, chargerSiteCommande } from "@/lib/commandes-fournisseur/annexes";
 import { envoyerCommandeFournisseur } from "@/lib/commandes-fournisseur/email";
 import { extraireDevisFournisseur, type DevisExtraitResultat } from "@/lib/commandes-fournisseur/ocr";
 import { BUCKET_COMMANDES } from "@/lib/devis/commande-client";
@@ -100,7 +100,7 @@ export async function apercuCommande(input: NouvelleCommandeInput): Promise<Acti
     date_commande: new Date().toLocaleDateString("fr-FR"),
   } as unknown as Tables<"commandes_fournisseur">;
   try {
-    const pdf = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
+    const pdf = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes), site: await chargerSiteCommande(supabase, devis?.site_id) });
     return { ok: true, pdf: Buffer.from(pdf).toString("base64") };
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Aperçu indisponible." };
@@ -284,7 +284,7 @@ export async function envoyerCommandeParEmail(id: string, destinataires: string[
 
   let pdfBytes: Buffer;
   try {
-    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes) });
+    pdfBytes = await genererPdfCommande({ commande, devis, fournisseur, annexes: await chargerAnnexesCommande(supabase, commande.annexes), site: await chargerSiteCommande(supabase, devis?.site_id) });
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "PDF de la commande impossible à générer." };
   }

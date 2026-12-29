@@ -254,6 +254,10 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
   const [confirmerRelance, setConfirmerRelance] = useState(false);
   const [confirmerValidation, setConfirmerValidation] = useState(false);
   const [envoiOuvert, setEnvoiOuvert] = useState(false);
+  const [acceptationOuverte, setAcceptationOuverte] = useState(false);
+  const [heures, setHeures] = useState<string[]>(() =>
+    d.proposees.map((p, i) => p.heure || (d.jours[i]?.heure ?? "").slice(0, 5)),
+  );
   const dernierMail = [...d.historique].reverse().find((h) => MAILS_CLIENT.includes(h.evenement));
   const lienPlanning = `/planning?semaine=${lundiDeLaSemaine(d.jours[0]?.date)}&creneau=${d.premierCreneauId}`;
 
@@ -330,8 +334,8 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
           {d.etat === "a_traiter" && !d.archivee && (
             <>
               <button
-                onClick={() => agir(() => accepterDateClient(d.id))}
-                disabled={pending}
+                onClick={() => setAcceptationOuverte(true)}
+                disabled={pending || acceptationOuverte}
                 className="rounded-md bg-brand-green px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
               >
                 {pending ? "..." : d.proposees.length > 1 ? "Accepter ces dates" : "Accepter cette date"}
@@ -395,6 +399,38 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
               {jourFr(c.date)} : {c.technicien} {c.motif}
             </p>
           ))}
+        </div>
+      )}
+
+      {acceptationOuverte && (
+        <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+          <p className="mb-2 font-semibold">Heure de début à appliquer au planning</p>
+          <div className="flex flex-wrap gap-3">
+            {d.proposees.map((p, i) => (
+              <label key={i} className="flex items-center gap-2">
+                <span>{libelleDatesProposees([{ date: p.date, moment: "" }])[0]}</span>
+                <input
+                  type="time"
+                  value={heures[i] ?? ""}
+                  onChange={(e) => setHeures((hs) => hs.map((h, k) => (k === i ? e.target.value : h)))}
+                  className="rounded-lg border border-green-300 bg-white px-2 py-1 text-sm"
+                />
+                {p.heure && <span className="text-xs text-green-700">demandée par le client</span>}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button
+              onClick={() => agir(() => accepterDateClient(d.id, heures), () => setAcceptationOuverte(false))}
+              disabled={pending}
+              className="rounded-lg bg-brand-green px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60"
+            >
+              {pending ? "..." : "Accepter et mettre à jour le planning"}
+            </button>
+            <button onClick={() => setAcceptationOuverte(false)} className="rounded-lg bg-slate-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700">
+              Annuler
+            </button>
+          </div>
         </div>
       )}
 

@@ -27,7 +27,7 @@ export function ValidationClient({ token, demande }: { token: string; demande: D
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<"choix" | "autre">("choix");
   const nbJours = Math.max(1, demande?.infos.jours.length ?? 1);
-  const [proposees, setProposees] = useState<DateProposee[]>(() => Array.from({ length: nbJours }, () => ({ date: "", moment: "" })));
+  const [proposees, setProposees] = useState<DateProposee[]>(() => Array.from({ length: nbJours }, () => ({ date: "", moment: "", heure: "" })));
   const joursModifies = useRef<Set<number>>(new Set());
   const [commentaire, setCommentaire] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -64,6 +64,10 @@ export function ValidationClient({ token, demande }: { token: string; demande: D
       }
       return suivantes;
     });
+  }
+
+  function changerHeure(i: number, valeur: string) {
+    setProposees((ps) => ps.map((p, k) => (k === i ? { ...p, heure: valeur } : p)));
   }
 
   function changerMoment(i: number, valeur: string) {
@@ -175,6 +179,15 @@ export function ValidationClient({ token, demande }: { token: string; demande: D
                   </button>
                 ))}
               </div>
+              <label className="mb-1 mt-3 block text-xs font-medium text-slate-600">Heure souhaitée (facultatif)</label>
+              <input
+                type="time"
+                min="06:00"
+                max="19:00"
+                value={p.heure ?? ""}
+                onChange={(e) => changerHeure(i, e.target.value)}
+                className="w-40 rounded-lg border border-slate-200 px-3 py-2.5 text-base"
+              />
             </div>
           ))}
           <label className="mb-1 block text-xs font-medium text-slate-600">Commentaire (facultatif)</label>

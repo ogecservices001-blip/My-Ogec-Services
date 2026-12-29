@@ -80,7 +80,8 @@ export async function repondreDemande(
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date <= aujourdhui()) return { ok: false, erreur: `Jour ${i + 1} : choisissez une date à venir.` };
       if (!estJourOuvre(d.date, listeFeries)) return { ok: false, erreur: `Jour ${i + 1} : choisissez un jour de semaine, hors jour férié.` };
       if (i > 0 && d.date <= dates[i - 1].date) return { ok: false, erreur: `Le jour ${i + 1} doit être après le jour ${i}.` };
-      dates.push({ date: d.date, moment: ["matin", "apres_midi"].includes(d.moment) ? d.moment : "" });
+      const heure = typeof d.heure === "string" && /^\d{2}:\d{2}$/.test(d.heure) ? d.heure : "";
+      dates.push({ date: d.date, moment: ["matin", "apres_midi"].includes(d.moment) ? d.moment : "", ...(heure ? { heure } : {}) });
     }
     const { error } = await admin
       .from("demandes_validation_client")
@@ -102,7 +103,17 @@ export async function repondreDemande(
     par: [d.destinataire_nom, "client"].filter(Boolean).join(", "),
     detail: reponse.accepte
       ? undefined
-      : [reponse.dates.map((x) => x.date.split("-").reverse().join("/") + (x.moment ? ` (${x.moment === "matin" ? "matin" : "après-midi"})` : "")).join(", "), reponse.commentaire.trim()]
+      : [
+          reponse.dates
+            .map(
+              (x) =>
+                x.date.split("-").reverse().join("/") +
+                (typeof x.heure === "string" && /^\d{2}:\d{2}$/.test(x.heure) ? ` à ${x.heure.replace(":", "h")}` : "") +
+                (x.moment ? ` (${x.moment === "matin" ? "matin" : "après-midi"})` : ""),
+            )
+            .join(", "),
+          reponse.commentaire.trim(),
+        ]
           .filter(Boolean)
           .join(" — "),
   });

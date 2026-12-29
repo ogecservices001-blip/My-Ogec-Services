@@ -200,7 +200,7 @@ export type ConflitDate = { date: string; technicien: string; motif: string };
 /// Le bureau accepte la date proposée par le client : contrôle que les
 /// techniciens sont libres (aucun autre client, aucune absence), puis déplace
 /// les créneaux de l'intervention et confirme au client.
-export async function accepterDateClient(demandeId: string): Promise<{ ok: true } | { ok: false; erreur: string; conflits?: ConflitDate[] }> {
+export async function accepterDateClient(demandeId: string, heures: string[] = []): Promise<{ ok: true } | { ok: false; erreur: string; conflits?: ConflitDate[] }> {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const { data: d } = await supabase.from("demandes_validation_client").select("*").eq("id", demandeId).single();
@@ -248,11 +248,23 @@ export async function accepterDateClient(demandeId: string): Promise<{ ok: true 
   }
   if (conflits.length > 0) return { ok: false, erreur: "Les techniciens ne sont pas libres à cette date.", conflits };
 
+  const heureDuJour = (i: number) => {
+    const h = (heures[i] ?? "").trim();
+    return /^\d{2}:\d{2}$/.test(h) ? h : null;
+  };
   for (const c of creneaux) {
-    const { error } = await supabase.from("creneaux_planning").update({ date: correspondance.get(c.date)! }).eq("id", c.id);
+    const i = anciennes.indexOf(c.date);
+    const heure = heureDuJour(i);
+    const { error } = await supabase
+      .from("creneaux_planning")
+      .update({ date: correspondance.get(c.date)!, ...(heure ? { heure_debut: heure } : {}) })
+      .eq("id", c.id);
     if (error) return { ok: false, erreur: error.message };
   }
-  const jours: JourDemande[] = nouvelles.map((date, i) => ({ date, heure: creneaux.find((c) => c.date === anciennes[i])?.heure_debut ?? null }));
+  const jours: JourDemande[] = nouvelles.map((date, i) => ({
+    date,
+    heure: heureDuJour(i) ?? creneaux.find((c) => c.date === anciennes[i])?.heure_debut ?? null,
+  }));
   await supabase
     .from("demandes_validation_client")
     .update({ statut: "valide", traite_le: new Date().toISOString(), jours })

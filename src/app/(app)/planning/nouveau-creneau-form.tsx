@@ -169,6 +169,18 @@ export function NouveauCreneauForm({
     () => [...new Set([...technicienIds, ...(onglet === "sous_contrat" && !modification ? lignesSupp.flatMap((l) => l.technicienIds) : [])])].sort(),
     [technicienIds, lignesSupp, onglet, modification],
   );
+  const equipesCharge = useMemo(
+    () => [
+      { cle: "principale", groupes, ids: technicienIds },
+      ...(onglet === "sous_contrat" && !modification ? lignesSupp.map((l) => ({ cle: String(l.cle), groupes: l.groupes, ids: l.technicienIds })) : []),
+    ],
+    [groupes, technicienIds, lignesSupp, onglet, modification],
+  );
+  const nbFoisCollaborateur = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of equipesCharge) for (const id of new Set(e.ids)) m.set(id, (m.get(id) ?? 0) + 1);
+    return m;
+  }, [equipesCharge]);
   const cleCharge = equipeComplete.length && joursBase.length ? `${equipeComplete.join()}|${joursBase.map((j) => j.date).join()}|${creneauAModifier?.id ?? ""}` : "";
   const [chargeBrut, setChargeBrut] = useState<{ cle: string; data: ChargeJourCollaborateur[] } | null>(null);
   const charge = useMemo(() => (chargeBrut && chargeBrut.cle === cleCharge ? chargeBrut.data : []), [chargeBrut, cleCharge]);
@@ -185,14 +197,14 @@ export function NouveauCreneauForm({
 
   const jours = useMemo(() => {
     return joursBase.map((j) => {
-      const restes = charge.filter((c) => c.date === j.date).map((c) => c.quota - c.deja);
+      const restes = charge.filter((c) => c.date === j.date).map((c) => (c.quota - c.deja) / (nbFoisCollaborateur.get(c.technicienId) ?? 1));
       const reste = restes.length ? Math.min(...restes) : null;
       const parDefaut = reste !== null && reste > 0 && reste < j.heures ? reste : j.heures;
       const saisie = heuresSaisies[j.date];
       const n = saisie === undefined ? parDefaut : parseFloat(saisie.replace(",", "."));
       return { date: j.date, heures: Number.isFinite(n) ? n : 0, parDefaut };
     });
-  }, [joursBase, charge, heuresSaisies]);
+  }, [joursBase, charge, heuresSaisies, nbFoisCollaborateur]);
 
   const heuresParTechnicien = jours.reduce((t, j) => t + j.heures, 0);
   const dateInterditeEnModif =
@@ -1011,7 +1023,7 @@ export function NouveauCreneauForm({
 
                 {jours.length > 0 && (
                   <div className="rounded-xl border border-slate-200">
-                    <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto">
+                    <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
                       {jours.map((j) => (
                         <div key={j.date} className="px-3 py-1.5 text-sm">
                         <div className="flex items-center justify-between gap-3">
@@ -1032,19 +1044,39 @@ export function NouveauCreneauForm({
                             <span className="text-xs text-slate-400">h</span>
                           </span>
                         </div>
-                        {charge
-                          .filter((c) => c.date === j.date && c.deja > 0)
-                          .map((c) => {
-                            const reste = Math.round((c.quota - c.deja) * 100) / 100;
-                            const nom = techniciens.find((t) => t.id === c.technicienId)?.name ?? "";
-                            const couleur = reste <= 0 ? "text-red-600" : j.heures > reste + 0.01 ? "text-orange-600" : "font-semibold text-blue-700";
-                            return (
-                              <p key={c.technicienId} className={`mt-0.5 text-xs ${couleur}`} title={c.details.join("\n")}>
-                                {nom} : déjà {formaterHeures(c.deja)} ce jour ({c.details.join(" · ")}) —{" "}
-                                <strong>{reste <= 0 ? "complet" : `reste ${formaterHeures(reste)}`}</strong>
-                              </p>
-                            );
-                          })}
+                        {equipesCharge
+                          .filter((e) => e.ids.length > 0)
+                          .map((e, idx, liste) => (
+                            <div key={e.cle} className={liste.length > 1 ? "mt-1" : ""}>
+                              {liste.length > 1 && (
+                                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                  Équipe {idx + 1}
+                                  {e.groupes.length > 0 ? ` — ${e.groupes.join(", ")}` : ""}
+                                </p>
+                              )}
+                              {e.ids.map((id) => {
+                                const c = charge.find((x) => x.date === j.date && x.technicienId === id);
+                                if (!c) return null;
+                                const nb = nbFoisCollaborateur.get(id) ?? 1;
+                                const reste = Math.round((c.quota - c.deja) * 100) / 100;
+                                const besoin = j.heures * nb;
+                                const nom = techniciens.find((t) => t.id === id)?.name ?? "";
+                                const couleur = reste <= 0 ? "text-red-600" : besoin > reste + 0.01 ? "text-orange-600" : "font-semibold text-blue-700";
+                                return (
+                                  <p key={id} className={`mt-0.5 text-xs ${couleur}`} title={c.details.join("\n")}>
+                                    {nom} : {c.deja > 0 ? <>déjà {formaterHeures(c.deja)} ce jour ({c.details.join(" · ")})</> : "libre ce jour"} —{" "}
+                                    <strong>{reste <= 0 ? "complet" : `reste ${formaterHeures(reste)}`}</strong>
+                                    {nb > 1 && (
+                                      <strong>
+                                        {" "}
+                                        · dans {nb} équipes ce jour ({formaterHeures(besoin)})
+                                      </strong>
+                                    )}
+                                  </p>
+                                );
+                              })}
+                            </div>
+                          ))}
                         </div>
                       ))}
                     </div>

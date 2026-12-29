@@ -616,7 +616,7 @@ export function NouveauCreneauForm({
               ))}
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <div className="space-y-4">
                 {onglet === "sous_contrat" && (
                   <>
@@ -1210,6 +1210,7 @@ function ChoixGroupes({
                     / {formaterHeures(posees)} planifiées
                   </span>
                 )}
+                {etat === "partiel" && <span className="font-bold text-red-600"> · reste {formaterHeures(Math.round((prevues - posees) * 100) / 100)}</span>}
                 {ailleurs && " · autre équipe"}
               </span>
             </span>

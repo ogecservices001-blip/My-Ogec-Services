@@ -31,7 +31,7 @@ export function VuePrevFacturation({ p }: { p: PrevFacturation }) {
         </div>
         <a
           href={`/facturation/previsionnel/export?annee=${p.annee}`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50 sm:ml-auto"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold sm:ml-auto text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
         >
           <Download className="h-4 w-4" strokeWidth={2.25} /> Exporter
         </a>

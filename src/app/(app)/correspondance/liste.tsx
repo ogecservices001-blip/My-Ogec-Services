@@ -66,7 +66,7 @@ export function ListeCorrespondance({ sens, courriers }: { sens: SensCorresponda
           onClick={exporter}
           disabled={exportEnCours || filtrees.length === 0}
           title="Exporter la liste en Excel"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
         >
           <Download className="h-4 w-4" strokeWidth={2.25} />
           {exportEnCours ? "Export..." : "Excel"}

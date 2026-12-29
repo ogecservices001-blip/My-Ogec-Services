@@ -72,14 +72,14 @@ export function ClientsListe({
             <>
               <a
                 href={`/repertoire/clients/export?horsContrat=${horsContrat ? 1 : 0}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
                 title="Exporter en Excel"
               >
                 <Download className="h-4 w-4" strokeWidth={2.25} />
               </a>
               <Link
                 href="/repertoire/clients/importer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
                 title="Importer un fichier"
               >
                 <Upload className="h-4 w-4" strokeWidth={2.25} />

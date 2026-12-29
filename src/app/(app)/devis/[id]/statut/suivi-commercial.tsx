@@ -185,7 +185,7 @@ export function SuiviCommercial({ devis }: { devis: Tables<"devis"> }) {
         <button
           onClick={relancer}
           disabled={pending}
-          className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+          className="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 text-white shadow-sm bg-orange-500 hover:bg-orange-600"
         >
           J&apos;ai relancé le client
         </button>

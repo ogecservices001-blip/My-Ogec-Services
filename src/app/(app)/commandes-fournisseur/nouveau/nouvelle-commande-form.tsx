@@ -778,7 +778,7 @@ export function NouvelleCommandeForm({
           type="button"
           onClick={enregistrerBrouillon}
           disabled={enregistrement || pending}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+          className="rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           {enregistrement ? "Enregistrement..." : "Enregistrer"}
         </button>
@@ -786,7 +786,7 @@ export function NouvelleCommandeForm({
           type="button"
           onClick={ouvrirApercu}
           disabled={apercuEnCours}
-          className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100 disabled:opacity-60"
+          className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-60"
         >
           {apercuEnCours ? "Préparation..." : "Aperçu"}
         </button>

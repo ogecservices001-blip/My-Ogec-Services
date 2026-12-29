@@ -46,7 +46,7 @@ export function BoutonSupprimer({
         <button
           onClick={() => setOuvert(false)}
           disabled={pending}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+          className="rounded-lg px-3 py-1.5 text-sm font-medium transition text-white shadow-sm bg-slate-600 hover:bg-slate-700"
         >
           Annuler
         </button>

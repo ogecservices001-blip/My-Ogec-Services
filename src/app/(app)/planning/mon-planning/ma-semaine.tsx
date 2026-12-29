@@ -52,7 +52,7 @@ export function MaSemaine({
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link
           href={`${prefixe}${ajouterJours(lundiSemaine, -7)}`}
-          className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           <span className="hidden sm:inline">Semaine précédente</span>
@@ -80,7 +80,7 @@ export function MaSemaine({
         </div>
         <Link
           href={`${prefixe}${ajouterJours(lundiSemaine, 7)}`}
-          className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           <span className="hidden sm:inline">Semaine suivante</span>
           <ChevronRight className="h-4 w-4" strokeWidth={2.5} />

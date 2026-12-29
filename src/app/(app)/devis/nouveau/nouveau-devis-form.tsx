@@ -863,7 +863,7 @@ export function NouveauDevisForm({
           onClick={ouvrirApercu}
           disabled={apercuEnCours}
           title="Affiche le PDF tel que le client le recevra, sans rien enregistrer"
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+          className="rounded-xl px-5 py-2 text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-violet-600 hover:bg-violet-700"
         >
           {apercuEnCours ? "Préparation..." : "Aperçu"}
         </button>
@@ -1202,7 +1202,7 @@ function BlocPave({
                         type="button"
                         onClick={() => setAjoutReferentiel(i)}
                         title="Ajouter cette ligne au Référentiel PU"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
                       >
                         <BookmarkPlus className="h-3.5 w-3.5" strokeWidth={2} />
                         Réf.

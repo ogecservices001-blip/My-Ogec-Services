@@ -178,7 +178,7 @@ export function VueFacturation({
             · {selection[0].client} · {eur(totalSelection)} HT
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setCoches([])} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            <button onClick={() => setCoches([])} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
               Tout décocher
             </button>
             <Link
@@ -294,7 +294,7 @@ export function VueFacturation({
               <button
                 onClick={() => remettre(l)}
                 disabled={pending}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
               >
                 Annuler
               </button>
@@ -372,7 +372,7 @@ export function VueFacturation({
               <button
                 onClick={() => setEnSaisie(null)}
                 disabled={pending}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
               >
                 Annuler
               </button>

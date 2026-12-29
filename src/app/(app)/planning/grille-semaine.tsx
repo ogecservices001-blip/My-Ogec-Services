@@ -253,7 +253,7 @@ export function GrilleSemaine({
           </p>
           <Link
             href={`/planning?semaine=${lundiSemaine}`}
-            className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
           >
             Annuler
           </Link>
@@ -273,7 +273,7 @@ export function GrilleSemaine({
           </p>
           <Link
             href="/planning/visites-a-planifier"
-            className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
           >
             Retour à la liste
           </Link>
@@ -288,7 +288,7 @@ export function GrilleSemaine({
         <Link
           href={`${prefixeLien}${semainePrecedente}`}
           aria-label="Semaine précédente"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           <span className="hidden md:inline">Semaine précédente</span>
@@ -317,7 +317,7 @@ export function GrilleSemaine({
         <Link
           href={`${prefixeLien}${semaineSuivante}`}
           aria-label="Semaine suivante"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           <span className="hidden md:inline">Semaine suivante</span>
           <ChevronRight className="h-4 w-4" strokeWidth={2.5} />

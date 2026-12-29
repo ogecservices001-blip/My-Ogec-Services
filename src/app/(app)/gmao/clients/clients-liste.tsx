@@ -109,7 +109,7 @@ export function GmaoClientsListe({
           </div>
           <Link
             href="/gmao/scanner"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
             title="Scanner un QR code"
           >
             <ScanLine className="h-4 w-4" strokeWidth={2.25} />

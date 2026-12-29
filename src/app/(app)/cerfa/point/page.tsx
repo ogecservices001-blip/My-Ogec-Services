@@ -103,7 +103,7 @@ export default async function PointCerfaPage({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={`/cerfa/point/export?annee=${annee}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
             title="Exporter le point en Excel"
           >
             <Download className="h-4 w-4" /> Export Excel

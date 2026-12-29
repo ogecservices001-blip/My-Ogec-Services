@@ -238,7 +238,7 @@ export default async function SiteDetailPage({
             <div className="flex items-center gap-2">
               <Link
                 href={`/repertoire/clients/${id}/modifier`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
               >
                 <Pencil className="h-4 w-4" strokeWidth={2} />
                 Modifier
@@ -259,14 +259,14 @@ export default async function SiteDetailPage({
             <div className="flex items-center gap-2">
               <a
                 href={`/repertoire/clients/${id}/export`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
               >
                 <Download className="h-3.5 w-3.5" strokeWidth={2} />
                 Exporter
               </a>
               <Link
                 href="/repertoire/clients/importer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
               >
                 <Upload className="h-3.5 w-3.5" strokeWidth={2} />
                 Importer

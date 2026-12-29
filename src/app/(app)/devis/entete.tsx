@@ -19,14 +19,14 @@ export function DevisEntete({ isAdmin }: { isAdmin: boolean }) {
         <div className="flex items-center gap-2">
           <a
             href="/devis/export"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
             title="Exporter tous les devis"
           >
             <Download className="h-4 w-4" strokeWidth={2.25} />
           </a>
           <Link
             href="/devis/importer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
             title="Importer des devis"
           >
             <Upload className="h-4 w-4" strokeWidth={2.25} />

@@ -67,7 +67,7 @@ export default async function EquipementClientPage({ params }: { params: Promise
                       Rapport
                     </a>
                   )}
-                  <a href={`/mon-contrat/pdf/bi/${h.biId}`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <a href={`/mon-contrat/pdf/bi/${h.biId}`} target="_blank" rel="noopener noreferrer" className="rounded-xl px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-fuchsia-600 hover:bg-fuchsia-700">
                     Bon d&apos;intervention
                   </a>
                 </div>

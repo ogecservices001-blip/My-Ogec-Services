@@ -23,7 +23,7 @@ export function BoutonCaptureEntreprise(props: Props) {
       <button
         type="button"
         onClick={() => setOuvert(true)}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         <ScanText className="h-4 w-4" strokeWidth={2} />
         Remplir depuis une capture

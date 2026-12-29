@@ -64,7 +64,7 @@ export function HeuresPlanifieesVue({
     <div>
       <Link
         href="/planning"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Planification
@@ -92,7 +92,7 @@ export function HeuresPlanifieesVue({
             <a
               download
               href={lienExport}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
             >
               <Download className="h-4 w-4" strokeWidth={2.25} />
               Export Excel

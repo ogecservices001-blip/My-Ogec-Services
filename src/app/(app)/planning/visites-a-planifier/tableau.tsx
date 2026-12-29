@@ -233,13 +233,13 @@ export function TableauVisites({ lignes, annee, aujourdhui, capacite }: { lignes
           </button>
           <a
             href={`/planning/visites-a-planifier/export?${new URLSearchParams({ annee: String(annee), ...(site ? { site } : client ? { client } : {}) })}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
           >
             <Download className="h-4 w-4" strokeWidth={2.25} /> Exporter
           </a>
           <button
             onClick={() => setImportOuvert(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
           >
             <Upload className="h-4 w-4" strokeWidth={2.25} /> Importer
           </button>

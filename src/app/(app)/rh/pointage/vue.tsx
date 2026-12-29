@@ -91,12 +91,12 @@ export function PointageVue({ mois, lignes, cloture }: { mois: string; lignes: L
             <FileSpreadsheet className="h-4 w-4" />
             État préparatoire
           </Link>
-          <button onClick={exporter} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50">
+          <button onClick={exporter} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700">
             <Download className="h-4 w-4" />
             Export Excel
           </button>
           {cloture ? (
-            <button onClick={() => agir(() => rouvrirMois(mois))} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+            <button onClick={() => agir(() => rouvrirMois(mois))} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ring-1 ring-slate-200 text-white shadow-sm bg-amber-600 hover:bg-amber-700">
               <LockOpen className="h-4 w-4" />
               Rouvrir le mois
             </button>

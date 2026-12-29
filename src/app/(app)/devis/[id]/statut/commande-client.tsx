@@ -343,7 +343,7 @@ export function BlocCommandeClient({
 
       {!formulaireOuvert && (
       <>
-      <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+      <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark">
         <Paperclip className="h-4 w-4" strokeWidth={2} />
         {pending ? "Envoi..." : "Joindre la commande du client"}
         <input ref={champ} type="file" multiple accept={ACCEPTE} className="hidden" disabled={pending} onChange={(e) => joindre(Array.from(e.target.files ?? []))} />

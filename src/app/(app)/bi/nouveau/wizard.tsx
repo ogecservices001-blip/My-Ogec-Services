@@ -204,7 +204,7 @@ function InfosEquipement({
           <button
             type="button"
             onClick={ouvrir}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
           >
             <Pencil className="h-3.5 w-3.5 text-slate-600" strokeWidth={2} />
             Modifier
@@ -228,7 +228,7 @@ function InfosEquipement({
               type="button"
               onClick={() => setEdition(false)}
               disabled={enCours}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
             >
               Annuler
             </button>
@@ -2614,7 +2614,7 @@ export function BiWizard({
           <button
             onClick={retour}
             disabled={enregistrement}
-            className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
           >
             Précédent
           </button>
@@ -2625,7 +2625,7 @@ export function BiWizard({
             type="button"
             onClick={() => (pole === Poles.depannage ? poserQuestions("autre") : ajouterAutreEquipement([]))}
             disabled={!equipement && !equipementLibre.trim() && !avecNouvelEquipement(pole)}
-            className="flex-1 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm hover:bg-violet-50 disabled:opacity-40"
+            className="flex-1 rounded-xl bg-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-fuchsia-700 disabled:opacity-40"
           >
             Autre équipement
           </button>
@@ -2643,7 +2643,7 @@ export function BiWizard({
             <button
               onClick={() => soumettre("brouillon")}
               disabled={enregistrement}
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+              className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
             >
               Enregistrer brouillon
             </button>

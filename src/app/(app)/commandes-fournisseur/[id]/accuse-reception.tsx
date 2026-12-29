@@ -117,7 +117,7 @@ export function AccuseReception({
         type="button"
         onClick={() => input.current?.click()}
         disabled={pending}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
       >
         <Paperclip className="h-4 w-4" strokeWidth={2} />
         Joindre l&apos;accusé de réception
@@ -164,7 +164,7 @@ export function AccuseReception({
             <button
               type="button"
               onClick={() => setLecture(null)}
-              className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
             >
               Fermer
             </button>

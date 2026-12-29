@@ -189,7 +189,7 @@ export function DeclarationForm({ techniciens, motifs }: { techniciens: { id: st
               type="button"
               onClick={() => setApercu(null)}
               disabled={enCours}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
+              className="rounded-xl px-4 py-2 text-sm font-semibold transition text-white shadow-sm bg-slate-600 hover:bg-slate-700"
             >
               Annuler
             </button>

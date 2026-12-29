@@ -28,7 +28,7 @@ export default async function ModifierEquipementPage({
     <div>
       <Link
         href={`/gmao/clients/${id}/equipements/${equipementId}`}
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour

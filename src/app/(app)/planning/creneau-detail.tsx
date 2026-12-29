@@ -165,7 +165,7 @@ export function CreneauDetail({
               <button
                 onClick={() => setConfirmation(false)}
                 disabled={pending}
-                className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-600 shadow-sm hover:bg-slate-50"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-white shadow-sm bg-slate-600 hover:bg-slate-700"
               >
                 Annuler
               </button>

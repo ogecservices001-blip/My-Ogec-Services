@@ -293,7 +293,7 @@ export function StatutDevisForm({
       )}
       <Link
         href="/devis"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour
@@ -380,7 +380,7 @@ export function StatutDevisForm({
             href={`/devis/${devis.id}/pdf`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-violet-600 hover:bg-violet-700"
           >
             <FileText className="h-4 w-4" strokeWidth={2} />
             Imprimer
@@ -414,7 +414,7 @@ export function StatutDevisForm({
           {isAdmin && devis.numero && !devis.date_commande_client && !devis.annule && (
             <Link
               href={`/devis/nouveau?reviserId=${devis.id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-amber-600 hover:bg-amber-700"
             >
               <History className="h-4 w-4" strokeWidth={2} />
               Réviser
@@ -467,7 +467,7 @@ export function StatutDevisForm({
             <button
               type="button"
               onClick={() => setDateEnvoi(null)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="rounded-lg px-3 py-1 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700"
             >
               Annuler
             </button>
@@ -551,7 +551,7 @@ export function StatutDevisForm({
               <button
                 onClick={() => setMode("commander")}
                 disabled={pending}
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                className="w-full rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
               >
                 Marquer commandé
               </button>
@@ -564,7 +564,7 @@ export function StatutDevisForm({
                   })
                 }
                 disabled={pending}
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                className="w-full rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-red-600 hover:bg-red-700"
               >
                 Marquer annulé
               </button>
@@ -577,7 +577,7 @@ export function StatutDevisForm({
                   })
                 }
                 disabled={pending}
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                className="w-full rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition disabled:opacity-60 text-white shadow-sm bg-orange-500 hover:bg-orange-600"
               >
                 Remettre en attente
               </button>

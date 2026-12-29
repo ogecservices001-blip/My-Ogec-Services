@@ -13,7 +13,7 @@ export function ReserveTechnicien({ siteId, nom }: { siteId: string; nom?: strin
       <p className="mt-1 text-sm text-slate-500">L&apos;entretien de cet équipement est fait par le technicien de l&apos;équipe.</p>
       <Link
         href={`/gmao/clients/${siteId}/equipements`}
-        className="mt-5 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+        className="mt-5 inline-flex rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         Retour aux équipements
       </Link>

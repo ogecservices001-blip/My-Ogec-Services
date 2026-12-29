@@ -228,7 +228,7 @@ export function VueEncaissements({
           )}
           <button
             onClick={() => setDetailId(l.id)}
-            className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm bg-fuchsia-600 hover:bg-fuchsia-700"
           >
             Détail
           </button>
@@ -278,7 +278,7 @@ export function VueEncaissements({
       {fenetre}
       <Link
         href="/facturation"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         À facturer
@@ -293,7 +293,7 @@ export function VueEncaissements({
         <div className="flex flex-wrap items-center gap-2">
           <a
             href="/facturation/encaissements/export"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
           >
             <Download className="h-4 w-4" /> Exporter
           </a>
@@ -591,7 +591,7 @@ function JournalEncaissements({
         ))}
         <a
           href={`/facturation/encaissements/journal${mois ? `?mois=${mois}` : ""}`}
-          className="ml-auto inline-flex items-center gap-1.5 self-start rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="ml-auto inline-flex items-center gap-1.5 self-start rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
         >
           <Download className="h-4 w-4" /> Exporter le journal
         </a>
@@ -742,7 +742,7 @@ function FenetreEncaissement({
       )}
       {erreur && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button onClick={onFermer} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+        <button onClick={onFermer} disabled={pending} className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
           Annuler
         </button>
         <button onClick={valider} disabled={pending} className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60">
@@ -922,7 +922,7 @@ function FenetreDetail({
             </div>
             <p className="text-xs text-slate-500">Le PDF est joint. Copie cachée à ogec.services@orange.fr.</p>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setEnvoi(false)} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+              <button onClick={() => setEnvoi(false)} disabled={pending} className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
                 Annuler
               </button>
               <button onClick={envoyer} disabled={pending} className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60">
@@ -1016,7 +1016,7 @@ function FenetreDetail({
         <button onClick={onSupprimerFacture} disabled={pending} className="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
           Supprimer la facture
         </button>
-        <button onClick={onFermer} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+        <button onClick={onFermer} className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
           Fermer
         </button>
       </div>
@@ -1183,7 +1183,7 @@ function FenetreAjout({
       )}
       {erreur && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button onClick={onFermer} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+        <button onClick={onFermer} disabled={pending} className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
           Annuler
         </button>
         <button onClick={valider} disabled={pending} className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark disabled:opacity-60">
@@ -1403,7 +1403,7 @@ function FenetreRelance({
       )}
       {erreur && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button onClick={onFermer} disabled={pending} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+        <button onClick={onFermer} disabled={pending} className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm bg-slate-600 hover:bg-slate-700">
           Annuler
         </button>
         <button onClick={valider} disabled={pending} className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60">

@@ -151,7 +151,7 @@ export default async function SiteClientPage({ params }: { params: Promise<{ id:
                     href={`/mon-contrat/pdf/bi/${v.biId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-xl px-3 py-2 text-sm font-semibold text-white shadow-sm bg-fuchsia-600 hover:bg-fuchsia-700"
                   >
                     Bon d&apos;intervention
                   </a>

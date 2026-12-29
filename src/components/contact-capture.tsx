@@ -64,7 +64,7 @@ export function BoutonContactCapture({ choix, lireChoix, classeBouton, ...props 
           if (lireChoix) setLus(lireChoix());
           setOuvert(true);
         }}
-        className={classeBouton ?? "inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"}
+        className={classeBouton ?? "inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"}
       >
         <ScanText className="h-4 w-4" strokeWidth={2} />
         Ajouter un contact depuis une capture

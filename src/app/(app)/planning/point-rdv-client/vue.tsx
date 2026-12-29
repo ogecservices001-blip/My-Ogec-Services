@@ -96,7 +96,7 @@ export function PointRdvVue({ demandes, sansDemande }: { demandes: DemandeRdv[];
     <div>
       <Link
         href="/planning"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Planification

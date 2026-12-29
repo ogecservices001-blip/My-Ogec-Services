@@ -151,7 +151,7 @@ export function DepannagesListe({
             // eslint-disable-next-line @next/next/no-html-link-for-pages -- téléchargement de fichier, pas une page interne
             <a
               href="/depannages/export"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
               title="Exporter en Excel (format Chrono Dépannage)"
             >
               <Download className="h-4 w-4" strokeWidth={2.25} />

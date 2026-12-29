@@ -157,7 +157,7 @@ export function SignalementsEcran({
     <div>
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour
@@ -329,7 +329,7 @@ function ListeAdmin({ signalements }: { signalements: Signalement[] }) {
         </div>
         <Link
           href="/signalements/export"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
           title="Exporter en Excel"
         >
           <Download className="h-4 w-4" strokeWidth={2.25} />

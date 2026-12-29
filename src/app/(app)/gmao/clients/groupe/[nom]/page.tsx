@@ -55,14 +55,14 @@ export default async function GmaoSitesDuClientPage({
             />
             <a
               href={`/gmao/clients/groupe/${nom}/export`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
               title="Exporter tous les équipements de ce client"
             >
               <Download className="h-4 w-4" strokeWidth={2.25} />
             </a>
             <Link
               href={`/gmao/clients/groupe/${nom}/importer?horsContrat=${horsContrat ? "1" : "0"}`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
               title="Importer des équipements pour ce client"
             >
               <Upload className="h-4 w-4" strokeWidth={2.25} />

@@ -367,7 +367,7 @@ function CarteEquipement({
       <div className="mt-2 flex gap-2">
         <Link
           href={`/gmao/clients/${siteId}/equipements/${eq.id}`}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-white shadow-sm bg-fuchsia-600 hover:bg-fuchsia-700"
         >
           <Eye className="h-3.5 w-3.5" strokeWidth={2} />
           Visualiser

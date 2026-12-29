@@ -126,7 +126,7 @@ export function FormulaireFacture({
       {fenetre}
       <Link
         href="/facturation"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         À facturer
@@ -157,7 +157,7 @@ export function FormulaireFacture({
             onClick={repartir}
             disabled={pending || !modifiee}
             title="Effacer les modifications et reprendre les données de l'appli"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 text-white shadow-sm bg-amber-600 hover:bg-amber-700"
           >
             <RotateCcw className="h-4 w-4" /> Repartir de l&apos;appli
           </button>

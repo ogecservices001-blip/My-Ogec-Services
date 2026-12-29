@@ -165,7 +165,7 @@ export default async function DepannageDetailPage({ params }: { params: Promise<
         {demande.statut !== "traitee" && (
           <Link
             href={`/depannages/${demande.id}/modifier`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold ring-1 ring-slate-200 text-white shadow-sm bg-brand-green hover:bg-brand-green-dark"
           >
             <Pencil className="h-4 w-4" strokeWidth={2} />
             Modifier

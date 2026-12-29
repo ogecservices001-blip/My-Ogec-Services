@@ -265,7 +265,7 @@ export function ReleveForm({
           <button
             type="button"
             onClick={onFermer}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
             Retour au BI
@@ -273,7 +273,7 @@ export function ReleveForm({
         ) : (
           <Link
             href={`/gmao/clients/${siteId}/equipements`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-sky-600 hover:bg-sky-700"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
             Retour
@@ -281,7 +281,7 @@ export function ReleveForm({
         )}
         <Link
           href={`/gmao/clients/${siteId}/equipements/${equipement.id}/releves`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-fuchsia-600 hover:bg-fuchsia-700"
         >
           <Clock className="h-4 w-4" strokeWidth={2.25} />
           Historique

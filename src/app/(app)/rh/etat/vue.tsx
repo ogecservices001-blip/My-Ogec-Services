@@ -152,11 +152,11 @@ export function EtatVue({ etat }: { etat: EtatPreparatoire }) {
             onChange={(e) => e.target.value && router.push(`/rh/etat?mois=${e.target.value}`)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold shadow-sm"
           />
-          <button onClick={() => exporter("xlsx")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50">
+          <button onClick={() => exporter("xlsx")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700">
             <Download className="h-4 w-4" />
             Excel
           </button>
-          <button onClick={() => exporter("pdf")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50">
+          <button onClick={() => exporter("pdf")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-violet-600 hover:bg-violet-700">
             <FileText className="h-4 w-4" />
             PDF
           </button>

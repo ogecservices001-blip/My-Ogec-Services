@@ -138,7 +138,7 @@ export function ValidationClient({ token, demande }: { token: string; demande: D
           <button
             onClick={() => setMode("autre")}
             disabled={pending}
-            className="w-full rounded-xl bg-white px-4 py-4 text-base font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+            className="w-full rounded-xl px-4 py-4 text-base font-semibold ring-1 ring-slate-200 text-white shadow-sm bg-orange-500 hover:bg-orange-600"
           >
             Proposer une autre date
           </button>

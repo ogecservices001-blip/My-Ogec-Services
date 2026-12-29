@@ -118,7 +118,7 @@ export function EquipementPublicClient({ codeQr, identite }: { codeQr: string; i
 
         <a
           href="/mon-contrat"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-semibold transition text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
         >
           <FileText className="h-4 w-4 text-teal-700" strokeWidth={2} />
           Historique, rapports et prochains passages : Mon contrat OGEC

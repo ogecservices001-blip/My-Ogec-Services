@@ -75,7 +75,7 @@ export default async function DevisTechnicienPage({ params }: { params: Promise<
     <div>
       <Link
         href="/planning/mon-planning"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Mon planning

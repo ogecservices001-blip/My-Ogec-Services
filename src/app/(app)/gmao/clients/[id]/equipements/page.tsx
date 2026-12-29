@@ -97,7 +97,7 @@ export default async function EquipementsSitePage({
       {creneau && (
         <Link
           href={`/planning/mon-planning${passage ? `?vue=semaine&semaine=${passage.date}` : ""}`}
-          className="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+          className="mb-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
           Retour au planning
@@ -124,14 +124,14 @@ export default async function EquipementsSitePage({
         <div className="mb-4 flex items-center justify-end gap-2">
           <a
             href={`/gmao/clients/${id}/equipements/export`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
             title="Exporter en Excel"
           >
             <Download className="h-4 w-4" strokeWidth={2.25} />
           </a>
           <Link
             href={`/gmao/clients/${id}/equipements/importer`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
             title="Importer un fichier"
           >
             <Upload className="h-4 w-4" strokeWidth={2.25} />

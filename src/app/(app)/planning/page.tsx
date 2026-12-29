@@ -80,7 +80,7 @@ export default async function PlanificationPage({
     <div>
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-sky-600 hover:bg-sky-700"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         Retour
@@ -93,7 +93,7 @@ export default async function PlanificationPage({
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/planning/point-rdv-client"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-indigo-600 hover:bg-indigo-700"
             title="Validation des dates par les clients"
           >
             <CalendarCheck className="h-4 w-4" strokeWidth={2.25} />
@@ -104,14 +104,14 @@ export default async function PlanificationPage({
           </Link>
           <a
             href="/planning/export"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-emerald-600 hover:bg-emerald-700"
             title="Exporter en Excel"
           >
             <Download className="h-4 w-4" strokeWidth={2.25} />
           </a>
           <Link
             href="/planning/importer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm bg-cyan-600 hover:bg-cyan-700"
             title="Importer depuis Excel"
           >
             <Upload className="h-4 w-4" strokeWidth={2.25} />

@@ -10,7 +10,7 @@ export function BoutonDeconnexion() {
     <button
       disabled={enCours}
       onClick={() => start(() => seDeconnecter())}
-      className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-60 text-white shadow-sm bg-red-600 hover:bg-red-700"
     >
       <LogOut className="h-4 w-4" />
       Se déconnecter

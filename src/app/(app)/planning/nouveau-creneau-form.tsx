@@ -1037,7 +1037,7 @@ export function NouveauCreneauForm({
                           .map((c) => {
                             const reste = Math.round((c.quota - c.deja) * 100) / 100;
                             const nom = techniciens.find((t) => t.id === c.technicienId)?.name ?? "";
-                            const couleur = reste <= 0 ? "text-red-600" : j.heures > reste + 0.01 ? "text-orange-600" : "text-slate-500";
+                            const couleur = reste <= 0 ? "text-red-600" : j.heures > reste + 0.01 ? "text-orange-600" : "font-semibold text-blue-700";
                             return (
                               <p key={c.technicienId} className={`mt-0.5 text-xs ${couleur}`} title={c.details.join("\n")}>
                                 {nom} : déjà {formaterHeures(c.deja)} ce jour ({c.details.join(" · ")}) —{" "}

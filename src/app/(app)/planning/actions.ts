@@ -530,7 +530,10 @@ export type GroupeVisiteSite = {
   resume: { libelle: string; nb: number }[];
   heures: Record<string, HeuresVisitePlanning>;
   planifiees: Record<string, number>;
+  creneaux: Record<string, CreneauGroupeVisite[]>;
 };
+
+export type CreneauGroupeVisite = { id: string; date: string; heures: number; techniciens: string[]; part: number };
 
 export type InfoVisiteSite = {
   /// Fréquence la plus courante du site.
@@ -557,7 +560,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     supabase.from("equipements").select("id, groupe, type_equipement_id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
-      .select("id, visite_numero, visite_total, autres_series, heures_prevues, groupes, created_at, creneau_techniciens(technicien_id)")
+      .select("id, visite_numero, visite_total, autres_series, heures_prevues, groupes, created_at, date, creneau_techniciens(technicien_id)")
       .eq("site_id", siteId)
       .eq("visite_annee", annee)
       .eq("annule", false)
@@ -659,6 +662,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
         resume: [...parType.entries()].map(([libelle, nb]) => ({ libelle, nb })).sort((a, b) => b.nb - a.nb),
         heures: heuresGroupe,
         planifiees: {} as Record<string, number>,
+        creneaux: {} as Record<string, CreneauGroupeVisite[]>,
       };
     });
   const nbGroupes = (c: { groupes: unknown }) => ((c.groupes as string[] | null) ?? []).length;
@@ -681,6 +685,13 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
       );
       duCreneau.forEach((g, j) => {
         g.planifiees[cle] = (g.planifiees[cle] ?? 0) + partsGroupes[j];
+        (g.creneaux[cle] ??= []).push({
+          id: c.id,
+          date: c.date,
+          heures: Number(c.heures_prevues),
+          techniciens: ((c.creneau_techniciens as { technicien_id: string }[] | null) ?? []).map((t) => t.technicien_id),
+          part: partsGroupes[j],
+        });
       });
     });
   }

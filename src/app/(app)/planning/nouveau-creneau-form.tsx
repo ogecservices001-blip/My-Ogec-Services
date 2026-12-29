@@ -301,6 +301,7 @@ export function NouveauCreneauForm({
     const g = groupeInfo(nom);
     return seriesCreneau.reduce((t, s) => t + (g?.planifiees[cleSerie(s)] ?? 0), 0);
   };
+  const groupesCoches = [...new Set([...groupes, ...(onglet === "sous_contrat" && !modification ? lignesSupp.flatMap((l) => l.groupes) : [])])];
   const estTech = (id: string) => estTechnicien(techniciens.find((t) => t.id === id)?.qualite);
   const groupeReserve = (noms: string[]) =>
     noms.length ? noms.some((n) => (groupeInfo(n)?.reserves ?? 0) > 0) : Boolean(sites.find((s) => s.id === siteId)?.technicien_requis);
@@ -1093,6 +1094,48 @@ export function NouveauCreneauForm({
                 )}
                 {!modification && onglet !== "hors_client" && dateDebut && (
                   <p className="text-xs text-slate-400">Les week-ends et jours fériés sont retirés automatiquement.</p>
+                )}
+                {onglet === "sous_contrat" && info && groupesCoches.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Déjà programmé pour cette visite</p>
+                    {groupesCoches.map((nom) => {
+                      const g = groupeInfo(nom);
+                      const liste = seriesCreneau
+                        .flatMap((s) => g?.creneaux[cleSerie(s)] ?? [])
+                        .sort((a, b) => a.date.localeCompare(b.date));
+                      const prevues = heuresGroupes([nom]).total;
+                      const posees = planifieesGroupe(nom);
+                      const reste = Math.round((prevues - posees) * 100) / 100;
+                      return (
+                        <div key={nom} className="rounded-xl border border-slate-200 text-sm">
+                          <p className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800">{nom}</p>
+                          {liste.length === 0 ? (
+                            <p className="px-3 py-2 text-xs text-slate-500">Rien de programmé pour l&apos;instant.</p>
+                          ) : (
+                            <ul className="divide-y divide-slate-100">
+                              {liste.map((c) => {
+                                const noms = c.techniciens.map((id) => techniciens.find((t) => t.id === id)?.name ?? "?");
+                                const nb = Math.max(1, noms.length);
+                                return (
+                                  <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-1.5 text-xs">
+                                    <span className="font-semibold text-slate-700">{formaterJourLong(c.date)}</span>
+                                    <span className="min-w-0 flex-1 text-slate-600">{noms.join(", ")}</span>
+                                    <span className="font-semibold text-blue-700">
+                                      {nb} × {formaterHeures(c.heures)} = {formaterHeures(c.part)}
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                          <p className="border-t border-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800">
+                            Total : {formaterHeures(posees)} / {formaterHeures(prevues)}
+                            {reste > 0.01 ? <span className="text-red-600"> — reste {formaterHeures(reste)}</span> : <span className="text-green-700"> — complet</span>}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             </div>

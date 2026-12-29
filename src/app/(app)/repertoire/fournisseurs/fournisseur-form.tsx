@@ -107,7 +107,7 @@ export function FournisseurForm({ fournisseur }: { fournisseur?: Fournisseur }) 
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {champsFournisseur.map((champ) => (
+        {champsFournisseur.filter((champ) => champ.cle !== "cgv_recues").map((champ) => (
           <div key={champ.cle}>
             <label htmlFor={champ.cle} className={ETIQUETTE}>
               {champ.label}

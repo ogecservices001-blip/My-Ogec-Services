@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { fournisseurSchema, type FournisseurInput } from "@/lib/validation/fournisseur";
 import type { ActionResult } from "@/lib/action-result";
+import { signalerIncident } from "@/lib/incidents";
 import { extraireFournisseurDepuisDevis, type FournisseurExtraitResultat } from "@/lib/repertoire/fournisseur-ocr";
 import { telephoneContact, type ContactSite } from "@/lib/repertoire/emplacements-contact";
 import type { Interlocuteur } from "@/lib/validation/fournisseur";
@@ -30,7 +31,9 @@ export async function modifierFournisseur(id: string, input: FournisseurInput): 
   if (!parsed.success) return { ok: false, erreur: parsed.error.issues[0]?.message ?? "Formulaire invalide." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("fournisseurs").update(parsed.data).eq("id", id);
+  const { cgv_recues: _cgv, ...modifiables } = parsed.data;
+  void _cgv;
+  const { error } = await supabase.from("fournisseurs").update(modifiables).eq("id", id);
   if (error) return { ok: false, erreur: error.message };
 
   revalidatePath("/repertoire/fournisseurs");
@@ -158,4 +161,57 @@ export async function enregistrerContactFournisseur(
   revalidatePath(`/repertoire/fournisseurs/${fournisseurId}`);
   revalidatePath("/repertoire/fournisseurs");
   return { ok: true };
+}
+
+const TYPES_CGV: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export async function mettreAJourCgvFournisseur(id: string, formData: FormData): Promise<ActionResult & { majLe?: string }> {
+  await requireAdmin();
+  const fichier = formData.get("fichier");
+  if (!(fichier instanceof File) || fichier.size === 0) return { ok: false, erreur: "Choisis le fichier des CGV." };
+  const extension = TYPES_CGV[fichier.type];
+  if (!extension) return { ok: false, erreur: "Format non accepté : PDF, JPG, PNG ou WEBP." };
+  if (fichier.size > 15 * 1024 * 1024) return { ok: false, erreur: "Fichier trop lourd (15 Mo maximum)." };
+
+  const supabase = await createClient();
+  const { data: avant, error: errLecture } = await supabase.from("fournisseurs").select("cgv_path").eq("id", id).single();
+  if (errLecture || !avant) return { ok: false, erreur: "Fournisseur introuvable." };
+
+  const chemin = `${id}/cgv-${Date.now()}.${extension}`;
+  const { error: errEnvoi } = await supabase.storage
+    .from("fournisseurs-cgv")
+    .upload(chemin, Buffer.from(await fichier.arrayBuffer()), { contentType: fichier.type });
+  if (errEnvoi) return { ok: false, erreur: `Envoi du fichier impossible : ${errEnvoi.message}` };
+
+  const majLe = new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Reunion" }).format(new Date());
+  const { error: errMaj } = await supabase
+    .from("fournisseurs")
+    .update({ cgv_path: chemin, cgv_maj_le: majLe, cgv_recues: "Oui" })
+    .eq("id", id);
+  if (errMaj) {
+    await supabase.storage.from("fournisseurs-cgv").remove([chemin]);
+    return { ok: false, erreur: errMaj.message };
+  }
+  if (avant.cgv_path && avant.cgv_path !== chemin) {
+    const { error: errSuppr } = await supabase.storage.from("fournisseurs-cgv").remove([avant.cgv_path]);
+    if (errSuppr) {
+      await signalerIncident({
+        source: "repertoire",
+        titre: "Anciennes CGV fournisseur non supprimées",
+        detail: `${avant.cgv_path} : ${errSuppr.message}`,
+        objetType: "fournisseur",
+        objetId: id,
+        lien: `/repertoire/fournisseurs/${id}`,
+      });
+    }
+  }
+
+  revalidatePath("/repertoire/fournisseurs");
+  revalidatePath(`/repertoire/fournisseurs/${id}`);
+  return { ok: true, majLe };
 }

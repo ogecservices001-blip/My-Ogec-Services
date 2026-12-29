@@ -4,6 +4,7 @@ import { requireAdminOuAccueil } from "@/lib/auth";
 import { FilAjouter } from "@/components/fil-extra-context";
 import type { Fournisseur } from "@/lib/types";
 import { FournisseurForm } from "../../fournisseur-form";
+import { CgvFournisseur } from "./cgv-fournisseur";
 
 export default async function ModifierFournisseurPage({
   params,
@@ -30,6 +31,7 @@ export default async function ModifierFournisseurPage({
       <h1 className="mb-5 text-2xl font-bold tracking-tight text-slate-900">
         {fournisseur.nom}
       </h1>
+      <CgvFournisseur id={id} aUnFichier={Boolean(fournisseur.cgv_path)} majLe={fournisseur.cgv_maj_le} recues={fournisseur.cgv_recues} />
       <FournisseurForm fournisseur={fournisseur} />
     </div>
   );

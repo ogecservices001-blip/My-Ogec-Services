@@ -1698,6 +1698,8 @@ export type Database = {
         Row: {
           adresse: string
           bic: string
+          cgv_maj_le: string | null
+          cgv_path: string | null
           cgv_recues: string
           code_commande: string
           code_postal: string
@@ -1729,6 +1731,8 @@ export type Database = {
         Insert: {
           adresse?: string
           bic?: string
+          cgv_maj_le?: string | null
+          cgv_path?: string | null
           cgv_recues?: string
           code_commande?: string
           code_postal?: string
@@ -1759,6 +1763,8 @@ export type Database = {
         Update: {
           adresse?: string
           bic?: string
+          cgv_maj_le?: string | null
+          cgv_path?: string | null
           cgv_recues?: string
           code_commande?: string
           code_postal?: string

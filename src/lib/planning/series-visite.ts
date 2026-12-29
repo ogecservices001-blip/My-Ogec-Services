@@ -65,6 +65,26 @@ export function partagerHeures(posees: number, besoins: number[]): number[] {
   return besoins.map((b) => (total > 0 ? (posees * b) / total : posees / Math.max(1, besoins.length)));
 }
 
+function repartirDemiHeures(unites: number, poids: number[]): number[] {
+  const total = poids.reduce((t, b) => t + b, 0);
+  const brut = poids.map((b) => (total > 0 ? (unites * b) / total : unites / Math.max(1, poids.length)));
+  const parts = brut.map(Math.floor);
+  let reste = unites - parts.reduce((t, b) => t + b, 0);
+  const ordre = brut.map((b, i) => ({ i, r: b - Math.floor(b) })).sort((a, b) => b.r - a.r);
+  for (let k = 0; reste > 0 && ordre.length > 0; k++, reste--) parts[ordre[k % ordre.length].i]++;
+  return parts;
+}
+
+export function repartirSurGroupes(posees: number, besoinsRestants: number[], poids: number[]): number[] {
+  const unites = Math.round(posees * 2);
+  if (Math.abs(unites - posees * 2) > 0.001) return partagerHeures(posees, poids);
+  const besoins = besoinsRestants.map((b) => Math.max(0, Math.round(b * 2)));
+  const totalBesoins = besoins.reduce((t, b) => t + b, 0);
+  if (totalBesoins >= unites) return repartirDemiHeures(unites, besoins).map((u) => u / 2);
+  const surplus = repartirDemiHeures(unites - totalBesoins, poids);
+  return besoins.map((b, i) => (b + surplus[i]) / 2);
+}
+
 /// Fréquences présentes, avec le nombre d'équipements, la plus courante d'abord.
 export function compterFrequences(freqs: (number | string | null | undefined)[]): { freq: number; nb: number }[] {
   const comptes = new Map<number, number>();

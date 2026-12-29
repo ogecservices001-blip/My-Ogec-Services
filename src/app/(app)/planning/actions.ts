@@ -3,7 +3,7 @@
 import { frequenceFiche } from "@/lib/planning/visites-a-planifier";
 import { alignerSeries, harmoniserSeries } from "@/lib/planning/harmoniser-intervention";
 import { moisDeDate, periodeVisite } from "@/lib/planning/periodes-visites";
-import { cleSerie, colonnesSeries, compterFrequences, lireAutresSeries, partagerHeures, seriesDe, type Serie } from "@/lib/planning/series-visite";
+import { cleSerie, colonnesSeries, compterFrequences, lireAutresSeries, partagerHeures, repartirSurGroupes, seriesDe, type Serie } from "@/lib/planning/series-visite";
 import { calculerRepartitionVisite, majDatesInterventionSite, type RepartitionVisite } from "@/lib/planning/repartition";
 import { recupererToutesLesLignes } from "@/lib/supabase/pagination";
 import { revalidatePath } from "next/cache";
@@ -557,7 +557,7 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     supabase.from("equipements").select("id, groupe, type_equipement_id, champs_en_tete").eq("site_id", siteId).eq("hors_contrat", false),
     supabase
       .from("creneaux_planning")
-      .select("id, visite_numero, visite_total, autres_series, heures_prevues, groupes, creneau_techniciens(technicien_id)")
+      .select("id, visite_numero, visite_total, autres_series, heures_prevues, groupes, created_at, creneau_techniciens(technicien_id)")
       .eq("site_id", siteId)
       .eq("visite_annee", annee)
       .eq("annule", false)
@@ -661,7 +661,11 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
         planifiees: {} as Record<string, number>,
       };
     });
-  for (const c of creneaux ?? []) {
+  const nbGroupes = (c: { groupes: unknown }) => ((c.groupes as string[] | null) ?? []).length;
+  const creneauxParGroupes = [...(creneaux ?? [])].sort(
+    (a, b) => (nbGroupes(a) > 1 ? 1 : 0) - (nbGroupes(b) > 1 ? 1 : 0) || String(a.created_at).localeCompare(String(b.created_at)),
+  );
+  for (const c of creneauxParGroupes) {
     const noms = ((c.groupes as string[] | null) ?? []).filter((n) => groupes.some((g) => g.nom === n));
     if (!c.visite_numero || creneauxExclus.includes(c.id) || noms.length === 0) continue;
     const posees = Number(c.heures_prevues) * Math.max(1, (c.creneau_techniciens as unknown[] | null)?.length ?? 1);
@@ -670,7 +674,11 @@ export async function chargerInfoVisiteSite(siteId: string, annee: number, crene
     portees.forEach((p, i) => {
       const cle = cleSerie(p);
       const duCreneau = noms.map((n) => groupes.find((g) => g.nom === n)!);
-      const partsGroupes = partagerHeures(parts[i], duCreneau.map((g) => g.heures[cle]?.total ?? 0));
+      const partsGroupes = repartirSurGroupes(
+        parts[i],
+        duCreneau.map((g) => (g.heures[cle]?.total ?? 0) - (g.planifiees[cle] ?? 0)),
+        duCreneau.map((g) => g.heures[cle]?.total ?? 0),
+      );
       duCreneau.forEach((g, j) => {
         g.planifiees[cle] = (g.planifiees[cle] ?? 0) + partsGroupes[j];
       });

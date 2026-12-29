@@ -80,7 +80,15 @@ export function repartirSurGroupes(posees: number, besoinsRestants: number[], po
   if (Math.abs(unites - posees * 2) > 0.001) return partagerHeures(posees, poids);
   const besoins = besoinsRestants.map((b) => Math.max(0, Math.round(b * 2)));
   const totalBesoins = besoins.reduce((t, b) => t + b, 0);
-  if (totalBesoins >= unites) return repartirDemiHeures(unites, besoins).map((u) => u / 2);
+  if (totalBesoins >= unites) {
+    const parts = besoins.map(() => 0);
+    let reste = unites;
+    for (const i of besoins.map((_, i) => i).sort((x, y) => besoins[x] - besoins[y])) {
+      parts[i] = Math.min(besoins[i], reste);
+      reste -= parts[i];
+    }
+    return parts.map((u) => u / 2);
+  }
   const surplus = repartirDemiHeures(unites - totalBesoins, poids);
   return besoins.map((b, i) => (b + surplus[i]) / 2);
 }

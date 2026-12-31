@@ -13,7 +13,7 @@ export type CreneauIntervention = {
   date: string;
 };
 
-export type BiIntervention = { id: string; numero: string; statut: string };
+export type BiIntervention = { id: string; numero: string; statut: string; par: string };
 
 export function cleIntervention(c: Omit<CreneauIntervention, "date">): string {
   if (c.devis_id) return `d|${c.devis_id}`;
@@ -60,15 +60,15 @@ export async function biDesInterventions(supabase: SupabaseClient<any>, creneaux
   if (creneaux.length === 0) return resultat;
   const { data } = await supabase
     .from("bons_intervention")
-    .select("id, numero, statut, creneau_id")
+    .select("id, numero, statut, creneau_id, created_by")
     .in("creneau_id", creneaux.map((c) => c.id));
   const creneauParId = new Map(creneaux.map((c) => [c.id, c]));
-  for (const b of (data ?? []) as (BiIntervention & { creneau_id: string })[]) {
+  for (const b of (data ?? []) as (Omit<BiIntervention, "par"> & { creneau_id: string; created_by: string | null })[]) {
     const c = creneauParId.get(b.creneau_id);
     if (!c) continue;
     const cle = cleBi(c);
     const deja = resultat.get(cle);
-    if (!deja || (deja.statut === "brouillon" && b.statut !== "brouillon")) resultat.set(cle, { id: b.id, numero: b.numero, statut: b.statut });
+    if (!deja || (deja.statut === "brouillon" && b.statut !== "brouillon")) resultat.set(cle, { id: b.id, numero: b.numero, statut: b.statut, par: b.created_by ?? "" });
   }
   return resultat;
 }

@@ -16,7 +16,7 @@ const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 export type EtatIntervention = {
   dernierJour: boolean;
   fin: string;
-  bi: { id: string; numero: string; statut: string } | null;
+  bi: { id: string; numero: string; statut: string; par?: string } | null;
 };
 
 /// Semaine du technicien connecté, du lundi au vendredi, en lecture seule :
@@ -141,11 +141,14 @@ export function BoutonBi({ creneau, etat }: { creneau: CreneauMonPlanning; etat?
       <p className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2.5 text-sm font-semibold text-slate-600">
         <ClipboardCheck className="h-4 w-4" strokeWidth={2.25} />
         BI fait{bi.numero ? ` — ${bi.numero}` : ""}
+        {bi.par ? ` par ${bi.par}` : ""}
       </p>
     );
   }
   if (bi) {
     return (
+      <div className="space-y-1">
+      {bi.par && <p className="text-center text-xs font-semibold text-amber-700">Le BI de la visite est commencé par {bi.par}</p>}
       <Link
         href={`/bi/nouveau?brouillonId=${bi.id}`}
         className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-600"
@@ -153,6 +156,7 @@ export function BoutonBi({ creneau, etat }: { creneau: CreneauMonPlanning; etat?
         <ClipboardCheck className="h-4 w-4" strokeWidth={2.25} />
         Reprendre le BI
       </Link>
+      </div>
     );
   }
   if (etat && !etat.dernierJour) {

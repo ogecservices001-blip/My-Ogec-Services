@@ -474,7 +474,9 @@ export async function enregistrerBI(
       if (existant) {
         return {
           ok: false,
-          erreur: `Un BI existe déjà pour cette intervention (${existant.numero || "brouillon en cours"}) : une intervention = un seul BI. Reprends-le depuis ton planning.`,
+          erreur: existant.statut === "brouillon"
+            ? `Le BI de la visite est commencé par ${existant.par || "un collègue"} : reprends-le depuis ton planning.`
+            : `Le BI de la visite est déjà fait (${existant.numero}${existant.par ? ` par ${existant.par}` : ""}).`,
         };
       }
     }

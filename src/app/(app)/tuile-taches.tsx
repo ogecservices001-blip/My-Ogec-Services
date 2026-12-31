@@ -128,9 +128,9 @@ export function BoutonReporter({ tache, jour }: { tache: TacheAccueil; jour: str
 }
 
 export function TuileTaches({ taches: brutes, jour }: { taches: TacheAccueil[]; jour: string }) {
-  const taches = trierTaches(brutes, jour);
-  const enRetard = taches.filter((t) => etatTache(t, jour) === "retard").length;
-  const enCours = taches.filter((t) => etatTache(t, jour) === "a_faire").length;
+  const taches = trierTaches(brutes, jour).filter((t) => !t.faiteLe);
+  const enRetard = taches.filter((t) => t.date < jour).length;
+  const enCours = taches.length - enRetard;
   const lien = "/planning/taches";
   return (
     <section className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${taches.length ? "border-slate-200/80" : "border-slate-100 opacity-75"}`}>
@@ -155,23 +155,19 @@ export function TuileTaches({ taches: brutes, jour }: { taches: TacheAccueil[]; 
         </div>
       </div>
       {taches.length === 0 ? (
-        <p className="py-2 text-sm text-slate-400">Aucune tâche planifiée.</p>
+        <p className="py-2 text-sm text-slate-400">Aucune tâche à faire.</p>
       ) : (
         <div className="divide-y divide-slate-100">
           {taches.slice(0, MAX_TACHES).map((t) => {
-            const retard = etatTache(t, jour) === "retard";
+            const retard = t.date < jour;
             return (
-              <div key={t.id} className="flex items-start gap-2 py-2">
-                <Link href={t.lien} className="min-w-0 flex-1 hover:bg-slate-50">
-                  <p className="truncate text-sm font-semibold text-slate-800">{t.titre}</p>
-                  <p className={`truncate text-xs ${retard ? "font-semibold text-red-600" : "text-slate-500"}`}>
-                    Prévu le {dateFr(t.date)}
-                    {t.techniciens.length > 0 ? ` · ${t.techniciens.map((x) => x.name).join(", ")}` : ""}
-                  </p>
-                  {t.faiteLe && t.commentaire && <p className="truncate text-xs italic text-slate-500">« {t.commentaire} »</p>}
-                </Link>
-                <BadgeEtat tache={t} jour={jour} />
-              </div>
+              <Link key={t.id} href={t.lien} className="block py-2 hover:bg-slate-50">
+                <p className="truncate text-sm font-semibold text-slate-800">{t.titre}</p>
+                <p className={`truncate text-xs ${retard ? "text-red-600" : "text-slate-500"}`}>
+                  {retard ? "En retard · " : ""}Prévu le {dateFr(t.date)}
+                  {t.techniciens.length > 0 ? ` · ${t.techniciens.map((x) => x.name).join(", ")}` : ""}
+                </p>
+              </Link>
             );
           })}
         </div>

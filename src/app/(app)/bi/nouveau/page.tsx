@@ -95,8 +95,14 @@ export default async function NouveauBiPage({
     }
   }
 
+  const { data: groupesCreneaux } = creneauxVisite.length
+    ? await supabase.from("creneaux_planning").select("groupes").in("id", creneauxVisite)
+    : { data: [] as { groupes: string[] }[] };
+  const groupesExplicites = [...new Set((groupesCreneaux ?? []).flatMap((c) => (c.groupes as string[] | null) ?? []))];
   const groupesPassage = creneauxVisite.length
-    ? [...new Set((await Promise.all(creneauxVisite.map((id) => groupesPrevusDuPassage(supabase, id)))).flat())].sort((a, b) => a.localeCompare(b, "fr"))
+    ? groupesExplicites.length
+      ? groupesExplicites.sort((a, b) => a.localeCompare(b, "fr"))
+      : [...new Set((await Promise.all(creneauxVisite.map((id) => groupesPrevusDuPassage(supabase, id)))).flat())].sort((a, b) => a.localeCompare(b, "fr"))
     : creneauId
       ? await groupesPrevusDuPassage(supabase, creneauId)
       : [];

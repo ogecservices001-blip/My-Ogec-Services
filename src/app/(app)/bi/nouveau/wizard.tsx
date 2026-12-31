@@ -487,6 +487,8 @@ export function BiWizard({
   );
   const groupesDuPassage = new Set(groupesPassage);
   const [nonDesservisIds, setNonDesservisIds] = useState<Set<string>>(new Set(local?.nonDesservisIds ?? []));
+  const [blocNonEntretenusOuvert, setBlocNonEntretenusOuvert] = useState(false);
+  const [groupesNonEntretenusOuverts, setGroupesNonEntretenusOuverts] = useState<Set<string>>(new Set());
   const [motifsNonDesservi, setMotifsNonDesservi] = useState<Record<string, string>>(local?.motifs ?? {});
 
   // "Dépannage — Clients sous/hors contrat" (sidebar) : pré-filtre la
@@ -1832,14 +1834,45 @@ export function BiWizard({
               )}
               {groupesSelectionnes.size > 0 && equipementsGroupesSelectionnes.length > 0 && (
                 <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                  <p className="text-base font-bold text-red-600">Équipements non entretenus (optionnel)</p>
-                  {[...new Set(equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq)).map((eq) => groupeEntretien(eq.groupe)))]
+                  <button
+                    type="button"
+                    onClick={() => setBlocNonEntretenusOuvert((v) => !v)}
+                    className="flex w-full items-center justify-between gap-2 text-left text-base font-bold text-red-600"
+                  >
+                    <span>
+                      Équipements non entretenus (optionnel)
+                      {nonDesservisIds.size > 0 && <span className="ml-1 text-sm">— {nonDesservisIds.size} coché{nonDesservisIds.size > 1 ? "s" : ""}</span>}
+                    </span>
+                    <span className="text-sm">{blocNonEntretenusOuvert || nonDesservisIds.size > 0 ? "▾ replier" : "▸ afficher"}</span>
+                  </button>
+                  {(blocNonEntretenusOuvert || nonDesservisIds.size > 0) &&
+                  [...new Set(equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq)).map((eq) => groupeEntretien(eq.groupe)))]
                     .sort((a, b) => a.localeCompare(b, "fr"))
-                    .map((nomGroupe) => (
+                    .map((nomGroupe) => {
+                    const duGroupe = equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq) && groupeEntretien(eq.groupe) === nomGroupe);
+                    const cochesGroupe = duGroupe.filter((eq) => nonDesservisIds.has(eq.id)).length;
+                    const ouvert = groupesNonEntretenusOuverts.has(nomGroupe) || cochesGroupe > 0;
+                    return (
                     <div key={nomGroupe} className="space-y-1.5">
-                      <p className="pt-1 text-sm font-bold text-blue-700">{nomGroupe}</p>
-                  {equipementsGroupesSelectionnes
-                    .filter((eq) => !horsSerie(eq) && groupeEntretien(eq.groupe) === nomGroupe)
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGroupesNonEntretenusOuverts((s) => {
+                            const n = new Set(s);
+                            if (n.has(nomGroupe)) n.delete(nomGroupe);
+                            else n.add(nomGroupe);
+                            return n;
+                          })
+                        }
+                        className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-left text-sm font-bold text-blue-700"
+                      >
+                        <span>
+                          {nomGroupe} <span className="font-normal text-slate-500">({duGroupe.length})</span>
+                          {cochesGroupe > 0 && <span className="ml-1 text-red-600">— {cochesGroupe} non entretenu{cochesGroupe > 1 ? "s" : ""}</span>}
+                        </span>
+                        <span>{ouvert ? "▾" : "▸"}</span>
+                      </button>
+                  {ouvert && duGroupe
                     .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }))
                     .map((eq) => (
                     <div key={eq.id} className="pl-2">
@@ -1864,7 +1897,8 @@ export function BiWizard({
                     </div>
                   ))}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { nombreHeures } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { ReserveTechnicien } from "@/components/gmao/reserve-technicien";
 import { peutIntervenir } from "@/lib/gmao/realisation";
@@ -221,7 +222,7 @@ export default async function VisualiserEquipementPage({
               <div className="flex items-baseline gap-2 border-t border-slate-50 px-4 py-2.5">
                 <dt className="w-60 shrink-0 text-[13px] text-slate-500">Cumul annuel</dt>
                 <dd className="text-sm font-semibold text-slate-900">
-                  {cumul.heuresTech}h Tech / {cumul.heuresAssistant}h Assistant
+                  {nombreHeures(cumul.heuresTech)}h Tech / {nombreHeures(cumul.heuresAssistant)}h Assistant
                 </dd>
               </div>
             )}
@@ -229,7 +230,7 @@ export default async function VisualiserEquipementPage({
               <div className="flex items-baseline gap-2 border-t border-slate-50 px-4 py-2.5">
                 <dt className="w-60 shrink-0 text-[13px] text-slate-500">Dont prochaine visite</dt>
                 <dd className="text-sm font-semibold text-slate-900">
-                  {heuresProchaineVisite.heuresTech}h Tech / {heuresProchaineVisite.heuresAssistant}h Assistant
+                  {nombreHeures(heuresProchaineVisite.heuresTech)}h Tech / {nombreHeures(heuresProchaineVisite.heuresAssistant)}h Assistant
                 </dd>
               </div>
             )}

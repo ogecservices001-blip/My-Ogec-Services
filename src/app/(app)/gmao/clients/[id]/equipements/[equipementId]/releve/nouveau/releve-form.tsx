@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreHeures } from "@/lib/format";
 import { CHAMPS_BLOQUES_TECHNICIEN } from "@/lib/gmao/champs-bloques";
 import { useChampManquant, useSignalerRefusServeur } from "@/components/champ-manquant";
 import { SaisieRetrouvee } from "@/components/hors-ligne/saisie-retrouvee";
@@ -372,8 +373,8 @@ export function ReleveForm({
                 )}
                 {heuresVisite && (
                   <p className="text-xs font-semibold text-teal-700">
-                    Heures prévues pour cette visite : {heuresVisite.heuresTech}h Tech /{" "}
-                    {heuresVisite.heuresAssistant}h Assistant
+                    Heures prévues pour cette visite : {nombreHeures(heuresVisite.heuresTech)}h Tech /{" "}
+                    {nombreHeures(heuresVisite.heuresAssistant)}h Assistant
                   </p>
                 )}
                 {afficherHeures && resultatReference.horsCatalogue && (

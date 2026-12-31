@@ -3,6 +3,11 @@
 /// libre (voire une erreur de saisie historique) — si la valeur ne
 /// ressemble pas à une date ISO, on la laisse telle quelle plutôt que
 /// de risquer un affichage cassé.
+export function nombreHeures(valeur: number | string | null | undefined): string {
+  const n = Number(valeur);
+  return Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace(".", ",") : "0";
+}
+
 export function formaterDate(valeur: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(valeur);
   if (!match) return valeur;

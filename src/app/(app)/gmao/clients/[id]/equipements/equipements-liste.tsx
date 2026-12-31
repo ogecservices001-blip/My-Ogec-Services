@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreHeures } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RepereCerfa } from "@/components/cerfa/repere-cerfa";
@@ -26,7 +27,7 @@ const COULEURS = [
 ];
 
 function fmt(h: { heuresTech: number; heuresAssistant: number }): string {
-  return `${h.heuresTech}h Tech / ${h.heuresAssistant}h Assistant`;
+  return `${nombreHeures(h.heuresTech)}h Tech / ${nombreHeures(h.heuresAssistant)}h Assistant`;
 }
 
 export function EquipementsListe({

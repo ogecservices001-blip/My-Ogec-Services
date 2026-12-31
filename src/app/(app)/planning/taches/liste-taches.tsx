@@ -10,8 +10,9 @@ const COLONNES = [
   { titre: "Type", largeur: "13%" },
   { titre: "Client / fournisseur", largeur: "18%", retourLigne: true },
   { titre: "Description", largeur: "20%", retourLigne: true },
-  { titre: "Collaborateurs", largeur: "13%", retourLigne: true },
-  { titre: "État", largeur: "14%" },
+  { titre: "Collaborateurs", largeur: "12%", retourLigne: true },
+  { titre: "État", largeur: "12%" },
+  { titre: "Reporter", largeur: "8%", centre: true },
   { titre: "Commentaire", largeur: "13%", retourLigne: true },
 ];
 
@@ -34,18 +35,21 @@ export function ListeTaches({ taches: brutes, jour }: { taches: TacheAccueil[]; 
         t.techniciens.map((x) => x.name).join(", "),
         <div key="etat" className="flex flex-wrap items-center gap-1.5">
           <BadgeEtat tache={t} jour={jour} />
-          {t.faiteLe ? (
+          {t.faiteLe && (
             <span className="text-xs text-slate-500">
               {formaterDateHeure(t.faiteLe)}
               {t.faitePar ? ` par ${t.faitePar}` : ""}
             </span>
-          ) : (
-            <BoutonReporter tache={t} jour={jour} />
           )}
         </div>,
+        t.faiteLe ? "" : (
+          <div key="reporter" className="flex justify-center">
+            <BoutonReporter tache={t} jour={jour} />
+          </div>
+        ),
         t.commentaire,
       ])}
-      valeurs={taches.map((t) => [dateFr(t.date), t.type, undefined, undefined, undefined, LIBELLE_ETAT[etatTache(t, jour)]])}
+      valeurs={taches.map((t) => [dateFr(t.date), t.type, undefined, undefined, undefined, LIBELLE_ETAT[etatTache(t, jour)], null])}
       vide="Aucune tâche dans le planning."
     />
   );

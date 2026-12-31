@@ -170,10 +170,7 @@ export function TuileTaches({ taches: brutes, jour }: { taches: TacheAccueil[]; 
                   </p>
                   {t.faiteLe && t.commentaire && <p className="truncate text-xs italic text-slate-500">« {t.commentaire} »</p>}
                 </Link>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <BadgeEtat tache={t} jour={jour} />
-                  {!t.faiteLe && <BoutonReporter tache={t} jour={jour} />}
-                </div>
+                <BadgeEtat tache={t} jour={jour} />
               </div>
             );
           })}

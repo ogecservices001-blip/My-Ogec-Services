@@ -6,14 +6,14 @@ import { BadgeEtat, BoutonReporter, dateFr, etatTache, trierTaches, type TacheAc
 import { formaterDateHeure } from "@/lib/format";
 
 const COLONNES = [
-  { titre: "Date", largeur: "9%" },
-  { titre: "Type", largeur: "13%" },
-  { titre: "Client / fournisseur", largeur: "18%", retourLigne: true },
-  { titre: "Description", largeur: "20%", retourLigne: true },
+  { titre: "Date", largeur: "8%" },
+  { titre: "Type", largeur: "12%" },
+  { titre: "Client / fournisseur", largeur: "17%", retourLigne: true },
+  { titre: "Description", largeur: "25%", retourLigne: true },
   { titre: "Collaborateurs", largeur: "12%", retourLigne: true },
-  { titre: "État", largeur: "12%" },
-  { titre: "Reporter", largeur: "8%", centre: true },
-  { titre: "Commentaire", largeur: "13%", retourLigne: true },
+  { titre: "État", largeur: "8%" },
+  { titre: "Reporter", largeur: "6%", centre: true },
+  { titre: "Commentaire", largeur: "12%", retourLigne: true },
 ];
 
 const LIBELLE_ETAT = { fait: "Fait", retard: "En retard", a_faire: "À faire" };

@@ -1154,9 +1154,12 @@ export function NouveauCreneauForm({
                       options={devisARealiser.map((d) => ({
                         valeur: d.id,
                         label: `${d.numero || "(sans référence)"} — ${d.client_nom} — ${d.client_site}`,
-                        detail: d.libelle ? d.libelle.slice(0, 50) : undefined,
+                        detail: d.libelle || undefined,
                       }))}
                     />
+                    {devisId && devisARealiser.find((d) => d.id === devisId)?.libelle && (
+                      <p className="mt-1.5 text-xs text-slate-600">{devisARealiser.find((d) => d.id === devisId)?.libelle}</p>
+                    )}
                   </div>
                 )}
 

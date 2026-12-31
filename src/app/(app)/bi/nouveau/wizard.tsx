@@ -1770,7 +1770,7 @@ export function BiWizard({
                 vide="Aucune affaire trouvée"
                 options={devisDuSite.map((d) => ({
                   valeur: d.id,
-                  label: `${d.numero || "(sans référence)"} — ${d.libelle.slice(0, 40)}`,
+                  label: `${d.numero || "(sans référence)"} — ${d.libelle}`,
                 }))}
                 onChange={(id) => {
                   setDevisId(id);
@@ -1786,6 +1786,9 @@ export function BiWizard({
                   }
                 }}
               />
+              {devisId && devisDuSite.find((d) => d.id === devisId)?.libelle && (
+                <p className="mt-1.5 text-xs text-slate-600">{devisDuSite.find((d) => d.id === devisId)?.libelle}</p>
+              )}
               {!chargementSite && devisDuSite.length === 0 && siteId && (
                 <p className="mt-1.5 text-xs text-amber-700">
                   Aucune affaire de cette nature pour ce site — importer un devis depuis le module Devis.

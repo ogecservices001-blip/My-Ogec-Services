@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import type { ActionResult } from "@/lib/action-result";
 import { libelleSeries, seriesDe } from "@/lib/planning/series-visite";
 import { cleIntervention, creneauxDesInterventions, type CreneauIntervention } from "@/lib/planning/intervention";
-import { joursOuvresAPartirDe, lienValidation } from "@/lib/planning/validation";
+import { chargerEtatsValidation, joursOuvresAPartirDe, lienValidation, type StatutValidation } from "@/lib/planning/validation";
 import { ajouterHistorique } from "@/lib/planning/validation-historique";
 import { messageDemandeClient, objetDemandeCourt } from "@/lib/planning/demande-client-email";
 import { demandeClientDesCreneaux } from "@/lib/planning/intervenants-demande";
@@ -24,8 +24,11 @@ import {
 
 export type ContactClient = { role: string; nom: string; email: string };
 
+export type GroupeDemande = { nom: string; ids: string[]; jours: JourDemande[] };
+
 export type PreparationDemande = {
   creneauIds: string[];
+  groupes: (GroupeDemande & { etat: StatutValidation | null })[];
   infos: InfosDemande;
   contacts: ContactClient[];
   destinataire: ContactClient | null;
@@ -47,7 +50,7 @@ async function groupeDuCreneau(creneauId: string) {
   const groupe = (await creneauxDesInterventions(supabase, [creneau])).filter((c) => cleIntervention(c) === cle);
   const { data: details } = await supabase
     .from("creneaux_planning")
-    .select("id, date, heure_debut")
+    .select("id, date, heure_debut, groupes")
     .in("id", groupe.map((c) => c.id))
     .order("date");
   let objet = "Intervention";
@@ -65,7 +68,21 @@ async function groupeDuCreneau(creneauId: string) {
   }
   const jours: JourDemande[] = [];
   for (const d of details ?? []) if (!jours.some((j) => j.date === d.date)) jours.push({ date: d.date, heure: d.heure_debut });
-  return { supabase, creneau: creneau as CreneauComplet, cle, ids, infos: { client_nom: creneau.client_nom, site: creneau.site, objet, jours, demandeClient } };
+  const parGroupe: GroupeDemande[] = [];
+  if (!creneau.devis_id && !creneau.demande_nature && creneau.visite_numero && (details ?? []).some((d) => ((d.groupes as string[] | null) ?? []).length > 0)) {
+    for (const d of details ?? []) {
+      const nom = [...((d.groupes as string[] | null) ?? [])].sort((a, b) => a.localeCompare(b, "fr")).join(", ") || "Sans groupe";
+      let gr = parGroupe.find((x) => x.nom === nom);
+      if (!gr) {
+        gr = { nom, ids: [], jours: [] };
+        parGroupe.push(gr);
+      }
+      gr.ids.push(d.id);
+      if (!gr.jours.some((j) => j.date === d.date)) gr.jours.push({ date: d.date, heure: d.heure_debut });
+    }
+    parGroupe.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }
+  return { supabase, creneau: creneau as CreneauComplet, cle, ids, parGroupe, infos: { client_nom: creneau.client_nom, site: creneau.site, objet, jours, demandeClient } };
 }
 
 export async function preparerDemandeValidation(creneauId: string): Promise<PreparationDemande | null> {
@@ -108,8 +125,10 @@ export async function preparerDemandeValidation(creneauId: string): Promise<Prep
     .select("id", { count: "exact", head: true })
     .eq("cle_intervention", g.cle)
     .in("statut", ["valide", "remplacee"]);
+  const etats = g.parGroupe.length ? await chargerEtatsValidation(g.supabase, g.ids) : new Map();
   return {
     creneauIds: g.ids,
+    groupes: g.parGroupe.map((x) => ({ ...x, etat: (etats.get(x.ids[0])?.statut as StatutValidation | undefined) ?? null })),
     infos: g.infos,
     contacts,
     destinataire,
@@ -134,6 +153,7 @@ export async function envoyerDemandeValidation(p: {
   destinataireNom: string;
   copies: string[];
   message: string;
+  groupes?: string[];
 }): Promise<ActionResult> {
   const profile = await requireAdmin();
   const email = p.destinataireEmail.trim();
@@ -146,6 +166,63 @@ export async function envoyerDemandeValidation(p: {
 
   const g = await groupeDuCreneau(p.creneauId);
   if (!g) return { ok: false, erreur: "Créneau introuvable ou sans site." };
+
+  if (g.parGroupe.length > 0) {
+    const choisis = g.parGroupe.filter((x) => (p.groupes ?? []).includes(x.nom));
+    if (choisis.length === 0) return { ok: false, erreur: "Coche au moins un groupe à proposer au client." };
+    const idsChoisis = choisis.flatMap((x) => x.ids);
+    const { data: remplaceesGroupe } = await g.supabase
+      .from("demandes_validation_client")
+      .update({ statut: "remplacee", motif_remplacement: "nouvelle_demande", traite_le: new Date().toISOString() })
+      .overlaps("creneau_ids", idsChoisis)
+      .neq("statut", "remplacee")
+      .select("id");
+    for (const r of remplaceesGroupe ?? []) await ajouterHistorique(g.supabase, r.id, { evenement: "remplacee", par: profile.name });
+    await g.supabase
+      .from("demandes_validation_client")
+      .update({ motif_remplacement: "nouvelle_demande" })
+      .overlaps("creneau_ids", idsChoisis)
+      .in("motif_remplacement", ["modification", "replanification"]);
+    const envoiId = crypto.randomUUID();
+    const maintenant = new Date().toISOString();
+    const { data: crees, error: errGroupes } = await g.supabase
+      .from("demandes_validation_client")
+      .insert(
+        choisis.map((x) => ({
+          cle_intervention: g.cle,
+          envoi_id: envoiId,
+          groupe: x.nom,
+          site_id: g.creneau.site_id,
+          creneau_ids: x.ids,
+          client_nom: g.infos.client_nom,
+          site: g.infos.site,
+          objet: g.infos.objet,
+          jours: x.jours,
+          destinataire_email: email,
+          destinataire_nom: p.destinataireNom.trim(),
+          copies,
+          message: p.message.trim(),
+          created_by: profile.id,
+          historique: [
+            { le: maintenant, evenement: "envoi", par: profile.name, detail: email },
+            ...(copies.length ? [{ le: maintenant, evenement: "copie", par: profile.name, detail: copies.join(", ") }] : []),
+          ],
+        })),
+      )
+      .select("id, token");
+    if (errGroupes || !crees?.length) return { ok: false, erreur: errGroupes?.message ?? "Impossible d'enregistrer la demande." };
+    const joursEnvoi = [...new Map(choisis.flatMap((x) => x.jours).map((j) => [j.date, j])).values()].sort((a, b) => a.date.localeCompare(b.date));
+    const infosEnvoi: InfosDemande = { ...g.infos, jours: joursEnvoi, groupes: choisis.map((x) => ({ nom: x.nom, jours: x.jours })) };
+    try {
+      await envoyerDemande({ destinataire: email, message: p.message.trim(), lien: lienValidation(crees[0].token, await urlBase()), infos: infosEnvoi });
+      await envoyerCopieInformation({ copies, destinataireNom: p.destinataireNom.trim(), infos: infosEnvoi });
+    } catch (e) {
+      await g.supabase.from("demandes_validation_client").delete().in("id", crees.map((c) => c.id));
+      return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi du mail." };
+    }
+    revalidatePath("/planning");
+    return { ok: true };
+  }
 
   const { data: remplacees } = await g.supabase
     .from("demandes_validation_client")
@@ -278,7 +355,14 @@ export async function accepterDateClient(demandeId: string, heures: string[] = [
     await envoyerConfirmationNouvelleDate({
       destinataire: d.destinataire_email,
       nom: d.destinataire_nom,
-      infos: { client_nom: d.client_nom, site: d.site, objet: d.objet, jours, demandeClient: await demandeClientDesCreneaux(supabase, (d.creneau_ids as string[]) ?? []) },
+      infos: {
+        client_nom: d.client_nom,
+        site: d.site,
+        objet: d.objet,
+        jours,
+        demandeClient: await demandeClientDesCreneaux(supabase, (d.creneau_ids as string[]) ?? []),
+        ...(d.groupe ? { groupes: [{ nom: d.groupe, jours }] } : {}),
+      },
     });
   } catch (e) {
     // Les créneaux sont déplacés ; seul le mail de confirmation a échoué.
@@ -418,20 +502,33 @@ export async function relancerMaintenant(demandeId: string): Promise<ActionResul
   const { data: d } = await supabase.from("demandes_validation_client").select("*").eq("id", demandeId).single();
   if (!d || d.statut !== "attente") return { ok: false, erreur: "Cette demande n'attend plus de réponse du client." };
   const maintenant = new Date().toISOString();
+  const { data: memeEnvoi } = d.envoi_id
+    ? await supabase.from("demandes_validation_client").select("*").eq("envoi_id", d.envoi_id).eq("statut", "attente").order("groupe")
+    : { data: [d] };
+  const lot = memeEnvoi?.length ? memeEnvoi : [d];
+  const joursLot = [...new Map(lot.flatMap((x) => (x.jours as JourDemande[]) ?? []).map((j) => [j.date, j])).values()].sort((a, b) => a.date.localeCompare(b.date));
   try {
     await envoyerRelance({
       destinataire: d.destinataire_email,
       nom: d.destinataire_nom,
       lien: lienValidation(d.token, await urlBase()),
-      infos: { client_nom: d.client_nom, site: d.site, objet: d.objet, jours: (d.jours as JourDemande[]) ?? [] },
+      infos: {
+        client_nom: d.client_nom,
+        site: d.site,
+        objet: d.objet,
+        jours: joursLot,
+        ...(d.envoi_id ? { groupes: lot.map((x) => ({ nom: x.groupe, jours: (x.jours as JourDemande[]) ?? [] })) } : {}),
+      },
       numero: d.relance1_le ? 2 : 1,
     });
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Échec de l'envoi." };
   }
   const maj = !d.relance1_le ? { relance1_le: maintenant } : !d.relance2_le ? { relance2_le: maintenant } : {};
-  if (Object.keys(maj).length) await supabase.from("demandes_validation_client").update(maj).eq("id", demandeId);
-  await ajouterHistorique(supabase, demandeId, { evenement: "relance_manuelle", par: profile.name, le: maintenant, detail: d.destinataire_email });
+  for (const x of lot) {
+    if (Object.keys(maj).length) await supabase.from("demandes_validation_client").update(maj).eq("id", x.id);
+    await ajouterHistorique(supabase, x.id, { evenement: "relance_manuelle", par: profile.name, le: maintenant, detail: d.destinataire_email });
+  }
   revalidatePath("/planning/point-rdv-client");
   return { ok: true };
 }

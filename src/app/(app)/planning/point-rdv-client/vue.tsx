@@ -12,7 +12,7 @@ import { lundiDeLaSemaine } from "@/lib/planning/dates";
 import { LIBELLE_EVENEMENT, MAILS_CLIENT, type EntreeHistorique } from "@/lib/planning/validation-historique";
 import type { InterventionSansDemande } from "@/lib/planning/sans-demande";
 
-export type EtatRdv = "a_traiter" | "a_reproposer" | "attente" | "valide" | "remplacee";
+export type EtatRdv = "a_traiter" | "a_reproposer" | "attente" | "valide" | "remplacee" | "refuse";
 type Onglet = EtatRdv | "a_demander" | "toutes" | "archives";
 
 export type DemandeRdv = {
@@ -25,6 +25,7 @@ export type DemandeRdv = {
   client_nom: string;
   site: string;
   objet: string;
+  groupe: string;
   jours: JourDemande[];
   proposees: DateProposee[];
   commentaire: string;
@@ -53,6 +54,7 @@ const STYLE_ETAT: Record<EtatRdv, string> = {
   attente: "bg-orange-100 text-orange-700",
   valide: "bg-green-100 text-green-700",
   remplacee: "bg-slate-100 text-slate-500",
+  refuse: "bg-red-600 text-white",
 };
 const LIBELLE_ETAT: Record<EtatRdv, string> = {
   a_traiter: "Autre date proposée",
@@ -60,6 +62,7 @@ const LIBELLE_ETAT: Record<EtatRdv, string> = {
   attente: "Attente validation client",
   valide: "Validé client",
   remplacee: "Remplacée par une demande plus récente",
+  refuse: "Refusé par le client",
 };
 
 const quand = (iso: string) =>
@@ -68,7 +71,7 @@ const jourFr = (d: string) => libelleJours([{ date: d, heure: null }])[0];
 
 export function PointRdvVue({ demandes, sansDemande }: { demandes: DemandeRdv[]; sansDemande: InterventionSansDemande[] }) {
   const [onglet, setOnglet] = useState<Onglet>(() =>
-    demandes.some((d) => d.etat === "a_traiter")
+    demandes.some((d) => d.etat === "a_traiter" || d.etat === "refuse")
       ? "a_traiter"
       : demandes.some((d) => d.etat === "a_reproposer")
         ? "a_reproposer"
@@ -87,7 +90,8 @@ export function PointRdvVue({ demandes, sansDemande }: { demandes: DemandeRdv[];
     () => demandes.filter((d) => (siteId ? d.siteId === siteId : client ? d.client_nom === client : true)),
     [demandes, client, siteId],
   );
-  const dansOnglet = (d: DemandeRdv, o: Onglet) => (o === "archives" ? d.archivee : !d.archivee && (o === "toutes" || d.etat === o));
+  const dansOnglet = (d: DemandeRdv, o: Onglet) =>
+    o === "archives" ? d.archivee : !d.archivee && (o === "toutes" || d.etat === o || (o === "a_traiter" && d.etat === "refuse"));
   const sansDemandeVisibles = sansDemande.filter((d) => (siteId ? d.siteId === siteId : client ? d.client_nom === client : true));
   const compte = (o: Onglet) => (o === "a_demander" ? sansDemandeVisibles.length : duPerimetre.filter((d) => dansOnglet(d, o)).length);
   const visibles = duPerimetre.filter((d) => dansOnglet(d, onglet));
@@ -285,10 +289,12 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
           {d.client_nom} — {d.site}
         </span>
         <span className="text-slate-500">{d.objet.replace(/ de votre contrat de maintenance$/, "")}</span>
+        {d.groupe && <span className="font-bold text-blue-700">{d.groupe}</span>}
         <span className="text-slate-700">
           <span className="text-slate-400">Proposé : </span>
           {libelleJours(d.jours).join(", ")}
         </span>
+        {d.etat === "refuse" && d.commentaire && <span className="font-semibold text-red-700">« {d.commentaire} »</span>}
         {d.etat === "a_traiter" && (
           <span className="font-semibold text-purple-800">
             → le client demande : {libelleDatesProposees(d.proposees).join(", ")}
@@ -348,6 +354,15 @@ function CarteDemande({ d }: { d: DemandeRdv }) {
                 Replanifier moi-même
               </button>
             </>
+          )}
+          {d.etat === "refuse" && !d.archivee && (
+            <button
+              onClick={() => agir(() => replanifierDemande(d.id), () => router.push(lienPlanning))}
+              disabled={pending}
+              className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+            >
+              Replanifier
+            </button>
           )}
           {d.etat === "a_reproposer" && !d.archivee && !envoiOuvert && (
             <button onClick={() => setEnvoiOuvert(true)} className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700">

@@ -48,6 +48,7 @@ export default async function PointRdvClientPage() {
     else if (d.statut === "remplacee") etat = remplaceeParNouvelle ? "remplacee" : "a_reproposer";
     else if (d.statut === "attente") etat = "attente";
     else if (d.statut === "valide") etat = "valide";
+    else if (d.statut === "refuse") etat = "refuse";
     if (!etat) continue;
 
     const archivee = remplaceeParNouvelle || (Boolean(dateBi) && ajouterJours(dateBi, JOURS_AVANT_ARCHIVE) <= aujourdhui);
@@ -62,6 +63,7 @@ export default async function PointRdvClientPage() {
       client_nom: d.client_nom,
       site: d.site,
       objet: d.objet,
+      groupe: d.groupe ?? "",
       jours,
       proposees: proposees.length ? proposees : d.date_proposee ? [{ date: d.date_proposee, moment: d.moment }] : [],
       commentaire: d.commentaire,

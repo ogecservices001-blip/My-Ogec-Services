@@ -1249,7 +1249,9 @@ export type Database = {
           dates_proposees: NonNullable<Json>
           destinataire_email: string
           destinataire_nom: string
+          groupe: string
           envoye_le: string
+          envoi_id: string | null
           historique: NonNullable<Json>
           id: string
           jours: NonNullable<Json>
@@ -1279,7 +1281,9 @@ export type Database = {
           dates_proposees?: NonNullable<Json>
           destinataire_email: string
           destinataire_nom?: string
+          groupe?: string
           envoye_le?: string
+          envoi_id?: string | null
           historique?: NonNullable<Json>
           id?: string
           jours?: NonNullable<Json>
@@ -1308,7 +1312,9 @@ export type Database = {
           dates_proposees?: NonNullable<Json>
           destinataire_email?: string
           destinataire_nom?: string
+          groupe?: string
           envoye_le?: string
+          envoi_id?: string | null
           historique?: NonNullable<Json>
           id?: string
           jours?: NonNullable<Json>

@@ -10,10 +10,15 @@ import { envoyerAccuseClient, envoyerAlerteBureau, type InfosDemande, type JourD
 /// Page publique de validation d'un créneau par le client : seul le jeton
 /// (aléatoire, impossible à deviner) donne accès à SA demande.
 
+export type StatutPublic = "attente" | "valide" | "autre_date" | "remplacee" | "refuse";
+
+export type BlocPublic = { id: string; groupe: string; jours: JourDemande[]; statut: StatutPublic; expiree: boolean };
+
 export type DemandePublique = {
   nom: string;
   infos: InfosDemande;
-  statut: "attente" | "valide" | "autre_date" | "remplacee";
+  statut: StatutPublic;
+  blocs: BlocPublic[];
   expiree: boolean;
   datePropose: string | null;
   joursFeries: string[];
@@ -30,20 +35,37 @@ async function charger(token: string) {
   return data ? { admin, d: data } : null;
 }
 
-function infosDe(d: { client_nom: string; site: string; objet: string; jours: unknown }): InfosDemande {
-  return { client_nom: d.client_nom, site: d.site, objet: d.objet, jours: (d.jours as JourDemande[]) ?? [] };
+function infosDe(d: { client_nom: string; site: string; objet: string; jours: unknown; groupe?: string; envoi_id?: string | null }): InfosDemande {
+  const jours = (d.jours as JourDemande[]) ?? [];
+  return { client_nom: d.client_nom, site: d.site, objet: d.objet, jours, ...(d.envoi_id && d.groupe ? { groupes: [{ nom: d.groupe, jours }] } : {}) };
 }
+
+const derniereDate = (jours: JourDemande[]) => [...jours].map((j) => j.date).sort().pop() ?? "";
 
 export async function chargerDemandePublique(token: string): Promise<DemandePublique | null> {
   const r = await charger(token);
   if (!r) return null;
-  const infos = infosDe(r.d);
-  const derniere = infos.jours[infos.jours.length - 1]?.date ?? "";
+  const { data: lot } = r.d.envoi_id
+    ? await r.admin.from("demandes_validation_client").select("*").eq("envoi_id", r.d.envoi_id).order("groupe")
+    : { data: [] };
+  const blocs: BlocPublic[] = (lot ?? []).map((x) => {
+    const jours = (x.jours as JourDemande[]) ?? [];
+    const fin = derniereDate(jours);
+    return { id: x.id, groupe: x.groupe, jours, statut: x.statut as StatutPublic, expiree: Boolean(fin) && fin < aujourdhui() };
+  });
+  const infos = blocs.length
+    ? {
+        ...infosDe({ ...r.d, envoi_id: null }),
+        jours: [...new Map(blocs.flatMap((b) => b.jours).map((j) => [j.date, j])).values()].sort((a, b) => a.date.localeCompare(b.date)),
+      }
+    : infosDe(r.d);
+  const derniere = derniereDate(infos.jours);
   const { data: feries } = await r.admin.from("jours_feries").select("date").gte("date", aujourdhui());
   return {
     nom: r.d.destinataire_nom,
     infos,
-    statut: r.d.statut as DemandePublique["statut"],
+    blocs,
+    statut: r.d.statut as StatutPublic,
     expiree: Boolean(derniere) && derniere < aujourdhui(),
     datePropose: r.d.date_proposee,
     joursFeries: (feries ?? []).map((f) => f.date),
@@ -53,15 +75,55 @@ export async function chargerDemandePublique(token: string): Promise<DemandePubl
 
 export async function repondreDemande(
   token: string,
-  reponse: { accepte: true } | { accepte: false; dates: DateProposee[]; commentaire: string },
+  reponse: { accepte: true } | { accepte: false; dates: DateProposee[]; commentaire: string } | { refuse: true; commentaire: string },
+  demandeId?: string,
 ): Promise<{ ok: true } | { ok: false; erreur: string }> {
   const r = await charger(token);
   if (!r) return { ok: false, erreur: "Lien introuvable." };
-  const { admin, d } = r;
+  const { admin } = r;
+  let d = r.d;
+  if (demandeId && demandeId !== d.id) {
+    if (!d.envoi_id) return { ok: false, erreur: "Lien introuvable." };
+    const { data: autre } = await admin.from("demandes_validation_client").select("*").eq("id", demandeId).eq("envoi_id", d.envoi_id).single();
+    if (!autre) return { ok: false, erreur: "Lien introuvable." };
+    d = autre;
+  }
   if (d.statut !== "attente") return { ok: false, erreur: "Cette proposition a déjà reçu une réponse." };
   const infos = infosDe(d);
-  const derniere = infos.jours[infos.jours.length - 1]?.date ?? "";
+  const derniere = derniereDate(infos.jours);
   if (derniere && derniere < aujourdhui()) return { ok: false, erreur: "Cette proposition a expiré." };
+
+  if ("refuse" in reponse) {
+    const { error } = await admin
+      .from("demandes_validation_client")
+      .update({ statut: "refuse", reponse_le: new Date().toISOString(), commentaire: reponse.commentaire.trim().slice(0, 1000) })
+      .eq("id", d.id)
+      .eq("statut", "attente");
+    if (error) return { ok: false, erreur: "Enregistrement impossible, réessayez plus tard." };
+    await ajouterHistorique(admin, d.id, {
+      evenement: "reponse_refus",
+      par: [d.destinataire_nom, "client"].filter(Boolean).join(", "),
+      detail: reponse.commentaire.trim() || undefined,
+    });
+    try {
+      await envoyerAccuseClient({ destinataire: d.destinataire_email, nom: d.destinataire_nom, infos, reponse: "refuse" });
+      await envoyerAlerteBureau({
+        infos,
+        evenement: "refuse",
+        destinataire: [d.destinataire_nom, d.destinataire_email].filter(Boolean).join(" — "),
+        commentaire: reponse.commentaire,
+      });
+    } catch (e) {
+      await signalerIncident({
+        source: "mail",
+        titre: `Refus du client sur un créneau : mail non envoyé — ${[d.client_nom, d.site].filter(Boolean).join(" — ")}`,
+        detail: `${d.destinataire_email}
+${messageErreur(e)}`,
+        lien: "/planning/point-rdv-client",
+      });
+    }
+    return { ok: true };
+  }
 
   if (reponse.accepte) {
     const { error } = await admin

@@ -12,6 +12,7 @@ export type EvenementDemande =
   | "sans_reponse"
   | "reponse_valide"
   | "reponse_autre_date"
+  | "reponse_refus"
   | "accepte_bureau"
   | "valide_hors_lien"
   | "replanifie"
@@ -28,6 +29,7 @@ export const LIBELLE_EVENEMENT: Record<EvenementDemande, string> = {
   sans_reponse: "Alerte « sans réponse » envoyée au bureau",
   reponse_valide: "Le client a confirmé les dates",
   reponse_autre_date: "Le client propose d'autres dates",
+  reponse_refus: "Le client refuse",
   accepte_bureau: "Dates du client acceptées par le bureau (confirmation envoyée)",
   valide_hors_lien: "Validation reçue hors lien (mail ou téléphone)",
   replanifie: "Le bureau replanifie lui-même",

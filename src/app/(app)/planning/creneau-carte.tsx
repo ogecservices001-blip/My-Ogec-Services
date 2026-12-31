@@ -33,6 +33,7 @@ const STYLE_VALIDATION: Record<string, string> = {
   valide: "bg-green-100 text-green-700",
   autre_date: "bg-purple-100 text-purple-700",
   a_reproposer: "bg-red-100 text-red-700",
+  refuse: "bg-red-600 text-white",
 };
 
 /// Carte compacte, purement informative — les actions (Modifier,

@@ -5,7 +5,7 @@ import { estJourOuvre } from "./periode";
 export const URL_APPLI = process.env.NEXT_PUBLIC_SITE_URL || "https://my-ogec-services-my-ogec-services.vercel.app";
 export const lienValidation = (token: string, base = URL_APPLI) => `${base.replace(/\/$/, "")}/v/${token}`;
 
-export type StatutValidation = "attente" | "valide" | "autre_date" | "a_reproposer";
+export type StatutValidation = "attente" | "valide" | "autre_date" | "a_reproposer" | "refuse";
 export type EtatValidation = { statut: StatutValidation; datePropose: string | null; moment: string };
 
 /// État de validation client de chaque créneau : la dernière demande encore
@@ -64,4 +64,5 @@ export const LIBELLE_VALIDATION: Record<StatutValidation, string> = {
   valide: "Validé client",
   autre_date: "Autre date proposée",
   a_reproposer: "Date modifiée — à re-proposer au client",
+  refuse: "Refusé par le client",
 };

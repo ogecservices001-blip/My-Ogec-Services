@@ -7,6 +7,9 @@ import { useChampManquant } from "@/components/champ-manquant";
 import { envoyerDemandeValidation, preparerDemandeValidation, type ContactClient, type PreparationDemande } from "./validation-actions";
 import { LIBELLE_VALIDATION, type StatutValidation } from "@/lib/planning/validation";
 import { formuleBonjour } from "@/lib/formule-politesse";
+import { libelleJours } from "@/lib/planning/periode";
+
+const BLOQUANTS: (StatutValidation | null)[] = ["attente", "valide", "autre_date"];
 
 const CHAMP =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -27,6 +30,7 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
   const [envoi, startEnvoi] = useTransition();
   const [envoye, setEnvoye] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [groupesChoisis, setGroupesChoisis] = useState<string[]>([]);
 
   useEffect(() => {
     let annule = false;
@@ -37,6 +41,7 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
         setEmail(p.destinataire?.email ?? "");
         setNom(p.destinataire?.nom ?? "");
         setMessage(p.message);
+        setGroupesChoisis(p.groupes.filter((x) => !BLOQUANTS.includes(x.etat)).map((x) => x.nom));
       }
     });
     return () => {
@@ -57,6 +62,7 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
     setErreur(null);
     if (!email.trim()) return signaler("Renseigne l'email de l'interlocuteur sur site", "validation-email");
     if (!message.trim()) return signaler("Le texte du mail est vide", "validation-message");
+    if (prep && prep.groupes.length > 0 && groupesChoisis.length === 0) return signaler("Coche au moins un groupe à proposer au client", "validation-groupes");
     startEnvoi(async () => {
       const res = await envoyerDemandeValidation({
         creneauId,
@@ -64,6 +70,7 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
         destinataireNom: nom,
         copies: [...copies, ...autreCopie.split(/[;,\s]+/)].filter(Boolean),
         message,
+        groupes: groupesChoisis,
       });
       if (!res.ok) return setErreur(res.erreur);
       setEnvoye(true);
@@ -86,7 +93,40 @@ export function DemandeValidation({ creneauId }: { creneauId: string }) {
   return (
     <div className="space-y-3">
       {fenetre}
-      {prep.demandeEnCours && (
+      {prep.groupes.length > 0 && (
+        <div id="validation-groupes" tabIndex={-1} className="outline-none">
+          <p className="mb-1 text-xs font-medium text-slate-600">Groupes à proposer au client (une réponse par groupe)</p>
+          <div className="space-y-1">
+            {prep.groupes.map((x) => {
+              const bloque = BLOQUANTS.includes(x.etat);
+              return (
+                <label
+                  key={x.nom}
+                  className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${bloque ? "border-slate-200 bg-slate-100 text-slate-400" : "border-slate-200 bg-white text-slate-700"}`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={bloque}
+                    checked={groupesChoisis.includes(x.nom)}
+                    onChange={() => setGroupesChoisis((gs) => (gs.includes(x.nom) ? gs.filter((n) => n !== x.nom) : [...gs, x.nom]))}
+                    className="mt-0.5 h-4 w-4 accent-brand-green"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold text-blue-700">{x.nom}</span>
+                    <span className="block text-xs">{libelleJours(x.jours).join(", ")}</span>
+                  </span>
+                  {x.etat && (
+                    <span className="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      {LIBELLE_VALIDATION[x.etat] ?? x.etat}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {prep.demandeEnCours && prep.groupes.length === 0 && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
           Déjà une demande : {LIBELLE_VALIDATION[prep.demandeEnCours.statut as StatutValidation] ?? prep.demandeEnCours.statut}, envoyée à{" "}
           {prep.demandeEnCours.destinataire} le {new Date(prep.demandeEnCours.envoyeLe).toLocaleDateString("fr-FR")}. Une nouvelle demande la remplace.

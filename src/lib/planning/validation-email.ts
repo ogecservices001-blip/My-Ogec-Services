@@ -17,6 +17,7 @@ export type InfosDemande = {
   objet: string;
   jours: JourDemande[];
   demandeClient?: DemandeClientMail | null;
+  groupes?: { nom: string; jours: JourDemande[] }[];
 };
 
 const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -30,7 +31,11 @@ function tableau(infos: InfosDemande): string {
   return `<table style="border-collapse:collapse;font-family:sans-serif;font-size:13px;margin:12px 0;">
     ${ligne("Client", echapper([infos.client_nom, infos.site].filter(Boolean).join(" — ")))}
     ${ligne("Objet", echapper(infos.objet))}
-    ${ligne(infos.jours.length > 1 ? "Dates proposées" : "Date proposée", libelleJours(infos.jours).map(echapper).join("<br>"))}
+    ${
+      infos.groupes?.length
+        ? infos.groupes.map((g) => ligne(echapper(g.nom || "Intervention"), libelleJours(g.jours).map(echapper).join("<br>"))).join("")
+        : ligne(infos.jours.length > 1 ? "Dates proposées" : "Date proposée", libelleJours(infos.jours).map(echapper).join("<br>"))
+    }
   </table>`;
 }
 
@@ -64,7 +69,7 @@ export function messageParDefaut(nom: string, infos: InfosDemande, changement = 
 }
 
 export async function envoyerDemande(p: { destinataire: string; message: string; lien: string; infos: InfosDemande }) {
-  const btn = bouton(p.lien, "Confirmer ou proposer une autre date");
+  const btn = bouton(p.lien, p.infos.groupes?.length ? "Répondre groupe par groupe" : "Confirmer ou proposer une autre date");
   let html = `${paragraphes(p.message)}${tableau(p.infos)}${btn}`;
   if (p.infos.demandeClient) {
     const i = p.message.search(/\n\s*\n\s*Cordialement/i);
@@ -94,7 +99,7 @@ export async function envoyerAccuseClient(p: {
   destinataire: string;
   nom: string;
   infos: InfosDemande;
-  reponse: "valide" | "autre_date";
+  reponse: "valide" | "autre_date" | "refuse";
   proposees?: DateProposee[];
 }) {
   const confirmationDemande = p.reponse === "valide" && p.infos.demandeClient;
@@ -102,17 +107,19 @@ export async function envoyerAccuseClient(p: {
     ? `<p>${echapper(phraseConfirmationDemande({ site: p.infos.site, jours: p.infos.jours, intervenants: p.infos.demandeClient?.intervenants ?? [], debut: "Nous avons bien reçu votre confirmation." }))}</p>`
     : p.reponse === "valide"
       ? "<p>Nous avons bien reçu votre confirmation. Notre passage est donc confirmé aux dates ci-dessous.</p>"
-      : `<p>Nous avons bien reçu votre demande de changement de date${p.proposees?.length ? ` : ${libelleDatesProposees(p.proposees).map(echapper).join(", ")}` : ""}. Nous revenons vers vous rapidement pour vous confirmer la nouvelle date.</p>`;
+      : p.reponse === "refuse"
+        ? "<p>Nous avons bien reçu votre refus pour l'intervention ci-dessous. Nous revenons vers vous rapidement.</p>"
+        : `<p>Nous avons bien reçu votre demande de changement de date${p.proposees?.length ? ` : ${libelleDatesProposees(p.proposees).map(echapper).join(", ")}` : ""}. Nous revenons vers vous rapidement pour vous confirmer la nouvelle date.</p>`;
   await envoyer(
     p.destinataire,
-    sujet(p.infos, p.reponse === "valide" ? "Passage confirmé" : "Demande de changement de date reçue"),
-    `<p>${echapper(formuleBonjour(p.nom))}</p>${corps}${p.reponse === "valide" && !confirmationDemande ? tableau(p.infos) : ""}<p>Cordialement,<br>OGEC Services</p>`,
+    sujet(p.infos, p.reponse === "valide" ? "Passage confirmé" : p.reponse === "refuse" ? "Refus bien reçu" : "Demande de changement de date reçue"),
+    `<p>${echapper(formuleBonjour(p.nom))}</p>${corps}${(p.reponse === "valide" && !confirmationDemande) || p.reponse === "refuse" ? tableau(p.infos) : ""}<p>Cordialement,<br>OGEC Services</p>`,
   );
 }
 
 export async function envoyerAlerteBureau(p: {
   infos: InfosDemande;
-  evenement: "valide" | "autre_date" | "sans_reponse";
+  evenement: "valide" | "autre_date" | "sans_reponse" | "refuse";
   destinataire: string;
   proposees?: DateProposee[];
   commentaire?: string;
@@ -122,11 +129,15 @@ export async function envoyerAlerteBureau(p: {
       ? "Créneau validé par le client"
       : p.evenement === "autre_date"
         ? "Le client propose une autre date"
-        : "Sans réponse du client après 2 relances";
+        : p.evenement === "refuse"
+          ? "Le client refuse l'intervention"
+          : "Sans réponse du client après 2 relances";
   const details =
     p.evenement === "autre_date"
       ? `<p><strong>${(p.proposees?.length ?? 0) > 1 ? "Dates proposées" : "Date proposée"} :</strong><br>${libelleDatesProposees(p.proposees ?? []).map(echapper).join("<br>")}</p>${p.commentaire ? `<p><strong>Commentaire :</strong> ${echapper(p.commentaire)}</p>` : ""}<p>À traiter dans Planning → Planification (« Réponses clients à traiter »).</p>`
-      : p.evenement === "sans_reponse"
+      : p.evenement === "refuse"
+        ? `<p>Refusé par ${echapper(p.destinataire)}.</p>${p.commentaire ? `<p><strong>Commentaire :</strong> ${echapper(p.commentaire)}</p>` : ""}<p>À traiter dans Planning → Point RDV Client.</p>`
+        : p.evenement === "sans_reponse"
         ? `<p>${echapper(p.destinataire)} n'a pas répondu malgré deux relances. L'intervention reste en attente de validation.</p>`
         : `<p>Confirmé par ${echapper(p.destinataire)}.</p>`;
   await envoyer(EMAIL_BUREAU, sujet(p.infos, titre), `<p><strong>${titre}</strong></p>${tableau(p.infos)}${details}`);

@@ -25,21 +25,39 @@ export async function GET(request: NextRequest) {
   const joursFeries = (feries ?? []).map((f) => f.date);
   const bilan = { relance1: 0, relance2: 0, sansReponse: 0, erreurs: 0 };
 
-  for (const d of demandes ?? []) {
-    const infos: InfosDemande = { client_nom: d.client_nom, site: d.site, objet: d.objet, jours: (d.jours as JourDemande[]) ?? [] };
+  const lots = new Map<string, NonNullable<typeof demandes>>();
+  for (const x of demandes ?? []) {
+    const cle = x.envoi_id ?? x.id;
+    lots.set(cle, [...(lots.get(cle) ?? []), x]);
+  }
+
+  for (const lot of lots.values()) {
+    const d = lot[0];
+    const joursLot = [...new Map(lot.flatMap((x) => (x.jours as JourDemande[]) ?? []).map((j) => [j.date, j])).values()].sort((a, b) => a.date.localeCompare(b.date));
+    const infos: InfosDemande = {
+      client_nom: d.client_nom,
+      site: d.site,
+      objet: d.objet,
+      jours: joursLot,
+      ...(d.envoi_id ? { groupes: [...lot].sort((a, b) => a.groupe.localeCompare(b.groupe, "fr")).map((x) => ({ nom: x.groupe, jours: (x.jours as JourDemande[]) ?? [] })) } : {}),
+    };
     const derniere = infos.jours[infos.jours.length - 1]?.date ?? "";
     if (derniere && derniere < aujourdhui) continue;
     const ecoules = (depuis: string) => joursOuvresEcoules(new Date(depuis), maintenant, joursFeries);
+    const marquer = async (maj: { relance1_le?: string; relance2_le?: string; sans_reponse_le?: string }, entree: Parameters<typeof ajouterHistorique>[2]) => {
+      for (const x of lot) {
+        await admin.from("demandes_validation_client").update(maj).eq("id", x.id);
+        await ajouterHistorique(admin, x.id, entree);
+      }
+    };
     try {
       if (!d.relance1_le && ecoules(d.envoye_le) >= DELAI_JOURS_OUVRES) {
         await envoyerRelance({ destinataire: d.destinataire_email, nom: d.destinataire_nom, lien: lienValidation(d.token), infos, numero: 1 });
-        await admin.from("demandes_validation_client").update({ relance1_le: maintenant.toISOString() }).eq("id", d.id);
-        await ajouterHistorique(admin, d.id, { evenement: "relance_auto", par: "Automatique", detail: `1re relance — ${d.destinataire_email}` });
+        await marquer({ relance1_le: maintenant.toISOString() }, { evenement: "relance_auto", par: "Automatique", detail: `1re relance — ${d.destinataire_email}` });
         bilan.relance1++;
       } else if (d.relance1_le && !d.relance2_le && ecoules(d.relance1_le) >= DELAI_JOURS_OUVRES) {
         await envoyerRelance({ destinataire: d.destinataire_email, nom: d.destinataire_nom, lien: lienValidation(d.token), infos, numero: 2 });
-        await admin.from("demandes_validation_client").update({ relance2_le: maintenant.toISOString() }).eq("id", d.id);
-        await ajouterHistorique(admin, d.id, { evenement: "relance_auto", par: "Automatique", detail: `2e relance — ${d.destinataire_email}` });
+        await marquer({ relance2_le: maintenant.toISOString() }, { evenement: "relance_auto", par: "Automatique", detail: `2e relance — ${d.destinataire_email}` });
         bilan.relance2++;
       } else if (d.relance2_le && !d.sans_reponse_le && ecoules(d.relance2_le) >= DELAI_JOURS_OUVRES) {
         await envoyerAlerteBureau({
@@ -47,8 +65,7 @@ export async function GET(request: NextRequest) {
           evenement: "sans_reponse",
           destinataire: [d.destinataire_nom, d.destinataire_email].filter(Boolean).join(" — "),
         });
-        await admin.from("demandes_validation_client").update({ sans_reponse_le: maintenant.toISOString() }).eq("id", d.id);
-        await ajouterHistorique(admin, d.id, { evenement: "sans_reponse", par: "Automatique" });
+        await marquer({ sans_reponse_le: maintenant.toISOString() }, { evenement: "sans_reponse", par: "Automatique" });
         bilan.sansReponse++;
       }
     } catch (e) {

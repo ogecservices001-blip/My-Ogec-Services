@@ -22,6 +22,7 @@ const LIBELLE_ACCORD: Record<string, string> = {
   autre_date: "Autre date proposée",
   a_traiter: "Autre date proposée",
   a_reproposer: "À reproposer",
+  refuse: "Refusé par le client",
 };
 
 const COULEUR_ACCORD: Record<string, string> = {
@@ -30,6 +31,7 @@ const COULEUR_ACCORD: Record<string, string> = {
   autre_date: "bg-blue-100 text-blue-700",
   a_traiter: "bg-blue-100 text-blue-700",
   a_reproposer: "bg-red-100 text-red-700",
+  refuse: "bg-red-600 text-white",
 };
 
 type Ligne = {

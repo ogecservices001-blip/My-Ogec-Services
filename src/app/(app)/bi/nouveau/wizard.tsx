@@ -794,7 +794,7 @@ export function BiWizard({
     avecNouvelEquipement(pole) ||
     equipementsDuDevis.length > 1 ||
     interventionsSupplementaires.length > 0;
-  const autreEquipementPossible = !modePages && (pole === Poles.depannage || avecNouvelEquipement(pole) || resteAFaire);
+  const autreEquipementPossible = !modePages && (pole === Poles.depannage || avecNouvelEquipement(pole) || resteAFaire || Boolean(devisCourant));
 
   function pageActuelle(): InterventionSupplementaireInput {
     const neuve = avecNouvelEquipement(pole);

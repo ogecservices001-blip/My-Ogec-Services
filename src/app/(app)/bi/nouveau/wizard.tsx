@@ -1833,8 +1833,16 @@ export function BiWizard({
               {groupesSelectionnes.size > 0 && equipementsGroupesSelectionnes.length > 0 && (
                 <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                   <p className="text-base font-bold text-red-600">Équipements non entretenus (optionnel)</p>
-                  {equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq)).map((eq) => (
-                    <div key={eq.id}>
+                  {[...new Set(equipementsGroupesSelectionnes.filter((eq) => !horsSerie(eq)).map((eq) => groupeEntretien(eq.groupe)))]
+                    .sort((a, b) => a.localeCompare(b, "fr"))
+                    .map((nomGroupe) => (
+                    <div key={nomGroupe} className="space-y-1.5">
+                      <p className="pt-1 text-sm font-bold text-blue-700">{nomGroupe}</p>
+                  {equipementsGroupesSelectionnes
+                    .filter((eq) => !horsSerie(eq) && groupeEntretien(eq.groupe) === nomGroupe)
+                    .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }))
+                    .map((eq) => (
+                    <div key={eq.id} className="pl-2">
                       <label className="flex items-center gap-2 text-sm">
                         <input
                           type="checkbox"
@@ -1853,6 +1861,8 @@ export function BiWizard({
                           className="mt-1 ml-6 w-[calc(100%-1.5rem)] rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-violet-600"
                         />
                       )}
+                    </div>
+                  ))}
                     </div>
                   ))}
                 </div>

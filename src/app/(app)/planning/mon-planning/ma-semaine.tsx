@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, FileText } from "lucide-react";
 import { CreneauCarte } from "../creneau-carte";
+import { BlocTache } from "../bloc-tache";
 import { DepannageCarte } from "../depannage-carte";
 import type { DepannagePlanning } from "@/lib/planning/depannages";
 import type { CreneauMonPlanning } from "../actions";
@@ -111,7 +112,8 @@ export function MaSemaine({
                 ) : (
                   duJour.map((c) => (
                     <div key={c.id} className="space-y-1.5">
-                      <CreneauCarte creneau={c} lien={lienCreneauTechnicien(c)} masquerHeures={!!c.devis_id} />
+                      <CreneauCarte creneau={c} lien={lienCreneauTechnicien(c)} masquerHeures={!!c.devis_id} sansDetailTache />
+                      {c.tache_type && <BlocTache creneau={c} />}
                       {c.site_id && <BoutonBi creneau={c} etat={etats[c.id]} />}
                       {c.devis_id && (
                         <Link

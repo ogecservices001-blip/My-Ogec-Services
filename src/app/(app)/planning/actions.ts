@@ -22,6 +22,9 @@ import { chargerDepannagesPlanning, heuresDepannageDuJour } from "@/lib/planning
 import { analyserReference } from "@/lib/gmao/suggestion-reference-horaire";
 import { EMPLACEMENTS_CONTACT, contactDeLEmplacement, libelleEmplacement, telephoneContact } from "@/lib/repertoire/emplacements-contact";
 import { calculerHeuresVisite } from "@/lib/gmao/calcul-heures-visite";
+import { type ColonnesTache, type InfosTache } from "@/lib/planning/tache";
+import { chargerInfosTaches } from "@/lib/planning/tache-infos";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { familleTechnicien } from "@/lib/gmao/realisation";
 import { SANS_GROUPE, groupeEntretien } from "@/lib/bi/constants";
 import type { ChampsEnTeteEquipement, ReferenceHoraire } from "@/lib/gmao/types";
@@ -53,7 +56,7 @@ export type CreneauAvecTechniciens = {
   demande_contact: string;
   groupes: string[];
   techniciens: { id: string; name: string }[];
-};
+} & ColonnesTache & { tache: InfosTache | null };
 
 /// Créneaux de la semaine, toutes familles confondues — vue bureau
 /// uniquement (un technicien a sa propre requête filtrée, voir la page
@@ -64,13 +67,14 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
   const { data } = await supabase
     .from("creneaux_planning")
     .select(
-      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, creneau_techniciens(technicien_id, profiles(id, name))",
+      "id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, tache_type, tache_description, tache_site_id, tache_equipement_id, tache_fournisseur_id, tache_commande_id, tache_faite_le, tache_faite_par, tache_commentaire, creneau_techniciens(technicien_id, profiles(id, name))",
     )
     .eq("annule", false)
     .gte("date", debutISO)
     .lte("date", finISO)
     .order("date");
 
+  const infosTaches = await chargerInfosTaches(data ?? []);
   return (data ?? []).map((c) => ({
     id: c.id,
     site_id: c.site_id,
@@ -90,6 +94,16 @@ export async function chargerCreneauxSemaine(debutISO: string, finISO: string): 
     demande_objet: c.demande_objet,
     demande_contact: c.demande_contact,
     groupes: c.groupes ?? [],
+    tache_type: c.tache_type,
+    tache_description: c.tache_description,
+    tache_site_id: c.tache_site_id,
+    tache_equipement_id: c.tache_equipement_id,
+    tache_fournisseur_id: c.tache_fournisseur_id,
+    tache_commande_id: c.tache_commande_id,
+    tache_faite_le: c.tache_faite_le,
+    tache_faite_par: c.tache_faite_par,
+    tache_commentaire: c.tache_commentaire,
+    tache: infosTaches.get(c.id) ?? null,
     techniciens: (c.creneau_techniciens ?? []).flatMap((ct) =>
       (Array.isArray(ct.profiles) ? ct.profiles : ct.profiles ? [ct.profiles] : []) as { id: string; name: string }[],
     ),
@@ -287,6 +301,12 @@ export async function creerCreneaux(
         demande_objet: v.demande_objet,
         demande_contact: v.demande_contact,
         groupes: v.groupes,
+        tache_type: v.tache_type,
+        tache_description: v.tache_description,
+        tache_site_id: v.tache_site_id,
+        tache_equipement_id: v.tache_equipement_id,
+        tache_fournisseur_id: v.tache_fournisseur_id,
+        tache_commande_id: v.tache_commande_id,
         created_by: profile.id,
       })
       .select("id")
@@ -347,6 +367,12 @@ export async function modifierCreneau(id: string, input: CreneauInput): Promise<
       demande_objet: v.demande_objet,
       demande_contact: v.demande_contact,
       groupes: v.groupes,
+      tache_type: v.tache_type,
+      tache_description: v.tache_description,
+      tache_site_id: v.tache_site_id,
+      tache_equipement_id: v.tache_equipement_id,
+      tache_fournisseur_id: v.tache_fournisseur_id,
+      tache_commande_id: v.tache_commande_id,
     })
     .eq("id", id);
   if (error) return { ok: false, erreur: error.message };
@@ -461,6 +487,13 @@ export async function deplacerCreneau(
     demande_nature: c.demande_nature,
     demande_objet: c.demande_objet,
     demande_contact: c.demande_contact,
+    groupes: c.groupes ?? [],
+    tache_type: c.tache_type,
+    tache_description: c.tache_description,
+    tache_site_id: c.tache_site_id,
+    tache_equipement_id: c.tache_equipement_id,
+    tache_fournisseur_id: c.tache_fournisseur_id,
+    tache_commande_id: c.tache_commande_id,
   });
   if (!res.ok) {
     return { ok: false, erreur: /f[ée]ri|week/i.test(res.erreur) ? "Impossible de placer une intervention client un week-end ou un jour férié." : res.erreur };
@@ -497,16 +530,17 @@ export async function chargerMesCreneaux(debutISO: string, finISO: string): Prom
   const { data } = await supabase
     .from("creneau_techniciens")
     .select(
-      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, annule)",
+      "creneaux_planning!inner(id, site_id, devis_id, poste_hors_client_id, client_nom, site, date, heure_debut, heures_prevues, observations, visite_numero, visite_total, visite_annee, autres_series, demande_nature, demande_objet, demande_contact, groupes, tache_type, tache_description, tache_site_id, tache_equipement_id, tache_fournisseur_id, tache_commande_id, tache_faite_le, tache_faite_par, tache_commentaire, annule)",
     )
     .eq("technicien_id", profile.id)
     .eq("creneaux_planning.annule", false)
     .gte("creneaux_planning.date", debutISO)
     .lte("creneaux_planning.date", finISO);
 
-  return (data ?? [])
-    .flatMap((l) => (Array.isArray(l.creneaux_planning) ? l.creneaux_planning : l.creneaux_planning ? [l.creneaux_planning] : []))
-    .map((c) => ({ ...c, heures_prevues: Number(c.heures_prevues), autres_series: lireAutresSeries(c.autres_series) }))
+  const liste = (data ?? []).flatMap((l) => (Array.isArray(l.creneaux_planning) ? l.creneaux_planning : l.creneaux_planning ? [l.creneaux_planning] : []));
+  const infosTaches = await chargerInfosTaches(liste);
+  return liste
+    .map((c) => ({ ...c, heures_prevues: Number(c.heures_prevues), autres_series: lireAutresSeries(c.autres_series), tache: infosTaches.get(c.id) ?? null }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -896,4 +930,51 @@ export async function chargerChargeCollaborateurs(
     }
   }
   return resultat;
+}
+
+export type OptionsTache = {
+  fournisseurs: { id: string; nom: string; commune: string }[];
+  commandes: { id: string; numero: string; fournisseur_id: string; date_commande: string }[];
+};
+
+export async function chargerOptionsTache(): Promise<OptionsTache> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const [{ data: fournisseurs }, { data: commandes }] = await Promise.all([
+    supabase.from("fournisseurs").select("id, nom, commune").order("nom"),
+    supabase.from("commandes_fournisseur").select("id, numero, fournisseur_id, date_commande").eq("brouillon", false).order("created_at", { ascending: false }).limit(500),
+  ]);
+  return { fournisseurs: fournisseurs ?? [], commandes: commandes ?? [] };
+}
+
+export async function chargerEquipementsTache(siteId: string): Promise<{ id: string; nom: string; groupe: string; localisation: string }[]> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data } = await supabase.from("equipements").select("id, nom, groupe, localisation").eq("site_id", siteId).order("groupe").order("nom");
+  return data ?? [];
+}
+
+export async function marquerTacheFaite(id: string, commentaire: string, annuler = false): Promise<ActionResult> {
+  const profile = await requireStaff();
+  const supabase = await createClient();
+  if (profile.role !== "admin") {
+    const { data: lien } = await supabase.from("creneau_techniciens").select("creneau_id").eq("creneau_id", id).eq("technicien_id", profile.id).maybeSingle();
+    if (!lien) return { ok: false, erreur: "Cette tâche ne t'est pas attribuée." };
+  }
+  const { data, error } = await createAdminClient()
+    .from("creneaux_planning")
+    .update(
+      annuler
+        ? { tache_faite_le: null, tache_faite_par: "", tache_commentaire: "" }
+        : { tache_faite_le: new Date().toISOString(), tache_faite_par: profile.name, tache_commentaire: commentaire.trim() },
+    )
+    .eq("id", id)
+    .neq("tache_type", "")
+    .select("id");
+  if (error) return { ok: false, erreur: error.message };
+  if (!data || data.length === 0) return { ok: false, erreur: "Tâche introuvable." };
+  revalidatePath("/planning");
+  revalidatePath("/planning/mon-planning");
+  revalidatePath("/");
+  return { ok: true };
 }

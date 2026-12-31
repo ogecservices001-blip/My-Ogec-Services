@@ -10,7 +10,10 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, Mail, Plus, X } from "lucide-react";
 import {
   chargerChargeCollaborateurs,
+  chargerEquipementsTache,
   chargerInfoVisiteSite,
+  chargerOptionsTache,
+  type OptionsTache,
   type ChargeJourCollaborateur,
   chargerInterlocuteursSite,
   type InterlocuteurSite,
@@ -32,11 +35,12 @@ import { DemandeValidation } from "./demande-validation";
 import { formaterJourLong } from "@/lib/planning/dates";
 import { estTechnicien } from "@/lib/gmao/realisation";
 import { NATURES_DEMANDE } from "@/lib/planning/demande-client";
+import { TYPES_TACHE } from "@/lib/planning/tache";
 import { formaterHeures, joursDeLaPeriode, journeeType, proposerVisiteSuivante } from "@/lib/planning/periode";
 
 type SiteOption = { id: string; nom: string; site: string; hors_contrat: boolean; technicien_requis?: boolean };
 type TechnicienOption = { id: string; name: string; qualite?: string | null };
-type Onglet = "sous_contrat" | "prestation" | "hors_client" | "demande";
+type Onglet = "sous_contrat" | "prestation" | "hors_client" | "demande" | "tache";
 type Visite = { numero: number; total: number; annee: number };
 type LigneGroupe = { cle: number; groupes: string[]; technicienIds: string[] };
 
@@ -48,6 +52,10 @@ export type CreneauAModifier = CreneauAffiche & {
   visite_annee?: number | null;
   autres_series?: Serie[];
   groupes?: string[];
+  tache_site_id?: string | null;
+  tache_equipement_id?: string | null;
+  tache_fournisseur_id?: string | null;
+  tache_commande_id?: string | null;
 };
 
 const CHAMP =
@@ -96,7 +104,9 @@ export function NouveauCreneauForm({
   const modification = Boolean(creneauAModifier);
 
   const [onglet, setOnglet] = useState<Onglet>(
-    creneauAModifier?.poste_hors_client_id
+    creneauAModifier?.tache_type
+      ? "tache"
+      : creneauAModifier?.poste_hors_client_id
       ? "hors_client"
       : creneauAModifier?.demande_nature
         ? "demande"
@@ -105,12 +115,19 @@ export function NouveauCreneauForm({
           : "sous_contrat",
   );
   const [demandeNature, setDemandeNature] = useState(creneauAModifier?.demande_nature ?? "");
+  const [tacheType, setTacheType] = useState(creneauAModifier?.tache_type ?? "");
+  const [tacheDescription, setTacheDescription] = useState(creneauAModifier?.tache_description ?? "");
+  const [tacheEquipementId, setTacheEquipementId] = useState(creneauAModifier?.tache_equipement_id ?? "");
+  const [tacheFournisseurId, setTacheFournisseurId] = useState(creneauAModifier?.tache_fournisseur_id ?? "");
+  const [tacheCommandeId, setTacheCommandeId] = useState(creneauAModifier?.tache_commande_id ?? "");
+  const [optionsTache, setOptionsTache] = useState<OptionsTache | null>(null);
+  const [equipementsTache, setEquipementsTache] = useState<{ siteId: string; liste: { id: string; nom: string; groupe: string; localisation: string }[] } | null>(null);
   const [demandeObjet, setDemandeObjet] = useState(creneauAModifier?.demande_objet ?? "");
   const [demandeContact, setDemandeContact] = useState(creneauAModifier?.demande_contact ?? "");
   const [interlocuteurs, setInterlocuteurs] = useState<{ siteId: string; liste: InterlocuteurSite[] } | null>(null);
   const siteVisiteInitiale = visiteInitiale ? sites.find((s) => s.id === visiteInitiale.siteId) : undefined;
   const [clientNom, setClientNom] = useState(creneauAModifier?.client_nom ?? devisInitial?.client_nom ?? siteVisiteInitiale?.nom ?? "");
-  const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? devisInitial?.site_id ?? siteVisiteInitiale?.id ?? "");
+  const [siteId, setSiteId] = useState(creneauAModifier?.site_id ?? creneauAModifier?.tache_site_id ?? devisInitial?.site_id ?? siteVisiteInitiale?.id ?? "");
   const [devisId, setDevisId] = useState(creneauAModifier?.devis_id ?? devisInitial?.id ?? "");
   const [posteId, setPosteId] = useState(creneauAModifier?.poste_hors_client_id ?? "");
   const [technicienIds, setTechnicienIds] = useState<string[]>(
@@ -240,6 +257,31 @@ export function NouveauCreneauForm({
     };
   }, [cleInfo, siteId, anneeVisite, creneauAModifier]);
 
+  const avecOptionsTache = onglet === "tache";
+  useEffect(() => {
+    if (!avecOptionsTache || optionsTache) return;
+    let annule = false;
+    chargerOptionsTache().then((o) => {
+      if (!annule) setOptionsTache(o);
+    });
+    return () => {
+      annule = true;
+    };
+  }, [avecOptionsTache, optionsTache]);
+  const siteTache = onglet === "tache" ? siteId : "";
+  useEffect(() => {
+    if (!siteTache) return;
+    let annule = false;
+    chargerEquipementsTache(siteTache).then((liste) => {
+      if (!annule) setEquipementsTache({ siteId: siteTache, liste });
+    });
+    return () => {
+      annule = true;
+    };
+  }, [siteTache]);
+  const equipementsDuSite = equipementsTache && equipementsTache.siteId === siteTache ? equipementsTache.liste : [];
+  const commandesTache = (optionsTache?.commandes ?? []).filter((c) => !tacheFournisseurId || c.fournisseur_id === tacheFournisseurId);
+
   const siteDemande = onglet === "demande" ? siteId : "";
   useEffect(() => {
     if (!siteDemande) return;
@@ -326,6 +368,11 @@ export function NouveauCreneauForm({
     setDemandeNature("");
     setDemandeObjet("");
     setDemandeContact("");
+    setTacheType("");
+    setTacheDescription("");
+    setTacheEquipementId("");
+    setTacheFournisseurId("");
+    setTacheCommandeId("");
     setVisite(null);
     setAutresChoisies(null);
     setConflits(null);
@@ -342,13 +389,21 @@ export function NouveauCreneauForm({
   function construireBase() {
     const series = onglet === "sous_contrat" && visite ? trierSeries([{ numero: visite.numero, total: visite.total }, ...autres]) : [];
     const site = sites.find((s) => s.id === siteId);
-    const intervention = onglet !== "hors_client";
+    const tache = onglet === "tache";
+    const intervention = onglet !== "hors_client" && !tache;
+    const fournisseur = tache && tacheFournisseurId ? optionsTache?.fournisseurs.find((f) => f.id === tacheFournisseurId) : undefined;
     return {
       site_id: intervention ? siteId || null : null,
       devis_id: onglet === "prestation" ? devisId || null : null,
       poste_hors_client_id: onglet === "hors_client" ? posteId || null : null,
-      client_nom: intervention ? clientNom : (poste?.client ?? ""),
-      site: intervention ? (site?.site ?? "") : (poste?.site ?? ""),
+      client_nom: tache ? (site ? clientNom : (fournisseur?.nom ?? "")) : intervention ? clientNom : (poste?.client ?? ""),
+      site: tache ? (site ? site.site : (fournisseur?.commune ?? "")) : intervention ? (site?.site ?? "") : (poste?.site ?? ""),
+      tache_type: tache ? tacheType : "",
+      tache_description: tache ? tacheDescription.trim() : "",
+      tache_site_id: tache ? siteId || null : null,
+      tache_equipement_id: tache && siteId ? tacheEquipementId || null : null,
+      tache_fournisseur_id: tache ? tacheFournisseurId || null : null,
+      tache_commande_id: tache ? tacheCommandeId || null : null,
       heure_debut: heureDebut ? heureDebut.slice(0, 5) : null,
       observations,
       technicien_ids: technicienIds,
@@ -385,6 +440,8 @@ export function NouveauCreneauForm({
     if (onglet === "sous_contrat" && !clientNom) return signaler("Choisis le client", "planning-client");
     if (onglet === "sous_contrat" && !siteId) return signaler("Choisis le site", "planning-site");
     if (onglet === "hors_client" && !posteId) return signaler("Choisis le poste hors client", "planning-poste");
+    if (onglet === "tache" && !tacheType) return signaler("Choisis le type de tâche", "planning-tache-type");
+    if (onglet === "tache" && !tacheDescription.trim()) return signaler("Écris la description de la tâche", "planning-tache-description");
     if (onglet === "demande" && !clientNom) return signaler("Choisis le client", "planning-demande-client");
     if (onglet === "demande" && !siteId) return signaler("Choisis le site", "planning-demande-site");
     if (onglet === "demande" && !demandeNature) return signaler("Choisis la nature de la demande", "planning-demande-nature");
@@ -473,7 +530,7 @@ export function NouveauCreneauForm({
     }
     router.refresh();
     if (onglet === "prestation") onEnregistre?.();
-    if (onglet === "hors_client") return onFerme();
+    if (onglet === "hors_client" || onglet === "tache") return onFerme();
     setEnregistre({ ids, jours, visite: onglet === "sous_contrat" ? visite : null, autres: onglet === "sous_contrat" ? autres : [] });
   }
 
@@ -589,13 +646,14 @@ export function NouveauCreneauForm({
             <AlerteImpayes siteId={siteId} className="mb-3" />
             {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 
-            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 sm:grid-cols-5">
               {(
                 [
                   { v: "sous_contrat", l: "Sous contrat" },
                   { v: "prestation", l: "Prestation sur commande" },
                   { v: "hors_client", l: "Poste hors client" },
                   { v: "demande", l: "Demande client" },
+                  { v: "tache", l: "Tâche" },
                 ] as { v: Onglet; l: string }[]
               ).map((o) => (
                 <button
@@ -608,6 +666,8 @@ export function NouveauCreneauForm({
                         ? "bg-amber-500 text-white shadow-sm"
                         : o.v === "demande"
                           ? "bg-violet-600 text-white shadow-sm"
+                          : o.v === "tache"
+                          ? "bg-cyan-600 text-white shadow-sm"
                           : "bg-brand-green text-white shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
@@ -897,6 +957,148 @@ export function NouveauCreneauForm({
                         placeholder="Ex : Eric NEANT — 0262 24 42 04"
                         className={CHAMP}
                       />
+                    </div>
+                  </>
+                )}
+
+                {onglet === "tache" && (
+                  <>
+                    <div>
+                      <label className={ETIQUETTE}>Type de tâche</label>
+                      <select id="planning-tache-type" value={tacheType} onChange={(e) => setTacheType(e.target.value)} className={CHAMP}>
+                        <option value="">— choisir —</option>
+                        {TYPES_TACHE.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={ETIQUETTE}>Description</label>
+                      <textarea
+                        id="planning-tache-description"
+                        value={tacheDescription}
+                        onChange={(e) => setTacheDescription(e.target.value)}
+                        rows={2}
+                        placeholder="Ex : récupérer le compresseur commandé chez Clim Distribution"
+                        className={CHAMP}
+                      />
+                    </div>
+                    <div className="rounded-xl border border-cyan-200 bg-cyan-50/40 p-3">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-cyan-800">Client / site (facultatif)</p>
+                      <ChoixClientSite
+                        sites={sites}
+                        clientNom={clientNom}
+                        siteId={siteId}
+                        obligatoire={false}
+                        idClient="planning-tache-client"
+                        idSite="planning-tache-site"
+                        onChange={(choix) => {
+                          setClientNom(choix.clientNom);
+                          setSiteId(choix.siteId);
+                          setTacheEquipementId("");
+                        }}
+                      />
+                      {siteId && (
+                        <div className="mt-2">
+                          <label className={ETIQUETTE}>Équipement (facultatif)</label>
+                          <div className="flex gap-2">
+                            <div className="min-w-0 flex-1">
+                              <ListeRecherche
+                                id="planning-tache-equipement"
+                                valeur={tacheEquipementId}
+                                onChange={setTacheEquipementId}
+                                placeholder="Tape un nom, un groupe, une localisation"
+                                vide="Aucun équipement sur ce site"
+                                options={equipementsDuSite.map((e) => ({
+                                  valeur: e.id,
+                                  label: e.nom || "(sans nom)",
+                                  detail: [e.groupe, e.localisation].filter(Boolean).join(" — ") || undefined,
+                                }))}
+                              />
+                            </div>
+                            {tacheEquipementId && (
+                              <button type="button" onClick={() => setTacheEquipementId("")} className="rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600">
+                                Retirer
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {(siteId || clientNom) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setClientNom("");
+                            setSiteId("");
+                            setTacheEquipementId("");
+                          }}
+                          className="mt-2 rounded-lg bg-slate-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600"
+                        >
+                          Retirer le client
+                        </button>
+                      )}
+                    </div>
+                    <div className="rounded-xl border border-cyan-200 bg-cyan-50/40 p-3">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-cyan-800">Fournisseur (facultatif)</p>
+                      <div className="flex gap-2">
+                        <div className="min-w-0 flex-1">
+                          <ListeRecherche
+                            id="planning-tache-fournisseur"
+                            valeur={tacheFournisseurId}
+                            onChange={(id) => {
+                              setTacheFournisseurId(id);
+                              if (tacheCommandeId && optionsTache?.commandes.find((c) => c.id === tacheCommandeId)?.fournisseur_id !== id) setTacheCommandeId("");
+                            }}
+                            placeholder={optionsTache ? "Tape pour chercher le fournisseur" : "Chargement…"}
+                            vide="Aucun fournisseur trouvé"
+                            options={(optionsTache?.fournisseurs ?? []).map((f) => ({ valeur: f.id, label: f.nom, detail: f.commune || undefined }))}
+                          />
+                        </div>
+                        {tacheFournisseurId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTacheFournisseurId("");
+                              setTacheCommandeId("");
+                            }}
+                            className="rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600"
+                          >
+                            Retirer
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-2">
+                        <label className={ETIQUETTE}>N° de commande (facultatif)</label>
+                        <div className="flex gap-2">
+                          <div className="min-w-0 flex-1">
+                            <ListeRecherche
+                              id="planning-tache-commande"
+                              valeur={tacheCommandeId}
+                              onChange={(id) => {
+                                setTacheCommandeId(id);
+                                const c = optionsTache?.commandes.find((x) => x.id === id);
+                                if (c) setTacheFournisseurId(c.fournisseur_id);
+                              }}
+                              placeholder="Tape un n° de commande"
+                              vide="Aucune commande"
+                              options={commandesTache.map((c) => ({
+                                valeur: c.id,
+                                label: c.numero || "(sans numéro)",
+                                detail: [optionsTache?.fournisseurs.find((f) => f.id === c.fournisseur_id)?.nom, c.date_commande ? dateFr(c.date_commande.slice(0, 10)) : ""]
+                                  .filter(Boolean)
+                                  .join(" — ") || undefined,
+                              }))}
+                            />
+                          </div>
+                          {tacheCommandeId && (
+                            <button type="button" onClick={() => setTacheCommandeId("")} className="rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600">
+                              Retirer
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </>
                 )}

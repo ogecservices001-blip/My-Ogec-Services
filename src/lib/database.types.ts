@@ -1008,6 +1008,15 @@ export type Database = {
           poste_hors_client_id: string | null
           site: string
           site_id: string | null
+          tache_commande_id: string | null
+          tache_commentaire: string
+          tache_description: string
+          tache_equipement_id: string | null
+          tache_faite_le: string | null
+          tache_faite_par: string
+          tache_fournisseur_id: string | null
+          tache_site_id: string | null
+          tache_type: string
           updated_at: string
           visite_annee: number | null
           visite_numero: number | null
@@ -1033,6 +1042,15 @@ export type Database = {
           poste_hors_client_id?: string | null
           site?: string
           site_id?: string | null
+          tache_commande_id?: string | null
+          tache_commentaire?: string
+          tache_description?: string
+          tache_equipement_id?: string | null
+          tache_faite_le?: string | null
+          tache_faite_par?: string
+          tache_fournisseur_id?: string | null
+          tache_site_id?: string | null
+          tache_type?: string
           updated_at?: string
           visite_annee?: number | null
           visite_numero?: number | null
@@ -1057,6 +1075,15 @@ export type Database = {
           poste_hors_client_id?: string | null
           site?: string
           site_id?: string | null
+          tache_commande_id?: string | null
+          tache_commentaire?: string
+          tache_description?: string
+          tache_equipement_id?: string | null
+          tache_faite_le?: string | null
+          tache_faite_par?: string
+          tache_fournisseur_id?: string | null
+          tache_site_id?: string | null
+          tache_type?: string
           updated_at?: string
           visite_annee?: number | null
           visite_numero?: number | null

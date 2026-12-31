@@ -4,6 +4,8 @@ import type { Serie } from "@/lib/planning/series-visite";
 import Link from "next/link";
 import { ChevronRight, ClipboardCheck, Clock, Users } from "lucide-react";
 import { LIBELLE_VALIDATION, type EtatValidation } from "@/lib/planning/validation";
+import { titreTache, type InfosTache } from "@/lib/planning/tache";
+import { formaterDateHeure } from "@/lib/format";
 
 export type CreneauAffiche = {
   id: string;
@@ -26,6 +28,12 @@ export type CreneauAffiche = {
   bi?: { id: string; numero: string; statut: string } | null;
   validation?: EtatValidation | null;
   technicienRequis?: boolean;
+  tache_type?: string;
+  tache_description?: string;
+  tache_faite_le?: string | null;
+  tache_faite_par?: string;
+  tache_commentaire?: string;
+  tache?: InfosTache | null;
 };
 
 const STYLE_VALIDATION: Record<string, string> = {
@@ -47,6 +55,7 @@ export function CreneauCarte({
   onDragStart,
   lien,
   masquerHeures = false,
+  sansDetailTache = false,
 }: {
   creneau: CreneauAffiche;
   cliquable?: boolean;
@@ -55,19 +64,36 @@ export function CreneauCarte({
   /// Écran ouvert en touchant la carte (planning du technicien).
   lien?: { href: string; libelle: string };
   masquerHeures?: boolean;
+  sansDetailTache?: boolean;
 }) {
   const estHorsClient = !!creneau.poste_hors_client_id;
   const estDemande = Boolean(creneau.demande_nature);
-  const titre = `${creneau.client_nom} — ${creneau.site}`;
+  const estTache = Boolean(creneau.tache_type);
+  const titre = estTache ? titreTache(creneau, creneau.tache) : `${creneau.client_nom} — ${creneau.site}`;
+  const infos = creneau.tache;
 
   const Composant = cliquable ? "button" : "div";
   const classes = `w-full rounded-xl border p-3 text-left ${cliquable || lien ? "cursor-pointer hover:shadow-sm" : ""} ${
-    estHorsClient ? "border-amber-300 bg-amber-50/60" : estDemande ? "border-violet-300 bg-violet-50/60" : "border-teal-200 bg-teal-50/50"
+    estTache ? "border-cyan-300 bg-cyan-50/60" : estHorsClient ? "border-amber-300 bg-amber-50/60" : estDemande ? "border-violet-300 bg-violet-50/60" : "border-teal-200 bg-teal-50/50"
   }`;
 
   const contenu = (
     <>
       <p className="text-sm font-semibold text-slate-900 md:truncate">{titre}</p>
+      {estTache && !sansDetailTache && (
+        <>
+          <p className="text-xs text-slate-700">{creneau.tache_description}</p>
+          {infos?.equipement && <p className="text-[11px] font-semibold text-cyan-800">Équipement : {infos.equipement}</p>}
+          {infos?.siteNom && infos.fournisseurNom && <p className="text-[11px] text-slate-600">Fournisseur : {infos.fournisseurNom}</p>}
+          {infos?.commande && <p className="text-[11px] text-slate-600">Commande {infos.commande}</p>}
+          {creneau.tache_faite_le && (
+            <p className="mt-1 rounded-md bg-cyan-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+              Fait le {formaterDateHeure(creneau.tache_faite_le)}
+              {creneau.tache_faite_par ? ` par ${creneau.tache_faite_par}` : ""}
+            </p>
+          )}
+        </>
+      )}
       {estDemande && (
         <>
           <p className="text-[11px] font-semibold text-violet-700">{creneau.demande_nature}</p>

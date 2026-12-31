@@ -31,12 +31,22 @@ export const creneauSchema = z
     demande_objet: z.string().trim().default(""),
     demande_contact: z.string().trim().default(""),
     groupes: z.array(z.string().trim().min(1)).max(100).default([]),
+    tache_type: z.string().trim().default(""),
+    tache_description: z.string().trim().default(""),
+    tache_site_id: z.string().uuid().nullable().default(null),
+    tache_equipement_id: z.string().uuid().nullable().default(null),
+    tache_fournisseur_id: z.string().uuid().nullable().default(null),
+    tache_commande_id: z.string().uuid().nullable().default(null),
   })
   .refine((v) => !v.demande_nature || (!!v.site_id && !v.devis_id && !v.poste_hors_client_id && !!v.demande_objet), {
     message: "Une demande client doit avoir un site et un objet",
     path: ["demande_objet"],
   })
-  .refine((v) => !!v.site_id !== !!v.poste_hors_client_id, {
+  .refine((v) => !v.tache_type || (!v.site_id && !v.devis_id && !v.poste_hors_client_id && !!v.tache_description), {
+    message: "Une tâche doit avoir une description",
+    path: ["tache_description"],
+  })
+  .refine((v) => !!v.tache_type || !!v.site_id !== !!v.poste_hors_client_id, {
     message: "Choisis soit un site, soit un poste hors client",
     path: ["site_id"],
   });

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/profile";
 import { chargerMesCreneaux } from "./planning/actions";
 import { CreneauCarte } from "./planning/creneau-carte";
+import { BlocTache } from "./planning/bloc-tache";
 import { BoutonBi, type EtatIntervention } from "./planning/mon-planning/ma-semaine";
 import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
 import { chargerEtatsValidation } from "@/lib/planning/validation";
@@ -148,7 +149,8 @@ export async function AccueilTechnicien({ profile, prenom }: { profile: Profile;
           <div className="space-y-3">
             {creneaux.map((c) => (
               <div key={c.id} className="space-y-1.5">
-                <CreneauCarte creneau={{ ...c, validation: validations.get(c.id) ?? null }} lien={lienCreneauTechnicien(c)} />
+                <CreneauCarte creneau={{ ...c, validation: validations.get(c.id) ?? null }} lien={lienCreneauTechnicien(c)} sansDetailTache />
+                {c.tache_type && <BlocTache creneau={c} />}
                 {c.site_id && <BoutonBi creneau={c} etat={etats[c.id]} />}
               </div>
             ))}

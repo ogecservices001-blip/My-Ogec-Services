@@ -11,6 +11,8 @@ import { CalendarDays, ClipboardCheck, Clock, Pencil, Trash2, Users, X } from "l
 import { supprimerCreneau } from "./actions";
 import type { CreneauAffiche } from "./creneau-carte";
 import { AlerteImpayes } from "@/components/alerte-impayes";
+import { titreTache } from "@/lib/planning/tache";
+import { BlocTache } from "./bloc-tache";
 
 /// Détail d'un créneau, ouvert au clic sur sa carte — regroupe les
 /// actions Modifier/Supprimer ici plutôt que sur la carte elle-même
@@ -41,7 +43,7 @@ export function CreneauDetail({
   const [erreur, setErreur] = useState<string | null>(null);
   const [demande, setDemande] = useState(false);
 
-  const titre = `${creneau.client_nom} — ${creneau.site}`;
+  const titre = creneau.tache_type ? titreTache(creneau, creneau.tache) : `${creneau.client_nom} — ${creneau.site}`;
 
   function supprimer() {
     setErreur(null);
@@ -91,6 +93,7 @@ export function CreneauDetail({
               {creneau.demande_contact && <p className="text-slate-500">Contact sur place : {creneau.demande_contact}</p>}
             </div>
           )}
+          {creneau.tache_type && <BlocTache creneau={creneau} />}
           {creneau.validation && (
             <p className="font-semibold text-slate-700">
               {LIBELLE_VALIDATION[creneau.validation.statut]}
@@ -114,7 +117,7 @@ export function CreneauDetail({
 
         {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
 
-        {!creneau.poste_hors_client_id &&
+        {!creneau.poste_hors_client_id && !creneau.tache_type &&
           (demande ? (
             <div className="mb-4 rounded-xl border border-slate-200 p-4">
               <DemandeValidation creneauId={creneau.id} />

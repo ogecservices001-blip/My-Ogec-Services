@@ -10,10 +10,11 @@ export type ColonnesTache = {
   tache_faite_le: string | null;
   tache_faite_par: string;
   tache_commentaire: string;
+  tache_contact: string;
 };
 
 export const SELECT_TACHE =
-  "tache_type, tache_description, tache_site_id, tache_equipement_id, tache_fournisseur_id, tache_commande_id, tache_faite_le, tache_faite_par, tache_commentaire";
+  "tache_type, tache_description, tache_site_id, tache_equipement_id, tache_fournisseur_id, tache_commande_id, tache_faite_le, tache_faite_par, tache_commentaire, tache_contact";
 
 export type InfosTache = {
   siteNom: string;

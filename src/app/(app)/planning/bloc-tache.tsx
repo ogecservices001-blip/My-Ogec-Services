@@ -65,7 +65,14 @@ export function BlocTache({ creneau, avecBouton = true }: { creneau: CreneauAffi
         <div>
           <p className="font-semibold text-slate-800">Fournisseur : {infos.fournisseurNom}</p>
           {infos.fournisseurAdresse && <p className="text-xs text-slate-600">{infos.fournisseurAdresse}</p>}
-          <Contacts liste={infos.fournisseurContacts} />
+          {creneau.tache_contact ? (
+            <>
+              <p className="text-xs font-semibold text-slate-700">Interlocuteur :</p>
+              <Contacts liste={[creneau.tache_contact]} />
+            </>
+          ) : (
+            <Contacts liste={infos.fournisseurContacts} />
+          )}
         </div>
       )}
       {infos?.commande && <p className="text-xs text-slate-700">Commande n° {infos.commande}</p>}

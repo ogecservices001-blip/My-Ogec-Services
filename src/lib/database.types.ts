@@ -1010,6 +1010,7 @@ export type Database = {
           site_id: string | null
           tache_commande_id: string | null
           tache_commentaire: string
+          tache_contact: string
           tache_description: string
           tache_equipement_id: string | null
           tache_faite_le: string | null
@@ -1044,6 +1045,7 @@ export type Database = {
           site_id?: string | null
           tache_commande_id?: string | null
           tache_commentaire?: string
+          tache_contact?: string
           tache_description?: string
           tache_equipement_id?: string | null
           tache_faite_le?: string | null
@@ -1077,6 +1079,7 @@ export type Database = {
           site_id?: string | null
           tache_commande_id?: string | null
           tache_commentaire?: string
+          tache_contact?: string
           tache_description?: string
           tache_equipement_id?: string | null
           tache_faite_le?: string | null

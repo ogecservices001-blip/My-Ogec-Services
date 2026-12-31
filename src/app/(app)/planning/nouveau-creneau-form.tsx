@@ -56,6 +56,7 @@ export type CreneauAModifier = CreneauAffiche & {
   tache_equipement_id?: string | null;
   tache_fournisseur_id?: string | null;
   tache_commande_id?: string | null;
+  tache_contact?: string;
 };
 
 const CHAMP =
@@ -120,6 +121,7 @@ export function NouveauCreneauForm({
   const [tacheEquipementId, setTacheEquipementId] = useState(creneauAModifier?.tache_equipement_id ?? "");
   const [tacheFournisseurId, setTacheFournisseurId] = useState(creneauAModifier?.tache_fournisseur_id ?? "");
   const [tacheCommandeId, setTacheCommandeId] = useState(creneauAModifier?.tache_commande_id ?? "");
+  const [tacheContact, setTacheContact] = useState(creneauAModifier?.tache_contact ?? "");
   const [optionsTache, setOptionsTache] = useState<OptionsTache | null>(null);
   const [equipementsTache, setEquipementsTache] = useState<{ siteId: string; liste: { id: string; nom: string; groupe: string; localisation: string }[] } | null>(null);
   const [demandeObjet, setDemandeObjet] = useState(creneauAModifier?.demande_objet ?? "");
@@ -280,6 +282,7 @@ export function NouveauCreneauForm({
     };
   }, [siteTache]);
   const equipementsDuSite = equipementsTache && equipementsTache.siteId === siteTache ? equipementsTache.liste : [];
+  const interlocuteursFournisseur = optionsTache?.fournisseurs.find((f) => f.id === tacheFournisseurId)?.interlocuteurs ?? [];
   const commandesTache = (optionsTache?.commandes ?? []).filter((c) => !tacheFournisseurId || c.fournisseur_id === tacheFournisseurId);
 
   const siteDemande = onglet === "demande" ? siteId : "";
@@ -373,6 +376,7 @@ export function NouveauCreneauForm({
     setTacheEquipementId("");
     setTacheFournisseurId("");
     setTacheCommandeId("");
+    setTacheContact("");
     setVisite(null);
     setAutresChoisies(null);
     setConflits(null);
@@ -404,6 +408,7 @@ export function NouveauCreneauForm({
       tache_equipement_id: tache && siteId ? tacheEquipementId || null : null,
       tache_fournisseur_id: tache ? tacheFournisseurId || null : null,
       tache_commande_id: tache ? tacheCommandeId || null : null,
+      tache_contact: tache && tacheFournisseurId ? tacheContact.trim() : "",
       heure_debut: heureDebut ? heureDebut.slice(0, 5) : null,
       observations,
       technicien_ids: technicienIds,
@@ -1048,6 +1053,7 @@ export function NouveauCreneauForm({
                             id="planning-tache-fournisseur"
                             valeur={tacheFournisseurId}
                             onChange={(id) => {
+                              if (id !== tacheFournisseurId) setTacheContact("");
                               setTacheFournisseurId(id);
                               if (tacheCommandeId && optionsTache?.commandes.find((c) => c.id === tacheCommandeId)?.fournisseur_id !== id) setTacheCommandeId("");
                             }}
@@ -1062,6 +1068,7 @@ export function NouveauCreneauForm({
                             onClick={() => {
                               setTacheFournisseurId("");
                               setTacheCommandeId("");
+                              setTacheContact("");
                             }}
                             className="rounded-lg bg-slate-500 px-3 text-xs font-semibold text-white hover:bg-slate-600"
                           >
@@ -1069,6 +1076,30 @@ export function NouveauCreneauForm({
                           </button>
                         )}
                       </div>
+                      {tacheFournisseurId && (
+                        <div className="mt-2">
+                          <label className={ETIQUETTE}>Interlocuteur (facultatif)</label>
+                          {interlocuteursFournisseur.length > 0 ? (
+                            <select value="" onChange={(e) => e.target.value && setTacheContact(e.target.value)} className={`${CHAMP} mb-2`}>
+                              <option value="">— choisir un interlocuteur du fournisseur —</option>
+                              {interlocuteursFournisseur.map((i) => (
+                                <option key={i} value={i}>
+                                  {i}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <p className="mb-1 text-xs text-slate-400">Aucun interlocuteur renseigné sur la fiche de ce fournisseur.</p>
+                          )}
+                          <input
+                            id="planning-tache-contact"
+                            value={tacheContact}
+                            onChange={(e) => setTacheContact(e.target.value)}
+                            placeholder="Ex : Jean MARTIN — 0692 12 34 56"
+                            className={CHAMP}
+                          />
+                        </div>
+                      )}
                       <div className="mt-2">
                         <label className={ETIQUETTE}>N° de commande (facultatif)</label>
                         <div className="flex gap-2">
@@ -1079,7 +1110,10 @@ export function NouveauCreneauForm({
                               onChange={(id) => {
                                 setTacheCommandeId(id);
                                 const c = optionsTache?.commandes.find((x) => x.id === id);
-                                if (c) setTacheFournisseurId(c.fournisseur_id);
+                                if (c && c.fournisseur_id !== tacheFournisseurId) {
+                                  setTacheFournisseurId(c.fournisseur_id);
+                                  setTacheContact("");
+                                }
                               }}
                               placeholder="Tape un n° de commande"
                               vide="Aucune commande"

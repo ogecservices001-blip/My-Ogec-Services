@@ -37,6 +37,7 @@ export const creneauSchema = z
     tache_equipement_id: z.string().uuid().nullable().default(null),
     tache_fournisseur_id: z.string().uuid().nullable().default(null),
     tache_commande_id: z.string().uuid().nullable().default(null),
+    tache_contact: z.string().trim().default(""),
   })
   .refine((v) => !v.demande_nature || (!!v.site_id && !v.devis_id && !v.poste_hors_client_id && !!v.demande_objet), {
     message: "Une demande client doit avoir un site et un objet",

@@ -33,6 +33,7 @@ export type CreneauAffiche = {
   tache_faite_le?: string | null;
   tache_faite_par?: string;
   tache_commentaire?: string;
+  tache_contact?: string;
   tache?: InfosTache | null;
 };
 

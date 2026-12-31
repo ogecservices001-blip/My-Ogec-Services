@@ -42,6 +42,14 @@ export function enStockFournisseur(adresse: string | null | undefined): boolean 
   return (adresse ?? "").trim() === STOCK_FOURNISSEUR;
 }
 
+export function aRecupererChezFournisseur(adresse: string | null | undefined): boolean {
+  return !enStockFournisseur(adresse) && /disposition|enl[eè]vement/i.test(adresse ?? "");
+}
+
+export function libelleDateLivraison(adresse: string | null | undefined): string {
+  return aRecupererChezFournisseur(adresse) ? "Date de mise à disposition" : "Date de livraison prévue";
+}
+
 export function phraseAccuseReception(adresse: string | null | undefined): string {
   return enStockFournisseur(adresse)
     ? "Veuillez accuser réception de ce bon de commande et nous confirmer la mise en stock du matériel à notre nom."

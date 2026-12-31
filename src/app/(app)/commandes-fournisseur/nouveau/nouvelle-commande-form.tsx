@@ -11,6 +11,7 @@ import {
   INCOTERMS,
   ADRESSES_LIVRAISON_PRESETS,
   enStockFournisseur,
+  libelleDateLivraison,
   ADRESSE_OGEC,
   DESTINATION_CONSOMMABLES,
   tauxTvaDefaut,
@@ -400,7 +401,7 @@ export function NouvelleCommandeForm({
       return;
     }
     if (!enStockFournisseur(adresseLivraison) && !dateLivraisonPrevue.trim()) {
-      signaler("Renseigne la date de livraison prévue", dateLivraisonRef, "dateLivraison");
+      signaler(`Renseigne la ${libelleDateLivraison(adresseLivraison).toLowerCase()}`, dateLivraisonRef, "dateLivraison");
       return;
     }
     setErreur(null);
@@ -576,7 +577,7 @@ export function NouvelleCommandeForm({
             )}
           </div>
           <div>
-            <label className={ETIQUETTE}>Date de livraison prévue{enStockFournisseur(adresseLivraison) ? "" : " *"}</label>
+            <label className={ETIQUETTE}>{libelleDateLivraison(adresseLivraison)}{enStockFournisseur(adresseLivraison) ? "" : " *"}</label>
             <input
               ref={dateLivraisonRef}
               type="date"

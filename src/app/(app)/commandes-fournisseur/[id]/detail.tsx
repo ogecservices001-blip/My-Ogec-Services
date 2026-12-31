@@ -1,6 +1,6 @@
 "use client";
 
-import { DESTINATION_CONSOMMABLES, enStockFournisseur } from "@/lib/commandes-fournisseur/constants";
+import { DESTINATION_CONSOMMABLES, enStockFournisseur, libelleDateLivraison } from "@/lib/commandes-fournisseur/constants";
 import { useChampManquant } from "@/components/champ-manquant";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -169,7 +169,7 @@ export function CommandeDetail({
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className={ETIQUETTE}>Date de livraison prévue</label>
+            <label className={ETIQUETTE}>{libelleDateLivraison(commande.adresse_livraison)}</label>
             <input
               type="date"
               value={dateLivraisonPrevue}

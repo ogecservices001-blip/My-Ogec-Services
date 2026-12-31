@@ -163,6 +163,7 @@ export function construireModules(isAdmin: boolean): Module[] {
             { nom: "Visites à planifier", href: "/planning/visites-a-planifier" },
             { nom: "Heures Planifiées", href: "/planning/heures-planifiees" },
             { nom: "Point RDV Client", href: "/planning/point-rdv-client" },
+            { nom: "Tâches", href: "/planning/taches" },
             { nom: "Audit Heures", href: "/planning/audit-heures" },
             { nom: "Postes hors client", href: "/planning/referentiel" },
           ]

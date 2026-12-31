@@ -20,8 +20,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Statuts, labelPole } from "@/lib/bi/constants";
-import { ajouterJours, formaterJourCourt, lundiDeLaSemaine } from "@/lib/planning/dates";
-import { TuileTaches, type TacheAccueil } from "./tuile-taches";
+import { formaterJourCourt } from "@/lib/planning/dates";
+import { TuileTaches } from "./tuile-taches";
+import { chargerTaches } from "@/lib/planning/taches-liste";
 import { STATUTS_BI_REALISE } from "./devis/statut";
 import { motifPrincipal, transformation } from "@/lib/devis/suivi-commercial";
 import { LIBELLE_SOURCE_INCIDENT, type SourceIncident } from "@/lib/incidents";
@@ -132,24 +133,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
   ]);
   const nomProfil = new Map((profils ?? []).map((p) => [p.id, p.name]));
 
-  const { data: creneauxTaches } = await supabase
-    .from("creneaux_planning")
-    .select("id, date, tache_type, tache_description, client_nom, tache_faite_le, tache_faite_par, tache_commentaire, creneau_techniciens(technicien_id)")
-    .neq("tache_type", "")
-    .eq("annule", false)
-    .or(`and(tache_faite_le.is.null,date.lte.${ajouterJours(jour, 7)}),tache_faite_le.gte.${ajouterJours(jour, -7)}`);
-  const taches: TacheAccueil[] = (creneauxTaches ?? [])
-    .map((c) => ({
-      id: c.id,
-      date: c.date,
-      titre: [c.tache_type, c.client_nom || c.tache_description].filter(Boolean).join(" — "),
-      techniciens: (c.creneau_techniciens ?? []).map((t) => ({ id: t.technicien_id, name: nomProfil.get(t.technicien_id) ?? "?" })),
-      faiteLe: c.tache_faite_le,
-      faitePar: c.tache_faite_par,
-      commentaire: c.tache_commentaire,
-      lien: `/planning?semaine=${lundiDeLaSemaine(c.date)}&creneau=${c.id}`,
-    }))
-    .sort((a, b) => (a.faiteLe ? 1 : 0) - (b.faiteLe ? 1 : 0) || (a.faiteLe && b.faiteLe ? b.faiteLe.localeCompare(a.faiteLe) : a.date.localeCompare(b.date)));
+  const taches = await chargerTaches(supabase);
   const siteParId = new Map((sites ?? []).map((s) => [s.id, s]));
 
   // ---------- BI à vérifier ----------
@@ -368,6 +352,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
         <TuileTaches taches={taches} jour={jour} />
         <div className="flex flex-col gap-4">
           <Tuile
+            className="flex-1"
             icone={Wrench}
             couleur="red"
             titre="Dépannages non affectés"
@@ -376,6 +361,7 @@ export async function TableauDeBord({ prenom }: { prenom: string }) {
             vide="Tous les dépannages ont un technicien."
           />
           <Tuile
+            className="flex-1"
             icone={Wrench}
             couleur="orange"
             titre="Dépannages non effectués"

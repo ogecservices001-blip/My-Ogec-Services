@@ -158,7 +158,7 @@ export function BoutonBi({ creneau, etat }: { creneau: CreneauMonPlanning; etat?
   if (etat && !etat.dernierJour) {
     return (
       <p className="px-1 text-center text-xs text-slate-400">
-        BI à faire le dernier jour ({etat.fin.split("-").reverse().slice(0, 2).join("/")})
+        Fais tes relevés — BI de la visite le {etat.fin.split("-").reverse().join("/")}
       </p>
     );
   }

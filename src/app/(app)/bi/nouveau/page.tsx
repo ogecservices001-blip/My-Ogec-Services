@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { TypeEquipement, ReferenceHoraire } from "@/lib/gmao/types";
 import { chargerDepannagesEnCours, chargerDevisARealiser, chargerBrouillonBI } from "./actions";
 import { BiWizardHorsLigne } from "./wizard-hors-ligne";
-import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions, periodeIntervention, type HeureJourVisite } from "@/lib/planning/intervention";
 import { accesComplet } from "@/lib/gmao/realisation";
 
 /// Le bureau (admin) ne crée jamais de BI lui-même — il ne fait que
@@ -48,6 +48,9 @@ export default async function NouveauBiPage({
 
   let visiteCreneau: { numero: number; total: number; annee: number; autres: Serie[] } | null = null;
   let periodeCreneau: { debut: string; fin: string } | null = null;
+  let heuresVisite: HeureJourVisite[] = [];
+  let techniciensVisite: string[] = [];
+  let creneauxVisite: string[] = [];
   if (creneauId && !brouillonId) {
     const { data: creneau } = await supabase
       .from("creneaux_planning")
@@ -69,10 +72,34 @@ export default async function NouveauBiPage({
       const p = periodeIntervention(groupe, cleBi(creneau));
       const fr = (d: string) => d.split("-").reverse().join("/");
       if (p) periodeCreneau = { debut: fr(p.debut), fin: fr(p.fin) };
+      const duBi = groupe.filter((c) => cleBi(c) === cleBi(creneau));
+      if (visiteCreneau && duBi.length > 1) {
+        creneauxVisite = duBi.map((c) => c.id);
+        const { data: details } = await supabase
+          .from("creneaux_planning")
+          .select("id, date, heures_prevues, creneau_techniciens(profiles(name))")
+          .in("id", creneauxVisite);
+        const cumul = new Map<string, HeureJourVisite>();
+        for (const d of details ?? []) {
+          for (const l of (d.creneau_techniciens ?? []) as { profiles: { name: string } | { name: string }[] | null }[]) {
+            for (const prof of Array.isArray(l.profiles) ? l.profiles : l.profiles ? [l.profiles] : []) {
+              const k = `${d.date}|${prof.name}`;
+              const deja = cumul.get(k);
+              cumul.set(k, { date: d.date, technicien: prof.name, heures: (deja?.heures ?? 0) + Number(d.heures_prevues) });
+            }
+          }
+        }
+        heuresVisite = [...cumul.values()].sort((a, b) => a.date.localeCompare(b.date) || a.technicien.localeCompare(b.technicien, "fr"));
+        techniciensVisite = [...new Set(heuresVisite.map((h) => h.technicien))];
+      }
     }
   }
 
-  const groupesPassage = creneauId ? await groupesPrevusDuPassage(supabase, creneauId) : [];
+  const groupesPassage = creneauxVisite.length
+    ? [...new Set((await Promise.all(creneauxVisite.map((id) => groupesPrevusDuPassage(supabase, id)))).flat())].sort((a, b) => a.localeCompare(b, "fr"))
+    : creneauId
+      ? await groupesPrevusDuPassage(supabase, creneauId)
+      : [];
 
   const [{ data: sites }, { data: techniciens }, { data: typesEquipement }, { data: references }, depannagesEnCours, devisARealiser, brouillon] =
     await Promise.all([
@@ -98,11 +125,12 @@ export default async function NouveauBiPage({
       typesEquipement={(typesEquipement ?? []) as TypeEquipement[]}
       references={(references ?? []) as ReferenceHoraire[]}
       nomUtilisateur={profile.name}
-      accesComplet={accesComplet(profile)}
+      accesComplet={accesComplet(profile) || creneauxVisite.length > 0}
       depannagesEnCours={depannagesEnCours}
       devisARealiser={devisARealiser}
       brouillon={brouillon}
-      techniciensCreneau={techniciensCreneau}
+      techniciensCreneau={techniciensVisite.length ? techniciensVisite : techniciensCreneau}
+      heuresVisite={heuresVisite}
       periodeCreneau={periodeCreneau}
       groupesPassage={groupesPassage}
       visiteCreneau={visiteCreneau}

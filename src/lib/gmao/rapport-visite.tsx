@@ -74,7 +74,12 @@ export async function chargerRapportVisite(
     .map((e) => {
       const equipement = equipementParId.get(e.id)!;
       return { equipement, type: typeParId.get(equipement.type_equipement_id) ?? null, releve: releveParEquipement.get(e.id)! };
-    });
+    })
+    .sort(
+      (a, b) =>
+        (a.equipement.groupe || "").localeCompare(b.equipement.groupe || "", "fr") ||
+        (a.equipement.nom || "").localeCompare(b.equipement.nom || "", "fr", { numeric: true }),
+    );
 
   return {
     ok: true,

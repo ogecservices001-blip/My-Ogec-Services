@@ -6,7 +6,7 @@ import { labelPole } from "@/lib/bi/constants";
 import { messageErreur, signalerIncident } from "@/lib/incidents";
 import { envoyerAvisIntervention } from "@/lib/gmao/depannage-avis-email";
 import { classementParDefaut } from "@/lib/bi/constants";
-import { biDesInterventions, cleBi, creneauxDesInterventions } from "@/lib/planning/intervention";
+import { biDesInterventions, cleBi, creneauxDesInterventions, type HeureJourVisite } from "@/lib/planning/intervention";
 import { NATURE_MULTIPLE } from "@/lib/devis/paves";
 import { interventionsDuBon } from "@/lib/bi/format";
 import { revalidatePath } from "next/cache";
@@ -300,6 +300,7 @@ export type BiInput = {
   /// Confirmé juste avant transmission au bureau (voir modale dans
   /// l'assistant), par défaut 1.
   nombre_deplacements: number;
+  heures_jours?: HeureJourVisite[];
 
   /// Transmission faite sans réseau puis renvoyée : la même clé ne crée
   /// jamais deux BI.
@@ -345,6 +346,7 @@ export type BrouillonBI = {
   signataire_tel_fixe: string;
   email: string;
   nombre_deplacements: number;
+  heures_jours: HeureJourVisite[];
 };
 
 /// Charge un brouillon BI pour le reprendre dans l'assistant (voir
@@ -428,6 +430,7 @@ export async function chargerBrouillonBI(id: string): Promise<BrouillonBI | null
     signataire_tel_fixe: data.signataire_tel_fixe,
     email: data.email,
     nombre_deplacements: data.nombre_deplacements,
+    heures_jours: (data.heures_jours as unknown as HeureJourVisite[] | null) ?? [],
     ...reprisePage,
   };
 }
@@ -544,6 +547,7 @@ export async function enregistrerBI(
     signataire_tel_portable: input.signataire_tel_portable,
     signataire_tel_fixe: input.signataire_tel_fixe,
     nombre_deplacements: input.nombre_deplacements,
+    heures_jours: input.heures_jours ?? [],
     ...(cleEnvoi ? { cle_envoi: cleEnvoi } : {}),
     date_signature: statut === "averif" ? now() : "",
     created_by: profile.name,

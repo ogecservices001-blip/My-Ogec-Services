@@ -38,6 +38,11 @@ import { suggererNumeroEquipement } from "@/lib/gmao/numero-equipement";
 import { AutresSeries } from "@/components/bi/autres-series";
 import { lireAutresSeries, type Serie } from "@/lib/planning/series-visite";
 import { libelleVisite, type VisiteSaisie } from "@/lib/gmao/visites";
+import type { HeureJourVisite } from "@/lib/planning/intervention";
+
+function heuresJoursDuBon(bon: { heures_jours?: unknown }): HeureJourVisite[] {
+  return Array.isArray(bon.heures_jours) ? (bon.heures_jours as HeureJourVisite[]) : [];
+}
 
 /// BI Entretien sous contrat : proposition de n° de visite et équipements
 /// entretenus, avec ou sans relevé technique (en attente avant validation,
@@ -437,6 +442,23 @@ function VueLectureSeule({
             valeur={bon.date_debut && bon.date_fin && bon.date_debut !== bon.date_fin ? `du ${bon.date_debut} au ${bon.date_fin}` : bon.date_debut || "—"}
           />
         ) : (
+          <></>
+        )}
+        {avecPeriode(bon.pole) && heuresJoursDuBon(bon).length > 0 && (
+          <Ligne
+            label="Heures par jour"
+            valeur={[...new Set(heuresJoursDuBon(bon).map((h) => h.date))]
+              .map(
+                (d) =>
+                  `${formaterDate(d)} : ${heuresJoursDuBon(bon)
+                    .filter((h) => h.date === d)
+                    .map((h) => `${h.technicien} ${String(h.heures).replace(".", ",")} h`)
+                    .join(", ")}`,
+              )
+              .join(" · ")}
+          />
+        )}
+        {avecPeriode(bon.pole) ? null : (
           <>
             <Ligne label="Date d'intervention" valeur={bon.date_intervention || "—"} />
             <Ligne label="Temps passé" valeur={bon.temps_passe || "—"} />

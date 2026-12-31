@@ -9,6 +9,7 @@ import { AutresSeries } from "@/components/bi/autres-series";
 import { aucuneSerieCommune, compterFrequences, libelleSeries, serieEquipement, type Serie } from "@/lib/planning/series-visite";
 import { RelevesVisite, type EquipementVisite } from "@/components/bi/releves-visite";
 import { familleTechnicien } from "@/lib/gmao/realisation";
+import type { HeureJourVisite } from "@/lib/planning/intervention";
 import { ChoixClientSite } from "@/components/choix-client-site";
 import { dateFrVersIso, formaterDate } from "@/lib/format";
 import { interlocuteursSite } from "@/lib/repertoire/interlocuteurs";
@@ -303,6 +304,7 @@ export function BiWizard({
   periodeCreneau = null,
   groupesPassage = [],
   visiteCreneau = null,
+  heuresVisite = [],
   local = null,
   sauvegardeActive = false,
 }: {
@@ -322,6 +324,7 @@ export function BiWizard({
   groupesPassage?: string[];
   /// Visite portée par le créneau du planning (avec ses autres séries).
   visiteCreneau?: { numero: number; total: number; annee: number; autres: Serie[] } | null;
+  heuresVisite?: HeureJourVisite[];
   /// Saisie reprise depuis le téléphone (voir wizard-hors-ligne.tsx).
   local?: ExtrasLocaux | null;
   /// Garder la saisie sur le téléphone au fil de l'eau.
@@ -975,6 +978,10 @@ export function BiWizard({
       ? brouillon.techniciens
       : [...new Set([nomUtilisateur, ...techniciensCreneau].filter(Boolean))],
   );
+  const [heuresJours, setHeuresJours] = useState<HeureJourVisite[]>(
+    brouillon?.heures_jours?.length ? brouillon.heures_jours : heuresVisite,
+  );
+  const totalHeuresJours = heuresJours.reduce((t, h) => t + (Number.isFinite(h.heures) ? h.heures : 0), 0);
   const [dateDebut, setDateDebut] = useState(brouillon?.date_debut || periodeCreneau?.debut || today());
   const [dateFin, setDateFin] = useState(brouillon?.date_fin || periodeCreneau?.fin || today());
   const [dateIntervention, setDateIntervention] = useState(brouillon?.date_intervention || periodeCreneau?.fin || today());
@@ -1030,6 +1037,12 @@ export function BiWizard({
   }
 
   useEffect(() => {
+    if (heuresJours.length > 0) {
+      const minutes = Math.round(totalHeuresJours * 60);
+      const m = minutes % 60;
+      setTempsPasse(`${Math.floor(minutes / 60)}h${m ? String(m).padStart(2, "0") : ""}`);
+      return;
+    }
     if (tempsManuel) return;
     const base = avecTempsLibre(pole)
       ? ""
@@ -1037,7 +1050,7 @@ export function BiWizard({
         ? periodeOuvree(dateDebut, dateFin).temps
         : tempsStandard(dateIntervention);
     setTempsPasse(base ? multiplierDuree(base, techniciens.length) : "");
-  }, [pole, dateIntervention, dateDebut, dateFin, techniciens.length, tempsManuel]);
+  }, [pole, dateIntervention, dateDebut, dateFin, techniciens.length, tempsManuel, heuresJours.length, totalHeuresJours]);
 
   // Période : un déplacement par jour ouvré (lundi au vendredi), tant que le
   // technicien n'a pas corrigé lui-même.
@@ -1241,6 +1254,7 @@ export function BiWizard({
       date_fin: dateFin,
       date_intervention: dateIntervention,
       temps_passe: avecTempsLibre(pole) ? multiplierDuree(tempsPasse.trim(), techniciens.length) : tempsPasse.trim(),
+      heures_jours: heuresJours,
       techniciens,
       technicien_signataire: nomUtilisateur,
       compte_rendu: compteRendu.trim(),
@@ -1576,6 +1590,7 @@ export function BiWizard({
         date_fin: dateFin,
         date_intervention: dateIntervention,
         temps_passe: tempsPasse,
+        heures_jours: heuresJours,
         techniciens,
         compte_rendu: compteRendu,
         obs_tech: obsTech,
@@ -1638,7 +1653,7 @@ export function BiWizard({
       etape, pole, siteId, devisId, equipementId, typeActifId, materielChamps, installationNom, installationLocalisation,
       installationGroupe, equipementLibre, groupesSelectionnes, nonDesservisIds, motifsNonDesservi, compteRendu, obsTech,
       obsClient, photos, fourniture, devisAEtablir, etatHorsService, interventionsSupplementaires, modeleChamps,
-      checklistValues, techniciens, dateDebut, dateFin, dateIntervention, tempsPasse, signataire, signataireTelPortable,
+      checklistValues, techniciens, heuresJours, dateDebut, dateFin, dateIntervention, tempsPasse, signataire, signataireTelPortable,
       signataireTelFixe, email, nombreDeplacements, visiteNumero, visiteTotal, visiteAnnee, autresSeries, brouillonId, depannageId,
       sigTechVide, sigClientVide,
     ],
@@ -2461,6 +2476,44 @@ export function BiWizard({
               onChange={(t) => t && ajouterTechnicien(t)}
             />
           </div>
+
+          {heuresJours.length > 0 && (
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+              <p className="mb-1 text-xs font-medium text-slate-600">Heures de la visite, par jour et par technicien</p>
+              <p className="mb-2 text-xs text-slate-500">Reprises du planning : corrige si besoin.</p>
+              <div className="divide-y divide-slate-100">
+                {[...new Set(heuresJours.map((h) => h.date))].map((date) => (
+                  <div key={date} className="py-1.5">
+                    <p className="text-sm font-bold text-blue-700">{formaterDate(date)}</p>
+                    {heuresJours.map((h, i) =>
+                      h.date !== date ? null : (
+                        <div key={`${h.date}|${h.technicien}`} className="mt-1 flex items-center justify-between gap-2 text-sm">
+                          <span className="text-slate-700">{h.technicien}</span>
+                          <span className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              step="0.25"
+                              min="0"
+                              value={Number.isFinite(h.heures) ? h.heures : ""}
+                              onChange={(e) => {
+                                const v = parseFloat(e.target.value.replace(",", "."));
+                                setHeuresJours((prev) => prev.map((x, j) => (j === i ? { ...x, heures: Number.isFinite(v) ? v : 0 } : x)));
+                              }}
+                              className="w-20 rounded-lg border border-slate-200 px-2 py-1 text-right text-sm"
+                            />
+                            <span className="text-xs text-slate-400">h</span>
+                          </span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+                Total : {String(Math.round(totalHeuresJours * 100) / 100).replace(".", ",")} h
+              </p>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <p className="mb-2 text-xs font-medium text-slate-600">Dates</p>

@@ -22,8 +22,10 @@ export function cleIntervention(c: Omit<CreneauIntervention, "date">): string {
 }
 
 export function cleBi(c: Omit<CreneauIntervention, "date">): string {
-  return c.devis_id ? `d|${c.devis_id}` : `c|${c.id}`;
+  return cleIntervention(c);
 }
+
+export type HeureJourVisite = { date: string; technicien: string; heures: number };
 
 const COLONNES = "id, site_id, devis_id, visite_numero, visite_total, visite_annee, date";
 

@@ -300,6 +300,7 @@ export type Database = {
           forfait_deplacement_facture: string
           heure_debut: string
           heure_fin: string
+          heures_jours: NonNullable<Json>
           history: NonNullable<Json>
           hors_contrat: boolean
           id: string
@@ -382,6 +383,7 @@ export type Database = {
           forfait_deplacement_facture?: string
           heure_debut?: string
           heure_fin?: string
+          heures_jours?: NonNullable<Json>
           history?: NonNullable<Json>
           hors_contrat?: boolean
           id?: string
@@ -463,6 +465,7 @@ export type Database = {
           forfait_deplacement_facture?: string
           heure_debut?: string
           heure_fin?: string
+          heures_jours?: NonNullable<Json>
           history?: NonNullable<Json>
           hors_contrat?: boolean
           id?: string
